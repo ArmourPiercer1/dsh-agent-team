@@ -1955,6 +1955,102 @@
     ]
   },
   {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "external-catalog",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-external-catalog-1",
+    "name": "The owner configuration rejects ambiguous identities and never invokes accessors",
+    "assertions": [
+      "Reject unsafe or ambiguous owner settings and retain an immutable copy of the validated selection"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "external-catalog",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-external-catalog-2",
+    "name": "An incomplete external catalog or missing authentication cannot leave any tools behind",
+    "assertions": [
+      "Cause real discovery mismatch and authorization failure and check the agent catalog and authenticated receiver after rollback"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "external-catalog",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-external-catalog-3",
+    "name": "Revocation rejects an old external definition even after the same server reconnects",
+    "assertions": [
+      "Activate, revoke, reconnect and compare actual server registrations for the same rc31 agent"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "external-sessions",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-external-sessions-1",
+    "name": "Only the selected Team session can discover and call the authenticated external service",
+    "assertions": [
+      "Exercise the installed Team bundle with a real local MCP receiver and compare the two sessions, call counters and cleanup on archive"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "external-sessions",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-external-sessions-2",
+    "name": "A service declared only by the plugin never enters an unrelated Team template",
+    "assertions": [
+      "Start a real Team with a different template grant and check that not even server discovery occurs"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "external-sessions",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-external-sessions-3",
+    "name": "A large MCP reply is paged only by its producing member without a filesystem grant",
+    "assertions": [
+      "Obtain a real long response, read the first and final pages, deny the same token to the Leader and the native read tool, and count one upstream invocation"
+    ]
+  },
+  {
     "group": "browser",
     "product": "team",
     "host": "rc31",
@@ -2195,6 +2291,22 @@
     ]
   },
   {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "mailbox-restart",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-mailbox-restart-1",
+    "name": "mailbox restart recovery is explicit, generation-safe and retryable",
+    "assertions": [
+      "Retirement and claim recovery roll back together, queued messages remain in order, and a retired recipient cannot confirm an old receipt."
+    ]
+  },
+  {
     "group": "domain",
     "product": "team",
     "host": "none",
@@ -2352,6 +2464,22 @@
     "name": "applies only the hard ceiling to human User expansion",
     "assertions": [
       "Allows User expansion within hard despite a narrower, absent, or malformed envelope, while enforcing hard."
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "officer-route",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-officer-route-1",
+    "name": "Only an appointed Officer receives routed waits and may decide a bound command",
+    "assertions": [
+      "A routed Officer in the installed Team package is unique, waits for one request and cannot decide another scope or execute twice"
     ]
   },
   {
@@ -4344,6 +4472,374 @@
     "product": "team",
     "host": "rc31",
     "backend": "none",
+    "owner": "R5.2",
+    "variant": "lifecycle",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r52-archive",
+    "name": "member lifecycle archives and restores one member without waking it",
+    "assertions": [
+      "Archive, reject outdated operations and recover the same member without automatically rerunning a task"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "changes",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r52-changes",
+    "name": "Leader permission changes are versioned, blueprint-scoped, and immediately visible to real members",
+    "assertions": [
+      "Only the current Leader may change a specific member binding at a known revision through the real tool pipeline"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "coordination",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r52-coord-1",
+    "name": "registers six coordination tools with rc31 parameter schemas",
+    "assertions": [
+      "Check Team tool input and service boundaries when the coordinator registers six coordination tools with rc31 parameter schemas"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "coordination",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r52-coord-10",
+    "name": "finishes work with the call identifier but no signal",
+    "assertions": [
+      "Check Team tool input and service boundaries when the coordinator finishes work with the call identifier but no signal"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "coordination",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r52-coord-11",
+    "name": "rejects invalid identifiers and content before calling services",
+    "assertions": [
+      "Check Team tool input and service boundaries when the coordinator rejects invalid identifiers and content before calling services"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "coordination",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r52-coord-12",
+    "name": "accepts maximum lengths and preserves long strings verbatim",
+    "assertions": [
+      "Check Team tool input and service boundaries when the coordinator accepts maximum lengths and preserves long strings verbatim"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "coordination",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r52-coord-2",
+    "name": "omits tools whose callbacks are missing or null",
+    "assertions": [
+      "Check Team tool input and service boundaries when the coordinator omits tools whose callbacks are missing or null"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "coordination",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r52-coord-3",
+    "name": "rejects malformed member creation inputs before calling hire",
+    "assertions": [
+      "Check Team tool input and service boundaries when the coordinator rejects malformed member creation inputs before calling hire"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "coordination",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r52-coord-4",
+    "name": "creates a member with the template preserved verbatim",
+    "assertions": [
+      "Check Team tool input and service boundaries when the coordinator creates a member with the template preserved verbatim"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "coordination",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r52-coord-5",
+    "name": "delegates asynchronously by default and forwards call context",
+    "assertions": [
+      "Check Team tool input and service boundaries when the coordinator delegates asynchronously by default and forwards call context"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "coordination",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r52-coord-6",
+    "name": "honors explicit delegation modes and rejects invalid modes",
+    "assertions": [
+      "Check Team tool input and service boundaries when the coordinator honors explicit delegation modes and rejects invalid modes"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "coordination",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r52-coord-7",
+    "name": "collects work with only the work identifier",
+    "assertions": [
+      "Check Team tool input and service boundaries when the coordinator collects work with only the work identifier"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "coordination",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r52-coord-8",
+    "name": "sends messages with the host call identifier and signal",
+    "assertions": [
+      "Check Team tool input and service boundaries when the coordinator sends messages with the host call identifier and signal"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "coordination",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r52-coord-9",
+    "name": "reports progress with the call identifier but no signal",
+    "assertions": [
+      "Check Team tool input and service boundaries when the coordinator reports progress with the call identifier but no signal"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "lifecycle",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r52-life-owner",
+    "name": "lifecycle routes separate owner confirmations from the agent tool catalog",
+    "assertions": [
+      "Only the current owner may apply archive and restore commands when a Leader lacks the matching action grant"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "native-files",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r52-native-files",
+    "name": "Team publishes and edits under distinct native file grants",
+    "assertions": [
+      "Use the actual rc31 member tools to create and overwrite files, verify the edit binding is independent of read and write, and keep the Leader free of member rights"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "officer",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r52-officer-availability",
+    "name": "reviewDestination selects only one online active Officer",
+    "assertions": [
+      "Offline, failing probes and ambiguous active rows hold without Leader takeover"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "officer",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r52-officer-default",
+    "name": "reviewDestination keeps Leader notification without routing configuration",
+    "assertions": [
+      "An absent reviewRouting block routes ordinary requests to Leader regardless of availability"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "officer",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r52-officer-exceptions",
+    "name": "leaderExceptions match the exact member template and tool coordinate",
+    "assertions": [
+      "An exception routes to Leader before Officer availability is considered"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "officer",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r52-officer-self",
+    "name": "reviewDestination prevents an Officer from approving itself",
+    "assertions": [
+      "Default routing holds self requests while an explicit Leader exception still routes to Leader"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "officer",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r52-officer-template",
+    "name": "officerTemplate reads enabled v7 review routing",
+    "assertions": [
+      "Only an enabled normalized reviewRouting block selects an officer template"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "officer",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r52-officer-unavailable",
+    "name": "terminal Officer history uses whenOfficerUnavailable but never-hired does not",
+    "assertions": [
+      "Archived and disposed rows follow policy while absent rows always hold"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "officer",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r52-officer-vacancy",
+    "name": "assertVacancy enforces one active Officer before hire or restore",
+    "assertions": [
+      "Inactive rows do not occupy the seat and non-officer templates are unaffected"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
     "owner": "R5.2首",
     "variant": "action",
     "evidence": [
@@ -4433,6 +4929,38 @@
     "name": "throwing probe keeps its fence through restart and late receipts settle once",
     "assertions": [
       "probe failure leaves recovery fenced across restart while matching late receipts record once, duplicates replay, conflicts refuse, and effects stay single"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "reopen",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-reopen-1",
+    "name": "opening a member survives a disconnected caller while another owner is waiting",
+    "assertions": [
+      "One owner leaves a shared resume. Only the other receives the real restored member and exactly one agent is started"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "reopen",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-reopen-2",
+    "name": "opening a member releases the host agent if all owners disconnect",
+    "assertions": [
+      "Losing the last caller while resume is pending releases the agent without publishing a managed session"
     ]
   },
   {
@@ -4836,6 +5364,22 @@
     ]
   },
   {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "server-timeouts",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-server-timeouts-1",
+    "name": "Leader and member use the configured timeouts of their own external servers",
+    "assertions": [
+      "Compare the same request against two authenticated services with opposite timeout settings in both active roles and count attempts"
+    ]
+  },
+  {
     "group": "browser",
     "product": "team",
     "host": "rc31",
@@ -4849,6 +5393,38 @@
     "name": "Expired access clears the live team and reconnects in the selected native tab",
     "assertions": [
       "Installed Web drops the last snapshot on text and JSON access refusals and retries in-place without a model turn"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "ports",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-team-ports",
+    "name": "Team HTTP and direct commands share authority and settle one approved action",
+    "assertions": [
+      "Owner-only HTTP and direct commands observe identical reads, stale decisions do not write, and one approved shell request runs once"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "team-web",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-team-web-1",
+    "name": "Team members independently toggle native Web search and fetch",
+    "assertions": [
+      "Only the allowed native provider receives each member request and an unbound preset or Leader receives neither service. Large responses are readable only by the producing member"
     ]
   },
   {

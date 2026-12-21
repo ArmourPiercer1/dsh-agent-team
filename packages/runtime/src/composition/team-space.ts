@@ -1,3 +1,7 @@
+import { inspectPermissions } from './permission-changes.ts'
+import { reviewerInbox } from './reviewer-inbox.ts'
+import { memberLife, type MemberLife } from './member-lifecycle.ts'
+import type { SessionGeneration } from './session-access.ts'
 import { randomUUID } from 'node:crypto'
 import type { Link } from '@dsh-agent-team/storage'
 import { prepareSession, templateOf, type ActiveSession, type Definitions } from './active-session.ts'
@@ -13,7 +17,14 @@ import type { PulseSample } from './pulse.ts'
 import { shellAccess } from './shell-approval.ts'
 import { sessionPool } from './session-pool.ts'
 import { prepareTeam } from './team-preview.ts'
-import { availableSeats, readTeam, recordTeam, memberLink, recordMember, type TeamRecord } from './team-record.ts'
+import {
+  availableSeats,
+  readTeam,
+  recordTeam,
+  memberLink,
+  recordMember,
+  type TeamRecord,
+} from './team-record.ts'
 
 type Confirmation = () => boolean
 type CreateRequest = Readonly<{ name: string; workspace: string; source: string; digest: string }>
@@ -21,11 +32,23 @@ type Target = Readonly<{ team: string; workspace: string }>
 type Data = Readonly<{ signals: Signals; instanceId: string }>
 
 export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definitions: Definitions) {
-  let data: Data | undefined, closed = false
+  let data: Data | undefined,
+    closed = false
   const pool = sessionPool()
   const { sessions } = pool
+  const epochs = new Map<string, number>()
+  const lifecycle = {
+    sessions,
+    async retire(id: string) {
+      // A queued open and a pending activation must not outlive an archive.
+      epochs.set(id, (epochs.get(id) ?? 0) + 1)
+      const pending = opening.get(id)
+      await pool.retire(id)
+      if (pending) await pending.task.catch(() => undefined)
+    },
+  }
   const samples = new Map<string, readonly PulseSample[]>()
-  const opening = new Map<string, Promise<ActiveSession>>()
+  const opening = new Map<string, { callers: Set<Confirmation>; task: Promise<ActiveSession> }>()
   const inFlight = new Set<Promise<unknown>>()
 
   function check(current: Confirmation): void {
@@ -35,7 +58,9 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     if (closed) return Promise.reject(new Error('Team is stopped'))
     const result = Promise.resolve().then(task)
     inFlight.add(result)
-    const clear = () => { inFlight.delete(result) }
+    const clear = () => {
+      inFlight.delete(result)
+    }
     void result.then(clear, clear)
     return result
   }
@@ -44,7 +69,11 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     const store = await runtime.workspaceStore(path, create)
     check(current)
     if (!store) return undefined
-    if (!data) data = { instanceId: store.instanceId, signals: createSignals(store.repository, Date.now, rememberEvent) }
+    if (!data)
+      data = {
+        instanceId: store.instanceId,
+        signals: createSignals(store.repository, Date.now, rememberEvent),
+      }
     if (data.instanceId !== store.instanceId) throw new Error('Team data domain changed')
     return data
   }
@@ -57,20 +86,30 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
   }
 
   async function activate(
-    signals: Signals, previous: TeamRecord, link: Link, managed: ManagedAgent, current: Confirmation,
+    signals: Signals,
+    previous: TeamRecord,
+    link: Link,
+    managed: ManagedAgent,
+    current: Confirmation,
   ): Promise<ActiveSession> {
     check(current)
     const { sessionId: id, team, instanceId } = link
-    const present = () => !closed && host.agents.get(id) === managed.agent
+    const epoch = epochs.get(id)
+    const present = () => !closed && epochs.get(id) === epoch && host.agents.get(id) === managed.agent
     const restored = runtime.restore(id, instanceId)
     const record = readTeam(signals.repository, previous.entry.workspace, team, instanceId)
-    if (record.plan.digest !== previous.plan.digest || restored.binding?.member !== link.member ||
-        memberLink(signals.repository, record, link.member).sessionId !== id) throw new Error('Team identity changed')
+    if (
+      record.plan.digest !== previous.plan.digest ||
+      restored.binding?.member !== link.member ||
+      memberLink(signals.repository, record, link.member).sessionId !== id
+    )
+      throw new Error('Team identity changed')
     const session = prepareSession(host, runtime, signals, record, link, managed, definitions, present)
     pool.retain(id, session.stop)
     if (!session.channel.team()) throw new Error('Team is not current')
     const result = await session.access.recover()
-    if (result.status !== 'applied' || !session.access.ready()) throw new Error('Team session permissions unavailable')
+    if (result.status !== 'applied' || !session.access.ready())
+      throw new Error('Team session permissions unavailable')
     if (!present() || !current()) throw new Error('Team activation cancelled')
     pool.publish(session)
     return session
@@ -86,24 +125,39 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     check(current)
     const managed = await resumeAgent(host, runtime.registration, () => undefined, {
       retain: dispose => pool.retain(id, dispose),
-      sessionId: id, agentOptions: choiceOf(plan, template), binding: a => closedBinding(a, team),
+      sessionId: id,
+      agentOptions: choiceOf(plan, template),
+      binding: a => closedBinding(a, team),
     })
     pool.retain(id, managed.dispose)
-    try { return await activate(signals, record, link, managed, current) }
-    catch (error) { await pool.retire(id); throw error }
+    try {
+      return await activate(signals, record, link, managed, current)
+    } catch (error) {
+      await pool.retire(id)
+      throw error
+    }
   }
   async function obtain(signals: Signals, record: TeamRecord, link: Link, current: Confirmation) {
     check(current)
     const key = link.sessionId
-    let task = opening.get(key)
-    if (!task) {
-      task = reopen(signals, record, link, current)
-      opening.set(key, task)
-      const clear = () => { opening.delete(key) }
+    let pending = opening.get(key)
+    if (!pending) {
+      const epoch = epochs.get(key)
+      // Coalesce the host activation, never its caller's authority. An owner
+      // may leave during a reconnect while another is still opening the tab.
+      const callers = new Set([current])
+      const live = () => epochs.get(key) === epoch && [...callers].some(connected => connected())
+      const task = reopen(signals, record, link, live)
+      pending = { callers, task }
+      opening.set(key, pending)
+      const clear = () => {
+        opening.delete(key)
+      }
       void task.then(clear, clear)
-    }
-    const session = await task
+    } else pending.callers.add(current)
+    const session = await pending.task
     check(current)
+    if (sessions.get(key) !== session || !session.access.ready()) throw new Error('Team session retired')
     return session
   }
 
@@ -117,10 +171,13 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     const state = await workspace(path, true, current)
     if (!state) throw new Error('Team storage unavailable')
     const { signals, instanceId } = state
-    const team = randomUUID(), leaderSessionId = randomUUID()
+    const team = randomUUID(),
+      leaderSessionId = randomUUID()
     const managed = await createAgent(host, runtime.registration, () => undefined, {
       retain: dispose => pool.retain(leaderSessionId, dispose),
-      sessionId: leaderSessionId, cwd: path, agentOptions: choiceOf(plan, leader.templateId),
+      sessionId: leaderSessionId,
+      cwd: path,
+      agentOptions: choiceOf(plan, leader.templateId),
       binding: a => closedBinding(a, team),
     })
     pool.retain(leaderSessionId, managed.dispose)
@@ -134,12 +191,17 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
       })
       const record = readTeam(signals.repository, path, team, instanceId)
       return await activate(signals, record, record.leader, managed, current)
-    } catch (error) { await pool.retire(leaderSessionId); throw error }
+    } catch (error) {
+      await pool.retire(leaderSessionId)
+      throw error
+    }
   }
 
   async function hire(leader: ActiveSession, template: string, current: Confirmation, revision?: number) {
     const { entry } = leader.record
-    const present = () => current() && sessions.get(entry.leaderSessionId) === leader &&
+    const present = () =>
+      current() &&
+      sessions.get(entry.leaderSessionId) === leader &&
       host.agents.get(entry.leaderSessionId) === leader.agent
     const valid = () => present() && leader.access.ready()
     check(valid)
@@ -152,7 +214,9 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     const sessionId = randomUUID()
     const managed = await createAgent(host, runtime.registration, () => undefined, {
       retain: dispose => pool.retain(sessionId, dispose),
-      sessionId, cwd: entry.workspace, agentOptions: choiceOf(plan, template),
+      sessionId,
+      cwd: entry.workspace,
+      agentOptions: choiceOf(plan, template),
       binding: a => closedBinding(a, entry.team),
     })
     pool.retain(sessionId, managed.dispose)
@@ -165,7 +229,10 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
         wasJustCreated: id => id === sessionId,
       })
       return await activate(signals, record, link, managed, valid)
-    } catch (error) { await pool.retire(sessionId); throw error }
+    } catch (error) {
+      await pool.retire(sessionId)
+      throw error
+    }
   }
   async function requestAccess(target: Target, member: string, current: Confirmation) {
     const { signals, record } = await locate(target, current)
@@ -179,80 +246,126 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
   async function stop(): Promise<void> {
     closed = true
     await Promise.allSettled([...inFlight])
-    try { await pool.stop() } finally { data?.signals.dispose() }
+    try {
+      await pool.stop()
+    } finally {
+      data?.signals.dispose()
+    }
   }
 
   return Object.freeze({
     workspaces: (current: Confirmation, session?: string) => {
       check(current)
       return (host.workspaceRegistry?.list() ?? []).map(entry => ({
-        path: entry.path, selected: !!session && entry.sessionIds.includes(session),
+        path: entry.path,
+        selected: !!session && entry.sessionIds.includes(session),
       }))
     },
-    identify: (id: string, current: Confirmation) => track(async () => {
-      const roots = host.workspaceRegistry?.list().filter(w => w.sessionIds.includes(id)) ?? []
-      const path = roots.length === 1 ? roots[0]?.path : undefined
-      if (!path) return null
-      const state = await workspace(path, false, current)
-      if (!state) return null
-      const { repository } = state.signals
-      const binding = repository.transaction(tx => tx.binding(id))
-      if (!binding || binding.instanceId !== state.instanceId) return null
-      const record = readTeam(repository, path, binding.team, state.instanceId)
-      if (memberLink(repository, record, binding.member).sessionId !== id) return null
-      return { team: binding.team, workspace: path, member: binding.member, role: binding.role,
-        name: record.entry.name, leaderSessionId: record.entry.leaderSessionId }
-    }),
-    preview: (source: string, path: string) => track(async () => (await prepareTeam(host, runtime, path, source)).summary),
+    identify: (id: string, current: Confirmation) =>
+      track(async () => {
+        const roots = host.workspaceRegistry?.list().filter(w => w.sessionIds.includes(id)) ?? []
+        const path = roots.length === 1 ? roots[0]?.path : undefined
+        if (!path) return null
+        const state = await workspace(path, false, current)
+        if (!state) return null
+        const { repository } = state.signals
+        const binding = repository.transaction(tx => tx.binding(id))
+        if (!binding || binding.instanceId !== state.instanceId) return null
+        const record = readTeam(repository, path, binding.team, state.instanceId)
+        if (memberLink(repository, record, binding.member).sessionId !== id) return null
+        return {
+          team: binding.team,
+          workspace: path,
+          member: binding.member,
+          role: binding.role,
+          name: record.entry.name,
+          leaderSessionId: record.entry.leaderSessionId,
+        }
+      }),
+    preview: (source: string, path: string) =>
+      track(async () => (await prepareTeam(host, runtime, path, source)).summary),
     create: (request: CreateRequest, current: Confirmation) => track(() => create(request, current)),
-    list: (path: string, current: Confirmation, after?: number) => track(async () => {
-      const state = await workspace(path, false, current)
-      if (!state) return { items: [], total: 0, nextAfter: null }
-      return createTeamDirectory(state.signals.repository).list({
-        canView: e => e.workspace === path && e.instanceId === state.instanceId,
-        ...(after !== undefined ? { after } : {}),
-      })
-    }),
-    dashboard: (target: Target, current: Confirmation) => track(async () => {
-      const data = await workspace(target.workspace, false, current)
-      if (!data) throw new Error('Team not found')
-      check(current)
-      const { signals, instanceId } = data
-      const snapshot = signals.repository.transaction(tx => {
-        const repository = { transaction: <T>(run: (view: typeof tx) => T) => run(tx) }
-        const record = readTeam(repository, target.workspace, target.team, instanceId)
-        return teamDashboard(host, runtime, record, { ...signals, repository }, sessions, samples.get(target.team))
-      })
-      if (snapshot.samples.length) samples.set(target.team, snapshot.samples)
-      return snapshot
-    }),
+    list: (path: string, current: Confirmation, after?: number) =>
+      track(async () => {
+        const state = await workspace(path, false, current)
+        if (!state) return { items: [], total: 0, nextAfter: null }
+        return createTeamDirectory(state.signals.repository).list({
+          canView: e => e.workspace === path && e.instanceId === state.instanceId,
+          ...(after !== undefined ? { after } : {}),
+        })
+      }),
+    dashboard: (target: Target, current: Confirmation) =>
+      track(async () => {
+        const data = await workspace(target.workspace, false, current)
+        if (!data) throw new Error('Team not found')
+        check(current)
+        const { signals, instanceId } = data
+        const snapshot = signals.repository.transaction(tx => {
+          const repository = { transaction: <T>(run: (view: typeof tx) => T) => run(tx) }
+          const record = readTeam(repository, target.workspace, target.team, instanceId)
+          return teamDashboard(
+            host,
+            runtime,
+            record,
+            { ...signals, repository },
+            sessions,
+            samples.get(target.team),
+          )
+        })
+        if (snapshot.samples.length) samples.set(target.team, snapshot.samples)
+        return snapshot
+      }),
+    memberLife: (leader: ActiveSession, input: MemberLife, current: Confirmation) =>
+      track(() => memberLife(lifecycle, leader, input, { owner: () => !closed && current() })),
+    memberTool: (leader: ActiveSession, input: MemberLife, generation: SessionGeneration) =>
+      track(() => memberLife(lifecycle, leader, input, { generation })),
     live: (channel: ActiveSession['channel']) => {
       const active = sessions.get(channel.binding.sessionId)
-      if (closed || !active || active.channel !== channel || !active.access.ready()) throw new Error('inactive session')
+      if (closed || !active || active.channel !== channel || !active.access.ready())
+        throw new Error('inactive session')
       return active
     },
-    review: (target: Target, member: string, id: string, current: Confirmation) => track(async () => {
-      const review = await requestAccess(target, member, current)
-      check(current)
-      const found = review?.live() && review.lookup(id)
-      if (!found || found.item.status !== 'pending' || found.item.payload.deadline <= Date.now()) return null
-      const { revision, intentDigest } = found.item
-      return { id, member, revision, digest: intentDigest, ...found.operation.payload }
-    }),
-    decide: (target: Target, member: string, id: string, revision: number, digest: string,
-      decision: 'approve' | 'deny', current: Confirmation) => track(async () => {
-      const review = await requestAccess(target, member, current)
-      check(current)
-      if (!review || review.lookup(id)?.item.intentDigest !== digest) return { id, status: 'stale' }
-      const result = review.decide(id, revision, decision)
-      return { id, status: result?.status ?? 'stale' }
-    }),
+    inboxFor: (channel: ActiveSession['channel'], generation: SessionGeneration) =>
+      reviewerInbox(sessions, channel, generation),
+    review: (target: Target, member: string, id: string, current: Confirmation) =>
+      track(async () => {
+        const review = await requestAccess(target, member, current)
+        check(current)
+        const found = review?.live() && review.lookup(id)
+        if (!found || found.item.status !== 'pending' || found.item.payload.deadline <= Date.now())
+          return null
+        const { revision, intentDigest } = found.item
+        return { id, member, revision, digest: intentDigest, ...found.operation.payload }
+      }),
+    decide: (
+      target: Target,
+      member: string,
+      id: string,
+      revision: number,
+      digest: string,
+      decision: 'approve' | 'deny',
+      current: Confirmation,
+    ) =>
+      track(async () => {
+        const review = await requestAccess(target, member, current)
+        check(current)
+        if (!review || review.lookup(id)?.item.intentDigest !== digest) return { id, status: 'stale' }
+        const result = review.decide(id, revision, decision)
+        return { id, status: result?.status ?? 'stale' }
+      }),
+    permissions: (target: Target, member: string, current: Confirmation) =>
+      track(async () => {
+        const { record, signals } = await locate(target, current)
+        check(current)
+        return inspectPermissions(signals, record, sessions, member)
+      }),
     read: (target: Target, current: Confirmation) => track(() => locate(target, current)),
-    open: (target: Target, current: Confirmation, member?: string) => track(async () => {
-      const { signals, record } = await locate(target, current)
-      const link = member === undefined ? record.leader : memberLink(signals.repository, record, member)
-      return obtain(signals, record, link, current)
-    }),
+    open: (target: Target, current: Confirmation, member?: string) =>
+      track(async () => {
+        const { signals, record } = await locate(target, current)
+        const link = member === undefined ? record.leader : memberLink(signals.repository, record, member)
+        return obtain(signals, record, link, current)
+      }),
     hire: (leader: ActiveSession, template: string, current: Confirmation, revision?: number) =>
       track(() => hire(leader, template, current, revision)),
     stop,

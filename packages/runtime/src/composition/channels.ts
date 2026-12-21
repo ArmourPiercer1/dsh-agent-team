@@ -1,6 +1,7 @@
+import { randomUUID } from 'node:crypto'
 import type { TeamState } from '@dsh-agent-team/domain'
 import type { Binding, Repository } from '@dsh-agent-team/storage'
-import { createMessages } from '@dsh-agent-team/runtime/application/messages'
+import { createMessages, MessageError } from '@dsh-agent-team/runtime/application/messages'
 import type { MailboxProjection, MessageService } from '@dsh-agent-team/runtime/application/messages'
 import { createWorkQueries } from '@dsh-agent-team/runtime/application/work-queries'
 import type {
@@ -60,13 +61,62 @@ function createTimer(): WaitTimer {
   })
 }
 
+// The Home lock and the single opening per session establish exclusive
+// ownership. Retire the previous claims and publish the new owner atomically.
+// A stale sender cannot confirm a receipt after its recipient was reopened.
+function openMailbox(repository: Repository, binding: Binding, current: () => boolean, generation?: number) {
+  const marker = 'dsh.messages.v1:owner:' + binding.sessionId
+  const subject = 'dsh.messages.v1:state:' + binding.team
+  const owner = randomUUID()
+  const options = { subject, binding, current, owner, generation }
+  repository.transaction(tx => {
+    const actual = tx.binding(binding.sessionId)
+    if (
+      !current() ||
+      actual?.instanceId !== binding.instanceId ||
+      actual.member !== binding.member ||
+      actual.team !== binding.team ||
+      actual.role !== binding.role
+    )
+      throw new Error('mailbox binding changed')
+    const row = tx.get(marker)
+    if (row) {
+      const interruptedOwner = row.value.owner
+      if (typeof interruptedOwner !== 'string' || row.pending || row.revision !== row.appliedRevision) {
+        throw new Error('invalid mailbox activation')
+      }
+      createMessages({ transaction: run => run(tx) }, { ...options, interruptedOwner }).recoverUnknown()
+      tx.change(row, { owner }, null)
+    } else {
+      tx.create(marker, { owner })
+    }
+  })
+  return createMessages(
+    {
+      transaction: run =>
+        repository.transaction(tx => {
+          if (tx.get(marker)?.value.owner !== owner)
+            throw new MessageError('BINDING_MISMATCH', 'mailbox activation ended')
+          return run(tx)
+        }),
+    },
+    options,
+  )
+}
+
 export function createChannels(options: ChannelOptions): Channel {
   if (!isObject(options)) invalid('expected an object')
   const { binding, repository, current, changes, approvals, clock } = options
   if (!isObject(binding)) invalid('binding')
   if (typeof current !== 'function') invalid('current')
   if (!isObject(clock) || typeof clock.now !== 'function') invalid('clock')
-  if (approvals !== undefined && (!isObject(approvals) || typeof approvals.pending !== 'function' || typeof approvals.subscribe !== 'function')) invalid('approvals')
+  if (
+    approvals !== undefined &&
+    (!isObject(approvals) ||
+      typeof approvals.pending !== 'function' ||
+      typeof approvals.subscribe !== 'function')
+  )
+    invalid('approvals')
   if (binding.role === 'leader' && options.generation !== undefined) invalid('leader generation')
   const generation = binding.role === 'leader' ? undefined : (options.generation ?? 1)
   let disposed = false
@@ -77,28 +127,36 @@ export function createChannels(options: ChannelOptions): Channel {
     binding,
     generation === undefined ? { current: isCurrent } : { current: isCurrent, generation },
   )
-  const subject = `dsh.messages.v1:state:${binding.team}`
-  const messages = createMessages(repository, generation === undefined ? {
-    subject, binding, owner: binding.sessionId, current: isCurrent,
-  } : {
-    subject, binding, owner: binding.sessionId, current: isCurrent, generation,
-  })
-  const approvalGate: ApprovalInterrupt | undefined = approvals === undefined ? undefined : Object.freeze({
-    pending: (): boolean => {
-      if (!isCurrent()) return false
-      const pending = approvals.pending()
-      if (pending !== true) return pending
-      work.get()
-      return true
-    },
-    subscribe: (wake: () => void): (() => void) => approvals.subscribe(wake),
-  })
+  const messages = openMailbox(repository, binding, isCurrent, generation)
+  const approvalGate: ApprovalInterrupt | undefined =
+    approvals === undefined
+      ? undefined
+      : Object.freeze({
+          pending: (): boolean => {
+            if (!isCurrent()) return false
+            const pending = approvals.pending()
+            if (pending !== true) return pending
+            work.get()
+            return true
+          },
+          subscribe: (wake: () => void): (() => void) => approvals.subscribe(wake),
+        })
   const timer = createTimer()
-  const queries = approvalGate === undefined ? createWorkQueries({
-    work, messages, wakes: changes, timer,
-  }) : createWorkQueries({
-    work, messages, approvals: approvalGate, wakes: changes, timer,
-  })
+  const queries =
+    approvalGate === undefined
+      ? createWorkQueries({
+          work,
+          messages,
+          wakes: changes,
+          timer,
+        })
+      : createWorkQueries({
+          work,
+          messages,
+          approvals: approvalGate,
+          wakes: changes,
+          timer,
+        })
   const dispose = (): void => {
     if (disposed) return
     disposed = true
@@ -107,7 +165,10 @@ export function createChannels(options: ChannelOptions): Channel {
   const wait = (request: WaitRequest): Promise<WaitOutcome> => {
     if (!isObject(request)) return queries.wait(request)
     const extra = request.dispose
-    const signal = extra === undefined || extra === disposal.signal ? disposal.signal : AbortSignal.any([disposal.signal, extra])
+    const signal =
+      extra === undefined || extra === disposal.signal
+        ? disposal.signal
+        : AbortSignal.any([disposal.signal, extra])
     return queries.wait({ ...request, dispose: signal })
   }
   return Object.freeze({

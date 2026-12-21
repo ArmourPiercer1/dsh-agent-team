@@ -1,13 +1,20 @@
+import { watchResults } from './artifacts.ts'
 import { createModelRouteGrant, type ModelRoute } from '@dsh-agent-team/dsh-adapter/models'
 import type { Binding, Host, Registration } from '@dsh-agent-team/dsh-adapter'
 import type { Repository } from '@dsh-agent-team/storage'
-import { createPermissions, type ReplaceInput, type RevocationResult } from '@dsh-agent-team/runtime/application/permissions'
+import {
+  createPermissions,
+  type ReplaceInput,
+  type RevocationResult,
+} from '@dsh-agent-team/runtime/application/permissions'
 import type { ManagedAgent } from './agents.ts'
 import { permissionSubject } from './membership.ts'
 import { createPermissionLifetime } from './permission-lifetime.ts'
+import type { TeamRuntime } from './config.ts'
 import { teamBinding, type TeamScope } from './team-policy.ts'
 
 export type SessionGeneration = Readonly<{
+  readResult?: NonNullable<ReturnType<typeof watchResults>>['read']
   binding: Binding
   signal: AbortSignal
   allowed(): boolean
@@ -20,6 +27,9 @@ type SessionOptions = Readonly<{
   registration: Registration
   repository: Repository
   routes: readonly ModelRoute[]
+  allowQuestions: boolean
+  allowResults?: boolean
+  openExternal?: TeamRuntime['openExternal']
   definitions(active: SessionGeneration): readonly object[]
   current(): boolean
 }>
@@ -28,13 +38,21 @@ type SessionOptions = Readonly<{
 // tools. Only after identity and permissions are durable can we admit a call.
 export function createSessionAccess(options: SessionOptions) {
   const { host, registration, managed, repository, scope } = options
-  const { agent, guard } = managed, { link } = scope
+  const { agent, guard } = managed,
+    { link } = scope
   const subject = permissionSubject(link.team, link.member)
-  let enabled = false, stopped = false, routeRevision = 0
-  const current = () => !stopped && options.current() && agent.session.id === link.sessionId &&
-    agent.session.header.cwd === scope.workspace && host.agents.get(link.sessionId) === agent
+  let enabled = false,
+    stopped = false,
+    routeRevision = 0
+  const current = () =>
+    !stopped &&
+    options.current() &&
+    agent.session.id === link.sessionId &&
+    agent.session.header.cwd === scope.workspace &&
+    host.agents.get(link.sessionId) === agent
   const setRoutes = (routes: readonly ModelRoute[]): void => {
-    if (!guard.replace(createModelRouteGrant(agent, ++routeRevision, routes))) throw new Error('model grant unavailable')
+    if (!guard.replace(createModelRouteGrant(agent, ++routeRevision, routes)))
+      throw new Error('model grant unavailable')
   }
 
   let active: SessionGeneration | undefined
@@ -46,17 +64,46 @@ export function createSessionAccess(options: SessionOptions) {
       const ticket = permissions.admit()
       return ticket !== null && ticket.generation === input.generation && ticket.revision === input.revision
     }
+    let externalTools: Binding['externalTools']
+    let results: ReturnType<typeof watchResults>
     const stop = async () => {
       if (active?.signal === control.signal) active = undefined
       control.abort()
-      await registration.retire(agent)
+      // Also close the connection when attachment never reached the registry.
+      try {
+        await results?.close()
+      } finally {
+        try {
+          await registration.retire(agent)
+        } finally {
+          await externalTools?.release()
+        }
+      }
     }
     const binding = teamBinding(scope, input)
-    const generation = { binding, signal: control.signal, allowed }
     try {
       if (!valid()) throw new Error('stale activation')
+      if (options.openExternal) {
+        externalTools = await options.openExternal(agent, scope.blueprint, scope.template, control.signal)
+        if (!valid()) throw new Error('retired during discovery')
+      }
+      results = watchResults(
+        host,
+        agent,
+        binding,
+        () => allowed() && registration.owns(agent),
+        control.signal,
+        externalTools,
+        options.allowResults === true,
+      )
+      const generation = { binding, signal: control.signal, allowed, readResult: results?.read }
       registration.attach(agent, () => ({
-        ...binding, current: valid, admit: allowed, teamTools: options.definitions(generation),
+        externalTools,
+        ...binding,
+        current: valid,
+        admit: allowed,
+        allowQuestions: link.role === 'leader' && options.allowQuestions,
+        teamTools: options.definitions(generation),
       }))
       await registration.ready?.(agent)
       if (!valid()) throw new Error('retired during installation')
@@ -67,7 +114,13 @@ export function createSessionAccess(options: SessionOptions) {
       throw error
     }
   })
-  const permissions = createPermissions({ repository, runtime: lifetime, actor: link, subject, team: link.team })
+  const permissions = createPermissions({
+    repository,
+    runtime: lifetime,
+    actor: link,
+    subject,
+    team: link.team,
+  })
   let pending = false
   async function apply(change?: ReplaceInput): Promise<RevocationResult> {
     if (!current()) throw new Error('Team session no longer current')
@@ -101,7 +154,20 @@ export function createSessionAccess(options: SessionOptions) {
     await managed.dispose()
     if (result.status !== 'ok') throw new Error('Team session did not stop cleanly')
   }
-  const ready = (): boolean => current() && enabled && permissions.admit() !== null && registration.owns(agent)
-  const generation = () => active?.allowed() ? active : undefined
-  return Object.freeze({ permissions, ready, generation, recover: () => apply(), replace: (change: ReplaceInput) => apply(change), stop })
+  const ready = (): boolean =>
+    current() && enabled && permissions.admit() !== null && registration.owns(agent)
+  const generation = () => (active?.allowed() ? active : undefined)
+  const snapshot = () =>
+    enabled && !pending && current() && registration.owns(agent) && active && !active.signal.aborted
+      ? active.binding.snapshot
+      : undefined
+  return Object.freeze({
+    permissions,
+    ready,
+    generation,
+    snapshot,
+    recover: () => apply(),
+    replace: (change: ReplaceInput) => apply(change),
+    stop,
+  })
 }
