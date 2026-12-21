@@ -1,0 +1,100 @@
+import { teamDispatcher } from '@dsh-agent-team/remote'
+import type { ActiveSession } from './active-session.ts'
+import { mutation } from './change.ts'
+import type { TeamSpace } from './team-space.ts'
+
+function text(value: unknown): string {
+  if (typeof value !== 'string' || !value.trim() || value.includes('\0')) throw new Error('invalid Team text')
+  return value
+}
+function target(data: Readonly<Record<string, unknown>>) {
+  return { workspace: text(data.workspace), team: text(data.team) }
+}
+function opened(active: ActiveSession) {
+  return { team: active.record.entry.team, sessionId: active.channel.binding.sessionId }
+}
+
+export function teamCommands(space: TeamSpace) {
+  return teamDispatcher([
+    {
+      name: 'workspaces', fields: [], optional: ['sessionId'],
+      async run(data, current) {
+        return space.workspaces(current, data.sessionId === undefined ? undefined : text(data.sessionId))
+      },
+    },
+    {
+      name: 'identify', fields: ['sessionId'],
+      run(data, current) { return space.identify(text(data.sessionId), current) },
+    },
+    {
+      name: 'list', fields: ['workspace'], optional: ['after'],
+      async run(data, current) {
+        const { after } = data
+        if (after !== undefined && (typeof after !== 'number' || !Number.isSafeInteger(after) || after < 0)) {
+          throw new Error('invalid Team cursor')
+        }
+        const page = await space.list(text(data.workspace), current, after)
+        return { ...page, items: page.items.map(({ team, name, leaderSessionId }) => ({ team, name, leaderSessionId })) }
+      },
+    },
+    {
+      name: 'preview', fields: ['source', 'workspace'],
+      async run(data) { return space.preview(text(data.source), text(data.workspace)) },
+    },
+    {
+      name: 'create', fields: ['workspace', 'name', 'source', 'digest'],
+      async run(data, current) {
+        return opened(await space.create({
+          workspace: text(data.workspace), name: text(data.name),
+          source: text(data.source), digest: text(data.digest),
+        }, current))
+      },
+    },
+    {
+      name: 'hire', fields: ['workspace', 'team', 'template', 'revision'],
+      async run(data, current) {
+        const { revision } = data
+        if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0) {
+          throw new Error('invalid Team revision')
+        }
+        const template = text(data.template)
+        const leader = await space.open(target(data), current)
+        const member = await space.hire(leader, template, current, revision)
+        return { member: member.channel.binding.member }
+      },
+    },
+    {
+      name: 'change', fields: ['workspace', 'team', 'member', 'change'],
+      async run(data, current) {
+        const member = await space.open(target(data), current, text(data.member))
+        return mutation(member.scope, member, { kind: 'owner', current }, data.change)
+      },
+    },
+    {
+      name: 'review', fields: ['workspace', 'team', 'member', 'id'],
+      run(data, current) {
+        return space.review(target(data), text(data.member), text(data.id), current)
+      },
+    },
+    {
+      name: 'decide', fields: ['workspace', 'team', 'member', 'id', 'revision', 'digest', 'decision'],
+      run(data, current) {
+        const { revision, decision } = data
+        if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 1 ||
+          (decision !== 'approve' && decision !== 'deny')) throw new Error('invalid decision')
+        return space.decide(target(data), text(data.member), text(data.id), revision, text(data.digest), decision, current)
+      },
+    },
+    {
+      name: 'show', fields: ['workspace', 'team'],
+      async run(data, current) { return space.dashboard(target(data), current) },
+    },
+    {
+      name: 'open', fields: ['workspace', 'team'], optional: ['member'],
+      async run(data, current) {
+        return opened(await space.open(target(data), current,
+          data.member === undefined ? undefined : text(data.member)))
+      },
+    },
+  ])
+}
