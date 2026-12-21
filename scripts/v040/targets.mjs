@@ -288,7 +288,7 @@ export const units = [
   ], {
     root: 'packages/runtime/src/composition/', entry: 'packages/runtime/src/composition/team.ts',
     name: '@dsh-agent-team/runtime/composition', host: true,
-    publicHost: ['@deepseek-ai/dsh-home-paths', '@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-llm'],
+    publicHost: ['@deepseek-ai/dsh-home-paths', '@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-llm', '@deepseek-ai/dsh-mcp-client'],
     builtin: ['node:path', 'node:crypto', 'node:fs/promises'],
   }),
 ]
