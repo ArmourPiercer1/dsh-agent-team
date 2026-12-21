@@ -42,6 +42,7 @@ export function revisions({ baseline, clean, initial }) {
 export function compareCallbacks(previous, current, read) {
   const byId = new Map(current.map(row => [row.id, row]))
   const byCase = ({ file, ...identity }) => identity
+  let approvedFile
   const expected = previous.map(row => {
     const next = byId.get(row.id)
     if (!next || next.body === row.body) return row
@@ -58,9 +59,17 @@ export function compareCallbacks(previous, current, read) {
     assert.equal(file, next.file)
     assert.deepEqual(before, [digest(read('base', file)), row.body], 'different source test')
     assert.deepEqual(after, [digest(read('candidate', file)), next.body], 'different proposed test')
+    approvedFile = file
     return { ...row, body: next.body }
   })
   compare(expected.map(byCase), current.map(byCase))
+  // Test options, imports and local helpers are outside the callback. Preserve
+  // them too. A move alone is allowed. New files may add independent cases.
+  for (const row of previous) {
+    const next = byId.get(row.id)
+    if (approvedFile === row.file && approvedFile === next.file) continue
+    assert(read('base', row.file) === read('candidate', next.file), 'unreviewed test source ' + row.id)
+  }
 }
 
 export function verifyInventory(refs) {
@@ -70,15 +79,17 @@ export function verifyInventory(refs) {
     const cases = declared(available, file => source(sha, file))
     assert.deepEqual(cases, expected, 'scenario and reviewed inventory disagree')
     const paths = available.filter(f => /\.(test|spec)\.[cm]?[tj]sx?$/.test(f))
-    const discovered = collect(Object.fromEntries(paths.map(file => [file, source(sha, file)])), cases)
-    return { expected, discovered }
+    const files = Object.fromEntries(paths.map(file => [file, source(sha, file)]))
+    return { expected, discovered: collect(files, cases), files }
   }
   const trusted = refs.initial ? null : read(refs.base)
   const subject = read()
   if (trusted) {
     compare(trusted.expected, subject.expected)
     compareCallbacks(trusted.discovered, subject.discovered,
-      (side, file) => source(side === 'base' ? refs.base : null, file))
+      (side, file) => side === 'base'
+        ? trusted.files[file] ?? source(refs.base, file)
+        : subject.files[file] ?? source(null, file))
   }
   const workflows = ['v040-check.yml', 'v040-release.yml']
   for (const file of workflows) {

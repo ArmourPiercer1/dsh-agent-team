@@ -20,7 +20,7 @@ const permit = {
 }
 function check({ before = [old], after = [update], base = permit, candidate = base, from = original, to = replacement } = {}) {
   compareCallbacks(before, after, (side, path) => {
-    if (path === file) return side === 'base' ? from : to
+    if (path === file || path === 'moved.ts') return side === 'base' ? from : to
     assert.equal(path, 'dev/engineering/v040/targets/callback-handoff.json')
     return JSON.stringify(side === 'base' ? base : candidate)
   })
@@ -28,7 +28,7 @@ function check({ before = [old], after = [update], base = permit, candidate = ba
 
 test('only the exact independently reviewed callback and source pair may change', () => {
   check()
-  check({ after: [{ ...old, file: 'moved.ts' }], base: null })
+  check({ after: [{ ...old, file: 'moved.ts' }], to: original, base: null })
   assert.throws(() => check({ from: original + '\n' }), /source test/)
   assert.throws(() => check({ to: replacement + '\n' }), /proposed test/)
   assert.throws(() => check({ after: [{ ...update, body: 'third' }] }), /proposed test/)
@@ -46,4 +46,19 @@ test('approval cannot cover a second callback, change scope or drop any assertio
   assert.throws(() => check({
     before: [old, second], after: [update, { ...second, body: 'another body' }],
   }), /different callback/)
+})
+
+test('changing timeout or helpers cannot bypass review with an unchanged callback', () => {
+  for (const to of [
+    original.replace('async ()', '{ timeout: 999999 }, async ()'),
+    original + 'async function visit() {}\n',
+    original.replace("import test", "import assert from 'node:assert/strict'\nimport test"),
+  ]) {
+    const next = readCase(to)
+    assert.equal(old.body, next.body)
+    assert.throws(() => check({ after: [next], to }), /unreviewed test source/)
+    assert.throws(() => check({ after: [{ ...next, file: 'moved.ts' }], to }), /unreviewed test source/)
+    assert.throws(() => check({ before: [update], after: [update], from: replacement,
+      to: replacement + 'async function visit() {}\n' }), /unreviewed test source/)
+  }
 })
