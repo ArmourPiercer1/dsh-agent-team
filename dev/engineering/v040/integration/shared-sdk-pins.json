@@ -1,0 +1,18 @@
+{
+  "node": "shared-sdk-pins",
+  "actor": "sdkpins",
+  "previous": "shared-operational-transition",
+  "paths": [
+    "packages/client/package.json",
+    "packages/runtime/package.json",
+    "package.json",
+    "pnpm-workspace.yaml",
+    "scripts/v040/build.mjs",
+    "scripts/v040/targets.mjs",
+    "pnpm-lock.yaml"
+  ],
+  "base": "cb546fa31d1d900c7169187cd09fc1add435552f",
+  "upstream": {
+    "shared-operational-transition": "09a3c2ce0805329cc6e3c2e2edb2650bdc67d81f"
+  }
+}
