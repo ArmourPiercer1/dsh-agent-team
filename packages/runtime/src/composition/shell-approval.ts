@@ -132,13 +132,18 @@ export function shellAccess(
     withdraw(id: string) {
       return review.decide(MEMBER, 'withdraw', id, context.revision)
     },
-    decide(id: string, revision: number, decision: 'approve' | 'deny', reviewer?: Link) {
+    decide(id: string, revision: number, decision: 'approve' | 'deny', reviewer?: Link, note?: string) {
       if (!live() || revision !== context.revision) return null
       const found = lookup(id)
       if (!found || found.item.status !== 'pending') return null
-      return reviewer
+      const result = reviewer
         ? authority(() => false, reviewer).decide(REVIEWER, decision, id, revision)
         : review.decide(OWNER, decision, id, revision)
+      if (reviewer && decision === 'deny' && note !== undefined && result?.status === 'denied') {
+        const pending = generation.denialNotes.get(id)
+        if (pending) pending.note = note
+      }
+      return result
     },
     consume(id: string, claim: ConsumeCallback) {
       if (!live()) return false

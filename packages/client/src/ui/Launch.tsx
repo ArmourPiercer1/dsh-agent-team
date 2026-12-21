@@ -3,6 +3,7 @@ import { CreateTeam } from './CreateTeam.tsx'
 import { starter } from './starter.ts'
 import { rpc, reason, toolNames, type Folder, type Preview, type Navigate } from './gateway.ts'
 import { css } from './portal.ts'
+import { Diagnostics } from './Diagnostics.tsx'
 import { History } from './History.tsx'
 
 export function Launch({
@@ -62,20 +63,26 @@ export function Launch({
             >
               <path d="M3 4v6h6M3.2 10a9 9 0 1 1 .9 6.1M12 7v5l3.5 2" />
             </svg>
+            {wide && '历史团队'}
           </button>
         )}
       </div>
-      {dialog && <LaunchDialog initialHistory={dialog === 'history'} open={open} close={() => show(null)} />}
+      {dialog && <LaunchDialog history={dialog === 'history'} browse={on => show(on ? 'history' : 'new')} open={open} close={() => show(null)} />}
     </>
   )
 }
 
 type Dialog = { open: Navigate; close(): void }
-function LaunchDialog({ open, close, initialHistory }: Dialog & {initialHistory:boolean}) {
+function LaunchDialog({ open, close, history, browse }: Dialog & {
+  history: boolean
+  browse(on: boolean): void
+}) {
   const dialog = React.useRef<HTMLDialogElement>(null)
   const [rows, folders] = React.useState<Folder[]>()
   const [workspace, choose] = React.useState('')
-  const [history, browse] = React.useState(initialHistory)
+  const visit = React.useRef(0)
+  // A result belongs to the workspace and dialog in which the user requested it.
+  React.useLayoutEffect(() => () => { visit.current++ }, [workspace, history])
   const [busy, pending] = React.useState(false)
   const [error, fail] = React.useState('')
   React.useEffect(() => {
@@ -100,9 +107,11 @@ function LaunchDialog({ open, close, initialHistory }: Dialog & {initialHistory:
   const page = React.useCallback((after?: number) => rpc('list', { workspace, after }), [workspace])
   const revisit = React.useCallback(
     async (team: string) => {
+      const token = ++visit.current
       const session = await rpc('open', { workspace, team })
+      if (token !== visit.current) return
       await open(session.sessionId)
-      close()
+      if (token === visit.current) close()
     },
     [workspace, open, close],
   )
@@ -162,7 +171,61 @@ function LaunchDialog({ open, close, initialHistory }: Dialog & {initialHistory:
           <button onClick={close}>返回</button>
         </>
       )}
+      <Diagnostics inspect={() => rpc('diagnostics', {})} />
     </dialog>
+  )
+}
+
+function BlueprintSource({
+  busy, pending, history, sample, choose,
+}: {
+  busy: boolean
+  pending(value: boolean): void
+  history(): void
+  sample: boolean
+  choose(value: string | null, problem?: string): void
+}) {
+  const input = React.useRef<HTMLInputElement>(null)
+  async function load(file: File) {
+    if (file.size > 900000) {
+      choose(null, '蓝图文件过大，请选择较小的文件。')
+      return
+    }
+    pending(true)
+    try {
+      choose(new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()))
+    } catch {
+      choose(null, '无法读取蓝图，请检查文件和编码。')
+    } finally {
+      pending(false)
+    }
+  }
+  return (
+    <div className="team-launch-actions">
+      <input
+        ref={input}
+        type="file"
+        hidden
+        accept=".md,.yaml,.yml"
+        aria-label="导入蓝图文件"
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+          if (file) void load(file)
+          event.target.value = ''
+        }}
+      />
+      <button disabled={busy} onClick={() => input.current?.click()}>
+        导入蓝图
+      </button>
+      {!sample && (
+        <button disabled={busy} onClick={() => choose(starter)}>
+          使用示例
+        </button>
+      )}
+      <button disabled={busy} onClick={history}>
+        历史团队
+      </button>
+    </div>
   )
 }
 
@@ -180,14 +243,15 @@ function Setup({
   history(): void
 }) {
   const [plan, set] = React.useState<Preview>()
-  const [source, select] = React.useState<string>(starter)
+  const [created, remember] = React.useState<{ sessionId: string; title: string }>()
+  const [source, select] = React.useState<string | null>(starter)
   const [error, fail] = React.useState('')
-  const input = React.useRef<HTMLInputElement>(null)
   const current = React.useRef(0)
   React.useEffect(() => {
     const token = ++current.current
-    fail('')
     set(undefined)
+    if (source === null) return
+    fail('')
     rpc('preview', { source, workspace }).then(
       (value) => {
         if (token === current.current) set(value)
@@ -200,32 +264,45 @@ function Setup({
       current.current++
     }
   }, [workspace, source])
+  async function enter(destination: { sessionId: string; title: string }) {
+    const token = current.current
+    pending(true)
+    fail('')
+    try {
+      await open(destination.sessionId, destination.title)
+      if (token === current.current) close()
+    } catch {
+      if (token === current.current) fail('暂时无法打开 Leader。请重试，或稍后从历史团队进入。')
+    } finally {
+      if (token === current.current) pending(false)
+    }
+  }
   async function create(digest: string, name: string) {
+    if (source === null || plan?.digest !== digest) return
+    const token = current.current
     pending(true)
     fail('')
     try {
       const team = await rpc('create', { source, workspace, digest, name })
-      await open(team.sessionId, name + ' · Leader')
-      close()
+      if (token !== current.current) return
+      const destination = { sessionId: team.sessionId, title: name + ' · Leader' }
+      remember(destination)
+      await enter(destination)
     } catch (e) {
+      if (token !== current.current) return
       fail(reason(e))
-    } finally {
       pending(false)
     }
   }
-  async function load(file: File) {
-    if (file.size > 900000) {
-      fail('蓝图文件过大，请选择较小的文件。')
-      return
-    }
-    pending(true)
-    try {
-      select(new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()))
-    } catch {
-      fail('无法读取蓝图，请检查文件和编码。')
-    } finally {
-      pending(false)
-    }
+  if (created) {
+    return <>
+      <h2>团队已创建</h2>
+      <p role="status">{error || '正在打开 Leader 会话…'}</p>
+      <div className="tc-actions">
+        <button type="button" disabled={busy} onClick={() => void enter(created)}>打开 Leader</button>
+        <button type="button" disabled={busy} onClick={close}>关闭</button>
+      </div>
+    </>
   }
   const choices = plan
     ? [
@@ -244,31 +321,17 @@ function Setup({
     : []
   return (
     <>
-      <div className="team-launch-actions">
-        <input
-          ref={input}
-          type="file"
-          hidden
-          accept=".md,.yaml,.yml"
-          aria-label="导入蓝图文件"
-          onChange={(event) => {
-            const file = event.target.files?.[0]
-            if (file) void load(file)
-            event.target.value = ''
-          }}
-        />
-        <button disabled={busy} onClick={() => input.current?.click()}>
-          导入蓝图
-        </button>
-        {source !== starter && (
-          <button disabled={busy} onClick={() => select(starter)}>
-            使用示例
-          </button>
-        )}
-        <button disabled={busy} onClick={history}>
-          历史团队
-        </button>
-      </div>
+      <BlueprintSource
+        busy={busy}
+        history={history}
+        pending={pending}
+        sample={source === starter}
+        choose={(value, problem = '') => {
+          if (value !== source) set(undefined)
+          fail(problem)
+          select(value)
+        }}
+      />
       {plan ? (
         <CreateTeam
           key={plan.digest}
