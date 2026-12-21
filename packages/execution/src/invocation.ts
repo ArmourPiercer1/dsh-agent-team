@@ -4,8 +4,9 @@ import { prepareOneShot, type Grant } from './one-shot.ts'
 import { planLaunch, type LaunchPlan, type LaunchSpec } from './sandbox/plan.ts'
 import { spawnSandbox, type Child, type Done } from './process.ts'
 
-export type RuntimeConfig = Readonly<{ namespaceProvider?: 'bwrap' | 'unshare'; helper: string; helperSha256: string; program: string; cwd: string
-  executables: readonly string[]; protectedRoots: readonly string[]; maxOutputBytes?: number; output?: (chunk: string) => void }>
+export type RuntimeConfig = Readonly<{ namespaceProvider?: 'bwrap' | 'unshare'; programLink?: true; helper: string; helperSha256: string; program: string; cwd: string
+  executables: readonly string[]; protectedRoots: readonly string[]; maxOutputBytes?: number; output?: (chunk: string) => void
+  onExit?: (code: number) => void }>
 export type ServiceEntry = Readonly<{ key: ToolKey; runtime: RuntimeConfig; resident?: boolean }>
 export type TemporaryBridge = Readonly<{ prepare: (request: Readonly<{
   context: Context; key: ToolKey; service: string; callId: string; data: string; deadline: number
@@ -104,17 +105,21 @@ function sameKey(left: ToolKey, right: ToolKey): boolean {
 }
 function checkedRuntime(value: unknown): RuntimeConfig {
   const fields = exact(value, ['helper', 'helperSha256', 'program', 'cwd', 'executables', 'protectedRoots'],
-    ['namespaceProvider', 'maxOutputBytes', 'output'])
+    ['namespaceProvider', 'programLink', 'maxOutputBytes', 'output', 'onExit'])
   if (!fields) invalid()
-  const { helper, helperSha256, program, cwd, executables, protectedRoots, namespaceProvider, maxOutputBytes, output } = fields
+  const { helper, helperSha256, program, cwd, executables, protectedRoots, namespaceProvider, maxOutputBytes, output, onExit } = fields
   if (!nonempty(helper) || !nonempty(helperSha256) || !/^[0-9a-f]{64}$/i.test(helperSha256)) invalid()
   if (!nonempty(program) || !nonempty(cwd)) invalid()
+  if (fields.programLink !== undefined && (fields.programLink !== true || namespaceProvider !== 'bwrap')) invalid()
   if (namespaceProvider !== undefined && namespaceProvider !== 'bwrap' && namespaceProvider !== 'unshare') invalid()
   if (maxOutputBytes !== undefined && (typeof maxOutputBytes !== 'number' || !Number.isSafeInteger(maxOutputBytes) || maxOutputBytes < 0)) invalid()
+  if (onExit !== undefined && typeof onExit !== 'function') invalid()
   if (output !== undefined && typeof output !== 'function') invalid()
   return Object.freeze({ helper, helperSha256, program, cwd, executables: checkedList(executables), protectedRoots: checkedList(protectedRoots),
+    ...(fields.programLink === true ? { programLink: true as const } : {}),
     ...(namespaceProvider === undefined ? {} : { namespaceProvider: namespaceProvider as 'bwrap' | 'unshare' }),
     ...(maxOutputBytes === undefined ? {} : { maxOutputBytes: maxOutputBytes as number }),
+    ...(onExit === undefined ? {} : { onExit: onExit as (code: number) => void }),
     ...(output === undefined ? {} : { output: output as (chunk: string) => void }) })
 }
 function checkedTemporary(value: unknown): TemporaryBridge {
@@ -141,13 +146,15 @@ function checkedServices(value: unknown, snapshot: Snapshot): Normalized {
     const executor = snapshot.tools.find(candidate => sameKey(candidate.capability.key, key))?.capability.executor
     if (entries.has(id) || (executor !== 'process' && executor !== 'terminal')) invalid()
     if (resident === true && executor !== 'terminal') invalid()
+    if (runtime.onExit && !resident) invalid()
     entries.set(id, Object.freeze({ id, key, runtime, resident: resident === true }))
   }
   return { entries, temporary: fields.temporary === undefined ? undefined : checkedTemporary(fields.temporary) }
 }
 function runtimeFields(runtime: RuntimeConfig): Omit<LaunchSpec, 'requirements' | 'args'> {
   const { namespaceProvider, helper, helperSha256, program, cwd, executables, protectedRoots } = runtime
-  return { helper, helperSha256, program, cwd, executables, protectedRoots, ...(namespaceProvider === undefined ? {} : { namespaceProvider }) }
+  return { helper, helperSha256, program, cwd, executables, protectedRoots,
+    ...(runtime.programLink === true ? { programLink: true } : {}), ...(namespaceProvider === undefined ? {} : { namespaceProvider }) }
 }
 function deferred(): Readonly<{ promise: Promise<void>; resolve: () => void }> {
   let resolve: () => void = () => undefined
@@ -331,11 +338,20 @@ export function createInvocations(binding: Context, snapshot: Snapshot, services
       else pending.delete(record)
     }, fence)
   }
-  function observeTerminal(state: Terminal): void {
+  function observeTerminal(state: Terminal, entry: Service): void {
     void state.completion.then(done => {
+      const natural = state.gate.open && !closed && !halted && !state.stopping && state.ready
       state.gate.open = false
       state.done = done
       if (done.kind === 'unknown' || !closed) fence()
+      // Notify only a real exit. A revoked or unconfirmed process must never
+      // manufacture a completion or reactivate a closed generation.
+      if (natural && done.kind === 'exit' && done.code !== null && entry.runtime.onExit) {
+        try {
+          const result: unknown = entry.runtime.onExit(done.code)
+          if (isThenable(result)) suppressRejection(result)
+        } catch { /* admission is already closed */ }
+      }
     }, () => {
       state.gate.open = false
       state.done = UNKNOWN_DONE
@@ -405,7 +421,7 @@ export function createInvocations(binding: Context, snapshot: Snapshot, services
         const state: Terminal = { id: entry.id, child, completion: child.completed, gate, ready: false, done: undefined, stopping: false, stop: undefined }
         terminals.set(entry.id, state)
         started.push(state)
-        observeTerminal(state)
+        observeTerminal(state, entry)
         if (closed || halted) throw new Error('session closed')
       }
       await Promise.all(started.map(async state => {

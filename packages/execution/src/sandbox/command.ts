@@ -4,6 +4,8 @@ export type NamespaceProvider = 'unshare' | 'bwrap'
 export type LaunchSpec = Readonly<{
   /** Pinned by deployment. Never inferred from a failed attempt. */
   namespaceProvider?: NamespaceProvider
+  /** Provide readlink of the registered program without exposing a procfs mount. */
+  programLink?: true
   requirements: LaunchRequirements; helper: string; helperSha256: string; program: string
   cwd: string; args: readonly string[]; executables: readonly string[]; protectedRoots: readonly string[]
 }>

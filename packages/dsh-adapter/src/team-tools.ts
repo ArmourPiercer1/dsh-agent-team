@@ -1,24 +1,39 @@
-import type { Agent, Host, Product } from './services.ts'
+import type { Agent, ExternalTools, Host, Product } from './services.ts'
 
 export type TeamToolSet = Readonly<{
   definitions: ReadonlyMap<string, object>
-  install(tools?: readonly object[]): void
+  install(tools?: readonly object[], external?: ExternalTools): void
+  accepts(name: string, definition: unknown): boolean
   release(): Promise<void>
 }>
 
 // Registration and teardown are owned by the same lease, including a
 // partially registered set. An unavailable disposer is a cleanup failure.
 export function teamTools(host: Host, agent: Agent, product: Product): TeamToolSet {
+  let outside: ExternalTools | undefined
+  function accepts(name: string, definition: unknown): boolean {
+    return outside !== undefined && typeof definition === 'object' && definition !== null &&
+      name.startsWith('mcp__') && host.tools.get(name, agent) === definition &&
+      outside.owns(agent, name, definition)
+  }
   const definitions = new Map<string, object>()
   const stops: Array<() => unknown> = []
   const release = async () => {
+    outside = undefined
     definitions.clear()
     const pending = stops.splice(0).reverse().map(async stop => { await stop() })
     const results = await Promise.allSettled(pending)
     const failures = results.flatMap(r => r.status === 'rejected' ? [r.reason] : [])
     if (failures.length) throw new AggregateError(failures, 'Team tools could not be removed')
   }
-  function install(tools?: readonly object[]): void {
+  function install(tools?: readonly object[], external?: ExternalTools): void {
+    if (external !== undefined) {
+      if (product !== 'team' || typeof external.owns !== 'function' || typeof external.release !== 'function') {
+        throw new Error('invalid external registration')
+      }
+      outside = external
+      stops.push(() => external.release())
+    }
     if (tools === undefined) return
     if (product !== 'team' || !Array.isArray(tools)) throw new Error('unexpected Team registration')
     const catalog = (agent.ctx as unknown as { tools: { register(tool: object): () => unknown } }).tools
@@ -37,5 +52,5 @@ export function teamTools(host: Host, agent: Agent, product: Product): TeamToolS
       definitions.set(name, tool)
     }
   }
-  return { definitions, install, release }
+  return { definitions, install, accepts, release }
 }

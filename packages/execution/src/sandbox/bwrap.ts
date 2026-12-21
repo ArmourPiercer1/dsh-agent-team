@@ -120,6 +120,9 @@ export function bwrap(input: SandboxInput): Command {
       '--unshare-net',
       '--dev',
       '/dev',
+      // ripgrep checks current_exe before sorting. The empty mount namespace
+      // needs one link to the already pinned binary, never the host's procfs.
+      ...(input.spec.programLink === true ? ['--symlink', input.spec.program, '/proc/self/exe'] : []),
       '--dir', input.spec.cwd,
       ...mountArguments(input),
       input.spec.helper,

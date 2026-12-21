@@ -7,7 +7,7 @@ import type { Backend, Capability, Context, PathRule, Rules, Snapshot, ToolPolic
 const MAX_POLICY_BYTES = 4096
 const POLICY_DIR = '.dsh-guard'
 const POLICY_FILE = 'policy.yaml'
-const LAUNCH_TOOLS = new Set(['grep', 'bash'])
+const LAUNCH_TOOLS = new Set(['grep', 'glob', 'bash'])
 const TOP_KEYS = new Set(['version', 'sandboxBackend', 'tools'])
 const TOOL_KEYS = new Set(['read', 'write', 'web'])
 const PATH_KEYS = new Set(['allow', 'deny', 'default'])

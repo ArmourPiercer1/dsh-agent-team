@@ -3,6 +3,7 @@ import { createReader } from './tools.ts'
 
 export { preparePrograms } from './launcher.ts'
 export { installedPrograms, temporaryShell } from './services.ts'
+export { sessionResults, type Origin } from './results.ts'
 export type { Installation, Agent, HostScope, Host, Binding, Product, Registration, WebName, WebPolicy } from './services.ts'
 
 type Release = () => unknown
@@ -154,16 +155,17 @@ function removeBuiltin(claim: Claim | undefined): void {
   if (!claim) return
   if (claim.builtins[claim.key] === claim.provider) delete claim.builtins[claim.key]
 }
-function presetDefinition(id: string, name: string, providerKey: string, withWeb: boolean, builtins: Record<string, unknown>, programs: Installation | undefined, backendType: string): unknown {
+function presetDefinition(id: string, name: string, providerKey: string, withWeb: boolean, builtins: Record<string, unknown>, programs: Installation | undefined, backendType: string, questions: boolean): unknown {
   const isolate = withWeb
     ? { fs: true, managedBinding: true, web: true }
     : { fs: true, managedBinding: true }
   const config = [
     ...(programs?.bash ? [{ id: 'terminals', name: builtins.terminal ? 'cordis:terminal' : '@deepseek-ai/dsh-terminal' }] : []),
     { id: 'provider', name: `cordis:${providerKey}` },
-    { id: 'native', name: builtins.read ? 'cordis:read' : '@deepseek-ai/dsh-tool-fs', config: { read: true, readImage: false, write: false, edit: false } },
-    ...(programs?.grep ? [{ id: 'native-search', name: builtins.fsSearch ? 'cordis:fsSearch' : '@deepseek-ai/dsh-tool-fs-search', config: { sampleOverCapGlobResults: false } }] : []),
+    { id: 'native', name: builtins.read ? 'cordis:read' : '@deepseek-ai/dsh-tool-fs', config: { read: true, readImage: false, write: true, edit: true, applyPatch: false } },
+    ...((programs?.grep || programs?.glob) ? [{ id: 'native-search', name: builtins.fsSearch ? 'cordis:fsSearch' : '@deepseek-ai/dsh-tool-fs-search', config: { sampleOverCapGlobResults: false } }] : []),
     ...(programs?.bash ? [{ id: 'native-pty', name: builtins.bashPersistent ? 'cordis:bashPersistent' : '@deepseek-ai/dsh-tool-bash-persistent', config: { backendType, timeoutMs: 30000, maxOutputChars: 32_768 } }] : []),
+    ...(questions ? [{ id: 'native-questions', name: builtins.askUser ? 'cordis:askUser' : '@deepseek-ai/dsh-tool-ask-user', config: { mode: 'timed', timeout: 120 } }] : []),
     ...(withWeb ? [{ id: 'native-web', name: builtins.webTools ? 'cordis:webTools' : '@deepseek-ai/dsh-tool-web', config: {} }] : []),
   ]
   return {
@@ -173,7 +175,7 @@ function presetDefinition(id: string, name: string, providerKey: string, withWeb
       id: 'isolated',
       name: 'cordis:group',
       group: true,
-      isolate: { ...isolate, ...(programs?.grep ? { subprocess: true } : {}), ...(programs?.bash ? { terminals: true } : {}) },
+      isolate: { ...isolate, ...((programs?.grep || programs?.glob) ? { subprocess: true } : {}), ...(programs?.bash ? { terminals: true } : {}) },
       config,
     }],
   }
@@ -184,7 +186,11 @@ async function acquireNative(ctx: Host, id: string, programs?: Installation) {
     const read = ctx.tools.get('read', scope.key)
     if (read === undefined || read === null) throw new Error('native read unavailable')
     const definitions = new Map<string, object>()
-    for (const name of ['grep', 'bash'] as const) {
+    for (const name of ['write', 'edit', 'ask_user_question']) {
+      const definition = ctx.tools.get(name, scope.key)
+      if (objectValue(definition)) definitions.set(name, definition)
+    }
+    for (const name of ['grep', 'glob', 'bash'] as const) {
       if (!programs?.[name]) continue
       const tool = ctx.tools.get(name, scope.key)
       if (!objectValue(tool)) throw new Error('native tool unavailable: ' + name)
@@ -222,6 +228,7 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
   if (authorizeWeb !== undefined && typeof authorizeWeb !== 'function') throw new Error('invalid web policy')
   const withWeb = authorizeWeb !== undefined
   assertHost(ctx, withWeb)
+  const questions = product === 'team' && ctx.questionsReady === true
 
   const conditions = new WeakMap<Agent, Condition>()
   const acquired = new WeakSet<Agent>()
@@ -259,6 +266,7 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
     agents: ctx.agents,
     fs: ctx.fs,
     get web() { return currentWeb() },
+    get questionsReady() { return questions && ctx.questionsReady === true },
     tools: ctx.tools,
     on,
   }
@@ -358,7 +366,7 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
     )
     claim = claimBuiltin(ctx, id, reader.provider)
     unregister = requireRelease(
-      await ctx.agentPresets.register(presetDefinition(id, name, claim.key, withWeb, claim.builtins, programs, backendType)),
+      await ctx.agentPresets.register(presetDefinition(id, name, claim.key, withWeb, claim.builtins, programs, backendType, questions)),
       'preset registration',
     )
     if (!open) throw new Error('registration disposed')
