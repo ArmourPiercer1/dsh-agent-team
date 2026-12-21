@@ -1,7 +1,7 @@
 {
   "node": "shared-view-transfer",
   "base": "2100cdef260b0d79d1ffb2ac2c79012d98fd9846",
-  "commit": "7ede0d3c980c093d6b45a09d03ebcb71ce3fc3f5",
+  "commit": "1c814b0730fadc5d067a90db3ee808b01535376a",
   "paths": [
     "dev/engineering/v040/targets/callback-handoff.json",
     "dev/engineering/v040/targets/operational-handoff.json",
@@ -11,7 +11,8 @@
   "verifier": "Baseline plan and identity checks, independently reviewed test callback and clean Linux rc31 replays",
   "operations": [
     "登记此前独立批准的六文件计划更新和团队页测试的精确版本",
-    "保留声明、断言与其他用例的原有逐项比对，并验证候选自身无法改写许可"
+    "保留声明、断言与其他用例的原有逐项比对，并验证候选自身无法改写许可",
+    "核对所有已有测试的文件内容，覆盖调整超时、导入、辅助函数和重命名同时修改的反例"
   ],
   "upstream": {
     "shared-sdk-pins": "15d5ff8bc54cbe0c61922e812d7b45590bf901df"
@@ -28,6 +29,6 @@
       "node --test tests/v040/browser/team.spec.ts",
       "verifyInventory with proposed test and missing-wait negative control"
     ],
-    "observed": "350 integration tests and 44 self-checks passed. The original verifier refused the new body. Only the reviewed source and callback pair now pass. Removing the new wait failed. Three isolated browser replays verified scroll position before and after reload."
+    "observed": "350 integration tests and 45 self-checks passed. The original verifier refused the new body. Only the reviewed source and callback pair now pass. Removing the new wait failed. Three isolated browser replays verified scroll position before and after reload. The added self-check failed on the first draft and passed after source comparison covered options, imports, helpers and moves."
   }
 }
