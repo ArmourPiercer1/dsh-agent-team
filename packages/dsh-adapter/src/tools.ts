@@ -8,10 +8,12 @@ import { DENIED, WEB_DENIED, WEB_NAMES, bindingCurrent, freezeBinding, isWebName
   refuse, refuseWeb, snapshotHasTool, webKey } from './identity.ts'
 import { hostWebOf, visibleMatches } from './visibility.ts'
 import { readRegular, type Options, type Result } from './calls.ts'
+import { BINDING, FS, presetBinding } from './preset-binding.ts'
+import { releaseQueue } from './session-lease.ts'
 
 const ASK = 'ask_user_question'
 type NativeName = ProgramName | Mutation | typeof ASK
-const READ = 'read', FS = 'fs', BINDING = 'managedBinding', WEB = 'web'
+const READ = 'read', WEB = 'web'
 
 export type Reader = {
   provider: object; install(native: unknown, programs: ReadonlyMap<string, object>): void; ready(agent: Agent): Promise<void>;
@@ -60,22 +62,9 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
   let generation: Generation | undefined, native: { value: unknown } | undefined
   let stopGuard: unknown, stopExecute: unknown, stopPreStep: unknown
 
-  function runtime(agent: Agent, gen: Generation): boolean {
-    try {
-      return ctx.agentPresets.composedPreset(agent.ctx) === id && ctx.agentPresets.presetForSession(agent.session) === id &&
-        ctx.agentPresets.serviceFor(agent, FS) === gen.fs && ctx.agentPresets.serviceFor(agent, BINDING) === gen.binding &&
-        (!gen.subprocess || ctx.agentPresets.serviceFor(agent, 'subprocess') === gen.subprocess)
-    } catch { return false }
-  }
+  const { runtime, ordinary, handoff, handedOff, ours } = presetBinding(ctx, id, product, () => generation)
   function environment(agent: Agent, gen: Generation, readVisible: boolean, webNames: readonly WebName[], commands: readonly NativeName[], team: TeamToolSet): boolean {
     try { return runtime(agent, gen) && visibleMatches(ctx, installed, native, agent, readVisible, webNames, commands, team) } catch { return false }
-  }
-  function ordinary(agent: Agent): boolean {
-    try {
-      const composed = ctx.agentPresets.composedPreset(agent.ctx), selected = ctx.agentPresets.presetForSession(agent.session)
-      const other = product === 'guard' ? 'dsh-team-v040' : 'dsh-guard-v040'
-      return typeof composed === 'string' && composed.length > 0 && composed === selected && composed !== id && composed !== other
-    } catch { return false }
   }
   function currentBinding(agent: Agent, lease: Lease): boolean {
     try {
@@ -136,26 +125,6 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
       return hostWebOf(ctx) !== undefined
     } catch { return false }
   }
-  function handoff(agent: Agent, old: Generation | undefined): boolean {
-    const composed = ctx.agentPresets.composedPreset(agent.ctx), selected = ctx.agentPresets.presetForSession(agent.session)
-    const other = product === 'guard' ? 'dsh-team-v040' : 'dsh-guard-v040'
-    const foreign = composed === other && selected === other, same = composed === id && selected === id
-    if (!foreign && !same) return false
-    if (same && old?.state.active && generation === old) return false
-    const fs = ctx.agentPresets.serviceFor(agent, FS), binding = ctx.agentPresets.serviceFor(agent, BINDING)
-    if (!present(fs) || !present(binding) || (old && (fs === old.fs || binding === old.binding))) return false
-    const next = binding as Partial<BindingService>
-    if (next.fs !== fs || !Number.isSafeInteger(next.generation) || !Object.isFrozen(binding) || !Object.isFrozen(fs)) return false
-    const owns = next.owns
-    return typeof owns === 'function' && (owns as (this: object, agent: Agent) => unknown).call(binding, agent) === true
-  }
-  function handedOff(agent: Agent, old: Generation | undefined): boolean {
-    try { return handoff(agent, old) } catch { return false }
-  }
-  function ours(agent: Agent): boolean {
-    if (agent.session.header.agentPreset === id) return true
-    return ctx.agentPresets.composedPreset(agent.ctx) === id || ctx.agentPresets.presetForSession(agent.session) === id
-  }
   function admitted(lease: Lease): boolean {
     try { return lease.binding.admit === undefined || lease.binding.admit() === true }
     catch { return false }
@@ -194,27 +163,9 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
     return readRegular(ctx.fs, path, options, lease, () =>
       frame.live && frame.exec.signal?.aborted !== true && live(frame.exec, state) === lease && admitted(lease))
   }
-  // Revoke synchronously, then let the activation owner await cleanup for this
-  // agent only. Repeated revocation must observe the same outcome.
-  const retired = new WeakMap<Agent, Promise<void>>()
-  const draining = new Set<Promise<void>>()
-  function stopped(agent: Agent): Promise<void> {
-    return retired.get(agent) ?? Promise.resolve()
-  }
+  const { finish, stopped, pending } = releaseQueue()
   async function detach(stop?: () => unknown): Promise<void> {
     await stop?.()
-  }
-  function finish(agent: Agent, parts: Promise<void>[]): void {
-    const done = Promise.allSettled([stopped(agent), ...parts]).then(results => {
-      const errors = results.flatMap(r => r.status === 'rejected' ? [r.reason] : [])
-      if (errors.length) throw new AggregateError(errors, 'managed release incomplete')
-    })
-    retired.set(agent, done)
-    draining.add(done)
-    void done.then(() => {
-      draining.delete(done)
-      if (retired.get(agent) === done) retired.delete(agent)
-    }, () => undefined)
   }
   function release(agent: Agent, lease: Lease): void {
     if (leases.get(agent) !== lease) return
@@ -526,7 +477,7 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
   function suspend(): Promise<void> {
     suspended = true
     if (generation) { generation.state.active = false; revokeGeneration(generation) }
-    return Promise.all([calls.suspend(), machines.drain(terminals), ...draining]).then(() => undefined)
+    return Promise.all([calls.suspend(), machines.drain(terminals), ...pending()]).then(() => undefined)
   }
   function close(): void {
     if (closed) return
