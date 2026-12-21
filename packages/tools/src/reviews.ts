@@ -1,6 +1,16 @@
 import type { Operations } from './operations.ts'
 import { fields, type Operation } from './codec.ts'
 
+function validReviewNote(note: unknown): note is string {
+  return (
+    typeof note === 'string' &&
+    note.length <= 600 &&
+    note.trim().length > 0 &&
+    !/[\p{Cc}\p{Bidi_Control}\p{Zl}\p{Zp}\p{Cs}]/u.test(note) &&
+    [...note].length <= 300
+  )
+}
+
 export function reviews({ listControl, resolveControl }: Operations): Operation[] {
   if (!listControl || !resolveControl) return []
   return [
@@ -24,15 +34,15 @@ export function reviews({ listControl, resolveControl }: Operations): Operation[
         digest: { type: 'string', required: true, description: 'Full request digest.' },
         revision: { type: 'integer', required: true, description: 'Request revision.' },
         decision: { type: 'string', required: true, description: 'approve or deny.' },
+        note: {
+          type: 'string',
+          description:
+            'Only for deny. Give a short correction to the requesting member. One line of at most 300 characters, without private information.',
+        },
       },
       async run(input) {
-        const { member, id, digest, revision, decision } = fields(input, [
-          'member',
-          'id',
-          'digest',
-          'revision',
-          'decision',
-        ])
+        const args = fields(input, ['member', 'id', 'digest', 'revision', 'decision', 'note'])
+        const { member, id, digest, revision, decision } = args
         if (
           typeof member !== 'string' ||
           !member ||
@@ -46,6 +56,11 @@ export function reviews({ listControl, resolveControl }: Operations): Operation[
           (decision !== 'approve' && decision !== 'deny')
         ) {
           throw new TypeError('Invalid review decision')
+        }
+        if (Object.hasOwn(args, 'note')) {
+          const note = args.note
+          if (decision !== 'deny' || !validReviewNote(note)) throw new TypeError('Invalid review note')
+          return resolveControl({ member, id, digest, revision, decision, note })
         }
         return resolveControl({ member, id, digest, revision, decision })
       },

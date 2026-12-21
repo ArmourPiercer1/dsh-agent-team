@@ -1,3 +1,4 @@
+import { observeReply } from './session-status.ts'
 import { watchResults } from './artifacts.ts'
 import { createModelRouteGrant, type ModelRoute } from '@dsh-agent-team/dsh-adapter/models'
 import type { Binding, Host, Registration } from '@dsh-agent-team/dsh-adapter'
@@ -18,6 +19,8 @@ export type SessionGeneration = Readonly<{
   binding: Binding
   signal: AbortSignal
   allowed(): boolean
+  modelActivity?: ReturnType<typeof observeReply>
+  denialNotes: Map<string, { note?: string }>
 }>
 
 type SessionOptions = Readonly<{
@@ -96,7 +99,14 @@ export function createSessionAccess(options: SessionOptions) {
         externalTools,
         options.allowResults === true,
       )
-      const generation = { binding, signal: control.signal, allowed, readResult: results?.read }
+      const generation = {
+        binding,
+        signal: control.signal,
+        allowed,
+        readResult: results?.read,
+        modelActivity: link.role === 'member' ? observeReply(agent, control.signal) : undefined,
+        denialNotes: new Map<string, { note?: string }>(),
+      }
       registration.attach(agent, () => ({
         externalTools,
         ...binding,
@@ -165,6 +175,7 @@ export function createSessionAccess(options: SessionOptions) {
     permissions,
     ready,
     generation,
+    modelActivity: () => (snapshot() ? active?.modelActivity?.() : undefined),
     snapshot,
     recover: () => apply(),
     replace: (change: ReplaceInput) => apply(change),

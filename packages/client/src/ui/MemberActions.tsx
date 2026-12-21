@@ -1,3 +1,4 @@
+import { MemberPermissions } from './Status.tsx'
 import * as React from 'react'
 import { type Team, rpc } from './gateway.ts'
 
@@ -65,6 +66,10 @@ export function MemberActions({ team, member, online, refresh }: Props) {
         >
           取消归档
         </button>
+      )}
+      {!restore && !pending && (
+        <MemberPermissions key={member.id} target={{ team: team.team, workspace: team.workspace, member: member.id }}
+          online={online && !busy} refresh={refresh} />
       )}
       {error && <span role="alert">未能确认成员状态，请刷新后核对。</span>}
     </>
