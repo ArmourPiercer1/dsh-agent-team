@@ -1,7 +1,7 @@
 {
   "node": "R6.1",
   "base": "087593aeda25ccbe9fde02d5927f243bf20a1500",
-  "commit": "ed09132624c6fd146ebc63ab419fda00acc6fc38",
+  "commit": "a2f59698d775b98aff6a3ccb1816dca4b0aa07f7",
   "paths": [
     "packages/client/src/ui/Board.tsx",
     "packages/client/src/ui/Diagnostics.tsx",
@@ -61,7 +61,8 @@
   "operations": [
     "Keep the active Leader tab and filters in place while approving a request, reading a member and returning from a second window.",
     "Test the Officer path for request-specific denial feedback, duplicate decisions, other members, archiving and recovery.",
-    "Restart and reopen history and ordinary questions, check external tools, diagnostics, live progress and invalid blueprint input."
+    "Restart and reopen history and ordinary questions, check external tools, diagnostics, live progress and invalid blueprint input.",
+    "Clear the preview as soon as import starts, hold a real file read open and verify no stale form remains. Check event filter focus before and after arrival, force a round trip and examine all declared test header values."
   ],
   "upstream": {
     "R5.4": "b91bdf4cbffec8151d004bdd5b5139207e3a2589"
@@ -119,8 +120,8 @@
       },
       "recorded": 300,
       "orphans": 0,
-      "elapsedMs": 2654,
-      "maxRSSKiB": 81904
+      "elapsedMs": 2317,
+      "maxRSSKiB": 84032
     },
     {
       "schema": "v040-terminals-journey-v1",
@@ -157,26 +158,26 @@
       },
       "recorded": 300,
       "orphans": 0,
-      "elapsedMs": 2669,
-      "maxRSSKiB": 86816
+      "elapsedMs": 2328,
+      "maxRSSKiB": 84688
     }
   ],
   "coinstallReplay": {
-    "commit": "ed09132624c6fd146ebc63ab419fda00acc6fc38",
+    "commit": "a2f59698d775b98aff6a3ccb1816dca4b0aa07f7",
     "digests": {
       "guard": "d3c4e4ac29008cc489d8c7d87e3ceb237414c37e93e362ea1531d4aaa0f13f62",
-      "team": "605436ceb40337ff46eea1d44814613f2ac752d834d508024d74f905863f8e0e"
+      "team": "6954b8bda24e9a70dea4792ee1d7b666fbcca092674df5fccce8a69d26017760"
     },
     "rawTap": {
-      "cli": "52ee1002cbc9b483c00984fcfd778a0fee08982149fe6f99989300f2a2f6bfca",
-      "coinstall": "e86a3d4f8368489e14b33fc86b1e16ae724021f49af850b6e2ea628432d1d623",
-      "routes": "7992977aaae9c1bb2546b06e453b9ab74a3ec43a2ad7c9eda22ae51c79eb9aa7"
+      "cli": "954cb8b9f00024cd4290df0ddfeffeac8d4a1b29f49081d4a0c661640ed0272d",
+      "coinstall": "39f5a63364563b2d99b5810169328b1c31bd8bf3afea925399699c068e915bfe",
+      "routes": "4ca4ed8e9d0fc51fb2ecaf1c443e6cb7678e4b49cd4cf9478259a7bccbc83eca"
     },
     "tests": [
       1,
       2,
       6
     ],
-    "origin": "R5.4 independent CLI and routing probes, replayed with current commit and package digests in separate Linux clone"
+    "origin": "R5.4 CLI and routing probes replayed with the revised implementation in a separate Linux clone"
   }
 }
