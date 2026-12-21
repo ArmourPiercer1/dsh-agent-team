@@ -1,0 +1,28 @@
+{
+  "node": "shared-trial-transfer",
+  "base": "52816474c8584694f20645b6a1cd9f53aace45b5",
+  "commit": "a1e15329616755823066111e220332e2f7f3f883",
+  "paths": [
+    "dev/engineering/v040/targets/operational-handoff.json"
+  ],
+  "verifier": "OpenCode Go deepseek-v4.1-flash on the separate proposal and a fresh Linux rc31 integration run",
+  "operations": [
+    "Record the prior plan commit, prior receipt, reviewed proposal and exact review digest for a later activation.",
+    "Keep approved product code, active plan, workflows and assertions unchanged."
+  ],
+  "upstream": {
+    "shared-activity": "05be3261e381909d4207ccc2609fa26a142dd7d5"
+  },
+  "actor": "passtrial",
+  "start": "832efc73a0a0be00c863a1329ce908fd900ac3f4",
+  "branch": "codex/v040-passtrial",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm v040 check integration",
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "The six-file proposal eb954f0c8cbb5289f65617db226bfd30ebce5c94 returned APPROVE. The schedule has 39 nodes and no assignments in flight before this handoff. The unchanged suite passed 354 integration and 47 support checks."
+  }
+}
