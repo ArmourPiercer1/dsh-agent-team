@@ -2,7 +2,7 @@
 
 English | [中文](INSTALL.md)
 
-Check [project status](STATUS.md) for released versions and versions under review. This guide covers v0.4.0 and uses local builds in an isolated profile.
+Check [project status](STATUS.md) for released versions and versions under review. This guide covers v0.4.0 and supports installation from a published tag or a local build in an isolated profile.
 
 ## Choose a product
 
@@ -15,6 +15,33 @@ Check [project status](STATUS.md) for released versions and versions under revie
 Use Linux x64 and DSH 0.3.0-rc.1. Other versions have different [host capabilities](developer/host-support.md). Check your backend before you start. Landlock is the default. If you select bwrap, install bubblewrap and allow the required namespaces. A restricted operation stops if the backend cannot enforce the policy. The product never switches backends automatically.
 
 **Old teams, sessions and grants are not migrated.** Stop the previous instance and its tasks and keep its data. Use a separate empty `DSH_HOME` and an empty workspace for the new version. Keep production credentials out of the test profile.
+
+## Install from a trial tag
+
+Use these steps once `v0.4.0-alpha.3` appears in the [remote tags](https://github.com/ArmourPiercer1/dsh-agent-team/tags). Set `DSH_CLI` to the JavaScript entry point of your installed rc.1 CLI. Use a separate empty directory for `DSH_HOME`. You can install either product without development dependencies or a local build.
+
+For Team, add `github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.3` on the DSH plugin page or run the following command.
+
+```sh
+DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --ignore-scripts \
+  'github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.3'
+```
+
+For an ordinary restricted session, install Session Guard separately. The repository root installs Team. These commands extract the Guard manifest and compiled files from the same tag. Run them in a temporary directory.
+
+```sh
+set -eu
+tag=v0.4.0-alpha.3
+cache=$(mktemp -d)
+git -C "$cache" init -q
+git -C "$cache" fetch --depth=1 https://github.com/ArmourPiercer1/dsh-agent-team.git "refs/tags/$tag:refs/tags/$tag"
+test "$(git -C "$cache" cat-file -t "refs/tags/$tag")" = tag
+git -C "$cache" archive --format=tar.gz --prefix=package/ --output="$cache/guard.tgz" \
+  "$tag:packages/session-guard" package.json dist
+DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --offline --ignore-scripts "$cache/guard.tgz"
+```
+
+Keep the local archive. Start the web profile with the same `DSH_HOME`. Try [a small team task](user/team.en.md) to verify delegation and approvals, or check file access in a [restricted session](user/index.en.md).
 
 ## Build and install
 

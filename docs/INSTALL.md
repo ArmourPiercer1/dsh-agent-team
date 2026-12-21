@@ -2,7 +2,7 @@
 
 [English](INSTALL.en.md) | 中文
 
-[当前状态](STATUS.md)列出了已发布版本和正在验收的版本。本页适用于 v0.4.0。你可以从本地构建产物安装到隔离环境里试用。
+[当前状态](STATUS.md)列出了已发布版本和正在验收的版本。本页适用于 v0.4.0。你可以在隔离环境里试用已发布的标签，也可以从源码构建。
 
 ## 选择产品
 
@@ -16,7 +16,34 @@
 
 **旧版团队、会话和授权不迁移。** 先停止旧实例和任务，保留原数据。为新版准备独立的空 `DSH_HOME` 和空工作区。配置测试用模型时，避免使用生产凭据。
 
-## 构建并安装
+## 从试用标签安装
+
+在[远端标签](https://github.com/ArmourPiercer1/dsh-agent-team/tags)中看到 `v0.4.0-alpha.3` 后，即可从该标签安装。使用已安装的 rc.1 命令行，令 `DSH_CLI` 指向它的 JavaScript 入口，`DSH_HOME` 指向单独的空目录。以下步骤不需要开发依赖或本地编译。
+
+只用团队功能时，在 DSH 插件页添加 `github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.3`，或者用命令行安装。
+
+```sh
+DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --ignore-scripts \
+  'github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.3'
+```
+
+需要限制普通会话时，单独安装 Session Guard。仓库根目录对应 Team。以下命令从同一标签提取 Session Guard 的清单和已构建文件。请在临时目录中运行。
+
+```sh
+set -eu
+tag=v0.4.0-alpha.3
+cache=$(mktemp -d)
+git -C "$cache" init -q
+git -C "$cache" fetch --depth=1 https://github.com/ArmourPiercer1/dsh-agent-team.git "refs/tags/$tag:refs/tags/$tag"
+test "$(git -C "$cache" cat-file -t "refs/tags/$tag")" = tag
+git -C "$cache" archive --format=tar.gz --prefix=package/ --output="$cache/guard.tgz" \
+  "$tag:packages/session-guard" package.json dist
+DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --offline --ignore-scripts "$cache/guard.tgz"
+```
+
+安装后保留本地安装包，使用同一 `DSH_HOME` 启动 Web 配置。先在[小任务](user/team.md)中验证分工和审批，或在[受限会话](user/index.md)中核对读写范围。
+
+## 从源码构建并安装
 
 从干净检出构建需要 Node 24.22.3、pnpm 11.7.0、`/usr/bin/gcc` 和静态链接所需的 C 库与 `libutil`。在仓库根目录运行以下命令。
 

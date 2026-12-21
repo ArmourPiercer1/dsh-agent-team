@@ -1,10 +1,10 @@
 # 当前状态
 
-v0.4.0 在独立重构分支进行集成。公开试用线仍为 [v0.3.6](https://github.com/ArmourPiercer1/dsh-agent-team/tree/v0.3.6)。新版使用独立的空环境，旧版会话和数据不迁移。参见[安装](INSTALL.md)和[版本核对](developer/host-support.md)。
+v0.4.0-alpha.3 是独立重构线的完整功能试用版。以[远端标签](https://github.com/ArmourPiercer1/dsh-agent-team/tags)和[相应标签的验证结果](https://github.com/ArmourPiercer1/dsh-agent-team/actions/workflows/v040-release.yml)为准。看到同名标签并确认检查通过后，请按[安装说明](INSTALL.md)在空环境中[试用小任务](developer/v040-trial.md)。原有环境继续使用 [v0.3.6](https://github.com/ArmourPiercer1/dsh-agent-team/tree/v0.3.6)。两代数据不互通。
 
-## 复核进度
+## 验收
 
-以 `dev/engineering/v040/deliveries/` 的实际交付回执和 `dev/engineering/v040/integration/` 的分派记录区分已验收和在途工作。每个节点的交付范围以对应提交及证据为准。双产品集成后仍须核对同代恢复、新旧隔离、候选合并结果、主线交付和新标签安装。[验收顺序](plans/active/v0.4.0-health/acceptance.md)列出各项要求。
+本轮覆盖 Team 和 Session Guard 的分别安装、双装、单独卸载、旧数据隔离和同代恢复。新旧环境的隔离检查见[验收记录](../dev/engineering/v040/deliveries/R7.1.json)，各项问题的验证范围见[工单对照](developer/v040-issues.md)。正式版另行核验[主线合入与发布](plans/active/v0.4.0-health/acceptance.md)。
 
 ## 历史
 
