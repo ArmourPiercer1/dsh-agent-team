@@ -4596,6 +4596,22 @@
     ]
   },
   {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.4首",
+    "variant": "retired-reads",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-retired-reads-6",
+    "name": "Cancelled search requests and waits remain distinct from invalid signals",
+    "assertions": [
+      "For glob and grep a cancelled launch starts no work, a cancelled wait resolves false, an ordinary wait still completes and invalid signals remain invalid."
+    ]
+  },
+  {
     "group": "governance",
     "product": "team",
     "host": "none",

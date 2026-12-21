@@ -280,7 +280,8 @@ function boundedArg(value: unknown): value is string {
 function signalOf(value: unknown): AbortSignal | undefined {
   try {
     if (!(value instanceof AbortSignal)) return undefined
-    AbortSignal.prototype.throwIfAborted.call(value)
+    // Check the native brand without throwing the cancellation reason.
+    Reflect.get(AbortSignal.prototype, 'aborted', value)
     return value
   } catch {
     return undefined

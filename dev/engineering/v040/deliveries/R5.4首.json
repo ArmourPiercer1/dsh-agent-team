@@ -1,7 +1,7 @@
 {
   "node": "R5.4首",
   "base": "e05a0c8ecd678031b47b4643f36c7398294d92d4",
-  "commit": "47b16616d4e466910bfed4e6303452c5756bdce5",
+  "commit": "e2f9b570ac9b9c0668da9ebea6c80471b87b63e3",
   "paths": [
     "packages/dsh-adapter/src/calls.ts",
     "packages/dsh-adapter/src/dispose.ts",
@@ -51,12 +51,10 @@
     "verdict": "pass",
     "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
     "commands": [
-      "pnpm v040 check execution",
-      "pnpm v040 check ordinary --host rc31",
       "pnpm v040 check host --host rc31",
       "pnpm v040 check integration",
       "node --test tests/v040/support/*.selfcheck.mjs"
     ],
-    "observed": "DSH 0.3.0-rc.1 Linux. Execution 41, ordinary 15, host 118, integration 313 scenarios and 42 infrastructure checks. UTF-8 parameter bytes, revoked guard binding and retired terminal regressions failed before fixes and passed after them. Real shell replacement, exit, fresh dispatch, per-session tool isolation and result paging verified."
+    "observed": "119 host cases, 314 integration cases and 42 infrastructure checks passed with DSH 0.3.0-rc.1. The new grep and glob cancellation test failed before the correction. Cancelled spawns do not start work and a cancelled wait returns false, while invalid signals remain invalid."
   }
 }
