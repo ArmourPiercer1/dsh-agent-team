@@ -60,7 +60,13 @@ function assertPrivate(info: BigIntStats, label: string): void {
 }
 
 function assertPrivateFile(info: BigIntStats, name: string): void {
-  if (!info.isFile() || info.isSymbolicLink() || info.nlink !== 1n || info.uid !== owner || (info.mode & 0o7777n) !== 0o600n) {
+  if (
+    !info.isFile() ||
+    info.isSymbolicLink() ||
+    info.nlink !== 1n ||
+    info.uid !== owner ||
+    (info.mode & 0o7777n) !== 0o600n
+  ) {
     stop(`invalid storage entry: ${name}`)
   }
 }
@@ -159,6 +165,28 @@ function lockHome(fd: number): void {
   if (child.status !== 0) stop('home is already locked')
 }
 
+function domainPosition(home: string) {
+  assertNoLegacy(home)
+  const directory = join(home, domainName)
+  const existing = optionalLstat(directory)
+  if (existing !== undefined) {
+    if (!existing.isDirectory() || existing.isSymbolicLink()) stop('storage must be a real directory')
+    if (realpathSync(directory) !== directory) stop('storage path must be canonical')
+    assertPrivate(existing, 'storage')
+  }
+  return { directory, existing }
+}
+
+// Startup has no selected workspace yet. Never open SQLite, create the
+// directory or claim any session here. An actual open must claim it again.
+export function inspectLocation(home: string): string | undefined {
+  const info = canonicalDirectory(home, 'home')
+  assertPrivate(info, 'home')
+  const { directory, existing } = domainPosition(home)
+  if (!existing || !readEntries(directory, false).length) return undefined
+  return directory
+}
+
 export function claimLocation(home: string, workspace: string, mode: 'initialize' | 'resume'): Location {
   if (mode !== 'initialize' && mode !== 'resume') stop('invalid storage mode')
   const homeInfo = canonicalDirectory(home, 'home')
@@ -168,19 +196,16 @@ export function claimLocation(home: string, workspace: string, mode: 'initialize
   const workspaceChain = readChain(workspace)
   const homeId = identity(homeInfo)
   const workspaceId = identity(workspaceInfo)
-  if (inside(home, workspace) || inside(workspace, home) || workspaceChain.includes(homeId) || homeChain.includes(workspaceId)) {
+  if (
+    inside(home, workspace) ||
+    inside(workspace, home) ||
+    workspaceChain.includes(homeId) ||
+    homeChain.includes(workspaceId)
+  ) {
     stop('workspace overlaps home')
   }
-  assertNoLegacy(home)
-  const directory = join(home, domainName)
-  const existing = optionalLstat(directory)
-  if (existing === undefined) {
-    if (mode === 'resume') stop('cannot resume missing storage')
-  } else {
-    if (!existing.isDirectory() || existing.isSymbolicLink()) stop('storage must be a real directory')
-    if (realpathSync(directory) !== directory) stop('storage path must be canonical')
-    assertPrivate(existing, 'storage')
-  }
+  const { directory, existing } = domainPosition(home)
+  if (mode === 'resume' && !existing) stop('cannot resume missing storage')
   const homeHeld = holdDirectory(home, 'home')
   let domainHeld: Held | undefined
   try {
@@ -218,8 +243,10 @@ export function claimLocation(home: string, workspace: string, mode: 'initialize
       assertPrivate(domainHeld.info, 'storage')
       if (realpathSync(directory) !== directory) stop('storage path must be canonical')
       entries = readEntries(directory, mode === 'resume')
-      if (mode === 'initialize' && entries.length !== 0) stop('initialize requires an empty storage directory')
-      if (identity(lstatSync(directory, { bigint: true })) !== identity(domainHeld.info)) stop('storage identity changed')
+      if (mode === 'initialize' && entries.length !== 0)
+        stop('initialize requires an empty storage directory')
+      if (identity(lstatSync(directory, { bigint: true })) !== identity(domainHeld.info))
+        stop('storage identity changed')
     }
     const domain = domainHeld
     const domainId = identity(domain.info)
@@ -237,7 +264,8 @@ export function claimLocation(home: string, workspace: string, mode: 'initialize
       assertNoLegacy(home)
       const namedDomain = lstatSync(directory, { bigint: true })
       const heldDomain = fstatSync(domain.fd, { bigint: true })
-      if (identity(namedDomain) !== domainId || identity(heldDomain) !== domainId) stop('storage identity changed')
+      if (identity(namedDomain) !== domainId || identity(heldDomain) !== domainId)
+        stop('storage identity changed')
       if (!namedDomain.isDirectory() || namedDomain.isSymbolicLink() || !heldDomain.isDirectory()) {
         stop('storage must be a real directory')
       }

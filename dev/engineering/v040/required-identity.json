@@ -2486,6 +2486,54 @@
     "group": "execution",
     "product": "shared",
     "host": "none",
+    "backend": "landlock",
+    "owner": "R2.2",
+    "variant": "results",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-output-cancel",
+    "name": "a clipped temporary command can still be cancelled",
+    "assertions": [
+      "Confirm the command ran past the byte limit, cancel its blocked shell and verify confirmed termination without completing the command"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "landlock",
+    "owner": "R2.2",
+    "variant": "results",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-output-deadline",
+    "name": "the deadline still stops a clipped temporary command",
+    "assertions": [
+      "Wait for the shell to pass the retained output limit, check the deadline and the verified stopped receipt"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "landlock",
+    "owner": "R2.2",
+    "variant": "results",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-output-exit",
+    "name": "approved output clipping preserves character boundaries and the real exit code",
+    "assertions": [
+      "Retain the complete UTF-8 prefix, drain the rest and distinguish a natural exit even for status 130"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
     "backend": "none",
     "owner": "R2.2",
     "variant": "overwrite-final-tamper",

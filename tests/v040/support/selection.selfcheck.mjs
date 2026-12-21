@@ -100,7 +100,7 @@ test('registerCases rejects unknown group, wrong location and product before val
   assert.doesNotThrow(() => registerCases([row]))
 })
 
-test('the host and team handoff requires exact rc31 identities and keeps future groups closed', () => {
+test('the host and team handoff requires exact rc31 identities', () => {
   for (const group of ['host', 'team']) {
     const row = { id: group + '.test', group, file: 'tests/v040/' + group + '/self.test.mjs',
       product: 'team', host: 'rc31', backend: 'none' }
@@ -111,10 +111,31 @@ test('the host and team handoff requires exact rc31 identities and keeps future 
     assert.doesNotThrow(() => registerCases([row]))
     assert(enabledGroups().includes(group))
   }
-  const later = { id: 'journeys.test', group: 'journeys', file: 'tests/v040/journeys/self.test.mjs',
-    product: 'team', host: 'rc31', backend: 'none' }
-  assert.throws(() => registerCases([later]), /not approved/)
-  assert(!enabledGroups().includes('journeys'))
+})
+
+test('later groups require a valid case in the announced scope before selection', () => {
+  for (const [group, product, host, file] of [
+    ['coinstall', 'shared', 'rc31', 'packaging/coinstall.test.mjs'],
+    ['journeys', 'team', 'rc31', 'journeys/profile.spec.ts'],
+    ['maintainability', 'shared', 'none', 'maintainability/architecture.test.mjs'],
+    ['isolation', 'team', 'rc31', 'isolation/versions.test.mjs'],
+  ]) {
+    const row = { id: 'scope.' + group, group, product, host, backend: 'none', file: 'tests/v040/' + file }
+    assert(!enabledGroups().includes(group))
+    assert.throws(() => registerCases([{ ...row, group: undefined }]), /unknown group/)
+    assert.throws(() => registerCases([{ ...row, file: 'tests/v040/infra/test.mjs' }]), /wrong location/)
+    for (const change of [{ host: host === 'none' ? 'rc31' : 'none' }, { product: 'guard' }, { backend: 'bwrap' }]) {
+      assert.throws(() => registerCases([{ ...row, ...change }]), /scope mismatch/)
+    }
+    assert(!enabledGroups().includes(group))
+    try {
+      registerCases([row])
+      assert(enabledGroups().includes(group))
+      assert.throws(() => plan('candidate'), /not ready/)
+    } finally {
+      targets[group].enabled = false
+    }
+  }
 })
 
 test('an undeclared local import fails before graph traversal', () => {
@@ -301,4 +322,37 @@ test('per-tool execution records the actual kernel backend independently of rc31
   } finally {
     targets.execution.enabled = previous
   }
+})
+
+test('both Linux launchers invalidate execution and both installed products', () => {
+  const enabled = Object.keys(targets)
+  for (const source of ['guard.c', 'supervisor.c']) {
+    const path = 'packages/runtime/sandbox-provider/launcher/' + source
+    const selected = selectGroups([path], enabled)
+    assert.equal(selected.full, false)
+    for (const group of ['packaging', 'execution', 'linux', 'guard', 'ordinary', 'team', 'coinstall']) {
+      assert.ok(selected.groups.includes(group), path + ' missing ' + group)
+    }
+  }
+})
+
+test('runtime export handoff accepts only the exact manifest for its phase', () => {
+  const file = 'packages/runtime/package.json'
+  const manifest = JSON.parse(readFileSync(file, 'utf8'))
+  const entries = { ...manifest.exports }
+  const check = (exports, retired) => verifyEntrypoints(path =>
+    path === file ? JSON.stringify({ ...manifest, exports }) : readFileSync(path, 'utf8'),
+    path => !path.endsWith('/shared-runtime-exports.json') || retired)
+  check(entries, false)
+  assert.throws(() => check(entries, true), /unexpected public entry/)
+  for (const key of ['.', './settlement']) {
+    const partial = { ...entries }
+    delete partial[key]
+    for (const retired of [false, true]) assert.throws(() => check(partial, retired), /unexpected public entry/)
+  }
+  delete entries['.']
+  delete entries['./settlement']
+  check(entries, true)
+  assert.throws(() => check(entries, false), /unexpected public entry/)
+  assert.throws(() => check({ ...entries, './extra': './dist/extra.js' }, true), /unexpected public entry/)
 })

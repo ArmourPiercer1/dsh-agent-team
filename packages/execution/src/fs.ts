@@ -59,29 +59,30 @@ function openRegular(path: string, expected: Stats, flags: number): number {
   } finally { closeSafe(handle) }
 }
 
-function checkedOpen(path: string, directory: boolean): number {
+function checkedOpen(path: string, directory: boolean): { fd: number; stat: Stats } {
   const before = inspectPath(path)
   if (!valid(before, directory)) fail()
   const fd = directory ? openSync(path, DIR_FLAGS) : openRegular(path, before, FILE_FLAGS)
   try {
     const after = inspectFd(fd), entry = inspectPath(path)
     if (!valid(after, directory) || !valid(entry, directory) || !same(before, after) || !same(after, entry)) fail()
-    return fd
+    return { fd, stat: after }
   } catch (error) { closeSafe(fd); throw error }
 }
 
 type Chain = Readonly<{ fd: number; identities: readonly Stats[] }>
 function openChain(names: readonly string[]): Chain {
   let current = checkedOpen('/', true)
-  const identities: Stats[] = []
+  const identities: Stats[] = [current.stat]
   try {
-    identities.push(inspectFd(current))
     for (const name of names) {
-      const next = checkedOpen(at(current, name), true)
-      closeSync(current); current = next; identities.push(inspectFd(current))
+      const parent = current.fd
+      current = checkedOpen(at(parent, name), true)
+      closeSync(parent)
+      identities.push(current.stat)
     }
-    return { fd: current, identities }
-  } catch (error) { closeSafe(current); throw error }
+    return { fd: current.fd, identities }
+  } catch (error) { closeSafe(current.fd); throw error }
 }
 
 function sameIdentities(expected: readonly Stats[], actual: readonly Stats[]): boolean {
@@ -353,7 +354,8 @@ function readBound(path: string, validate: () => boolean, versioned: boolean): R
     const parents = parts.slice(0, -1)
     if (validate() !== true) fail()
     const chain = openChain(parents)
-    parentFd = chain.fd; fileFd = checkedOpen(at(parentFd, name), false)
+    parentFd = chain.fd
+    fileFd = checkedOpen(at(parentFd, name), false).fd
     const stat = inspectFd(fileFd)
     if (!valid(stat, false)) fail()
     const initialVersion = versioned ? versionOf(stat) : undefined

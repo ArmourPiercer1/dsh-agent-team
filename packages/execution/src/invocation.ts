@@ -358,17 +358,19 @@ export function createInvocations(binding: Context, snapshot: Snapshot, services
       fence()
     })
   }
-  function launchChild(plan: LaunchPlan, signal: AbortSignal, maxBytes: number | undefined, spent: boolean): Promise<Done> {
+  function launchChild(plan: LaunchPlan, signal: AbortSignal, maxBytes: number | undefined, kind: 'process' | 'temporary'): Promise<Done> {
     if (signal.aborted) {
-      if (spent) return Promise.resolve(UNKNOWN_DONE)
+      if (kind === 'temporary') return Promise.resolve(UNKNOWN_DONE)
       plan.claim?.()
       return Promise.resolve(STOPPED_DONE)
     }
     let child: Child
     try {
-      child = spawnSandbox(plan, undefined, maxBytes)
+      // A single approved command has a deadline. Clip its returned text
+      // without cancelling it, so settlement gets the command's actual exit.
+      child = spawnSandbox(plan, undefined, maxBytes, kind === 'temporary' ? 'truncate' : 'stop')
     } catch (error) {
-      if (spent) return Promise.resolve(UNKNOWN_DONE)
+      if (kind === 'temporary') return Promise.resolve(UNKNOWN_DONE)
       throw error
     }
     const record: Pending = { child, completion: child.completed, stopping: false, stop: undefined }
@@ -440,7 +442,7 @@ export function createInvocations(binding: Context, snapshot: Snapshot, services
     if (requirements.executor !== 'process') throw new Error('unsupported executor')
     const plan = planLaunch({ ...runtimeFields(entry.runtime), requirements, args: call.args })
     if (!live()) return STOPPED
-    return receiptOf(await launchChild(plan, signal, entry.runtime.maxOutputBytes, false))
+    return receiptOf(await launchChild(plan, signal, entry.runtime.maxOutputBytes, 'process'))
   }
   function executeSend(call: Call, entry: Service, requirements: Requirements, live: () => boolean): Receipt {
     if (requirements.executor !== 'terminal' || !entry.resident || call.data === undefined) throw new Error('unsupported executor')
@@ -493,7 +495,7 @@ export function createInvocations(binding: Context, snapshot: Snapshot, services
     }
     if (!live()) return unknown()
     try {
-      const done = await launchChild(plan, signal, entry.runtime.maxOutputBytes, true)
+      const done = await launchChild(plan, signal, entry.runtime.maxOutputBytes, 'temporary')
       return done.kind === 'unknown' ? unknown() : receiptOf(done)
     } catch {
       return unknown()

@@ -1,5 +1,7 @@
 packages:
   - "packages/*"
+  - "!packages/legacy"
+  - "!packages/testkit"
 # New internal modules must state workspace dependencies explicitly.
 linkWorkspacePackages: false
 hoistPattern:

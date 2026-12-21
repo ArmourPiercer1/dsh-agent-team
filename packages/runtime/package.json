@@ -1,11 +1,9 @@
 {
   "name": "@dsh-agent-team/runtime",
-  "version": "0.1.6",
+  "version": "0.4.0-alpha.0",
   "private": true,
-  "description": "Runtime orchestration for DSH Agent Team vNext and the host half of the Cordis plugin (skeleton).",
+  "description": "Application services and DSH composition for Team.",
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -25,48 +23,21 @@
     "./application/work-recovery": "./src/application/work-recovery.ts",
     "./application/permission-mutation": "./governance/permission-mutation.ts"
   },
-  "files": [
-    "dist"
-  ],
   "dependencies": {
-    "@deepseek-ai/dsh-agent": "0.3.0-rc.1",
     "@deepseek-ai/dsh-llm": "0.3.0-rc.1",
     "@deepseek-ai/dsh-mcp-client": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-session": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-skill": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-spill": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-spill-local": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-storage-domain": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-tool-fs": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-tool-fs-search": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-tool-present": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-tool-web": "0.3.0-rc.1",
     "@deepseek-ai/dsh-tools": "0.3.0-rc.1",
-    "yaml": "^2.9.0",
-    "zod": "4.4.3",
     "@dsh-agent-team/storage": "workspace:*",
     "@dsh-agent-team/domain": "workspace:*",
     "@dsh-agent-team/execution": "workspace:*",
     "@dsh-agent-team/policy": "workspace:*",
     "@dsh-agent-team/dsh-adapter": "workspace:*",
     "@dsh-agent-team/tools": "workspace:*",
-    "@dsh-agent-team/remote": "workspace:*"
+    "@dsh-agent-team/remote": "workspace:*",
+    "@deepseek-ai/dsh-home-paths": "0.3.0-rc.1"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "4.2.1",
-    "@deepseek-ai/cordis-plugin-group": "1.2.0",
-    "@deepseek-ai/cordis-plugin-include": "1.2.1",
-    "@deepseek-ai/cordis-plugin-loader": "1.2.1",
-    "@deepseek-ai/dsh-agent-loop": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-agent-preset-registry": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-scope": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-session-projection": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-system-prompt": "0.3.0-rc.1",
+    "@dsh-agent-team/contracts": "workspace:*",
     "@types/node": "^22.20.0"
-  },
-  "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
   }
 }

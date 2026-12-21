@@ -241,6 +241,9 @@ async function inspectClosure(root, product, assets = []) {
       }
       assert(/^\.\.?\//.test(id) && !/[\\%?#]/.test(id), 'undeclared dependency ' + id)
       const child = posix.join(dirname(file), id)
+      // The Team doctor reads the version of this very package. The exact
+      // manifest and its public export have already been checked above.
+      if (asset && product === 'team' && file === 'dist/index.mjs' && id === '../package.json') continue
       if (asset && file === 'dist/index.mjs' && child === nativeAsset) {
         assert(files.has(child), 'missing ' + child)
         const expectedHeader = linuxBundleBinding(files.get(child).hash)
