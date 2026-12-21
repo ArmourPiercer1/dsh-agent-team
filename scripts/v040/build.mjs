@@ -196,7 +196,8 @@ async function clientFor(product) {
     return null
   }
   if (product !== 'guard') return null
-  return { code: guardClientAsset(readFileSync(targets.guard.entry, 'utf8')), inputs: [] }
+  const code = guardClientAsset(readFileSync(targets.guard.entry, 'utf8'))
+  return code === null ? null : { code, inputs: [] }
 }
 
 async function inspectClosure(root, product, assets = []) {
