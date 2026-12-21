@@ -1,0 +1,15 @@
+{
+  "proposal": "b842591f79f069bc4afd023d617180ea6f6e2f6b",
+  "reviewer": "opencode-go/deepseek-v4.1-flash",
+  "review": "Reviewed b842591f79f069bc4afd023d617180ea6f6e2f6b\nVerdict: APPROVE\n`tests/v040/browser/team.spec.ts:111-120` 新增等待隐藏确认成员视图退出，并在刷新前校验滚动恢复；原有切页、刷新断言及测试身份、约束与覆盖均保留，未放宽断言或加入延时。",
+  "id": "v040-r53-team",
+  "file": "tests/v040/browser/team.spec.ts",
+  "before": [
+    "2a723e01a3cd86e2f3e4338f4ad4abf613d28bf6d94039e0461669b63e2fdb79",
+    "a37f8bdebce32416826a067f498b2ce06106a52e6fa00467078a9a0d5d641f89"
+  ],
+  "after": [
+    "5b537b5f4b89e3b34fe3620f580d1f172ab0874288c814d7ed8e95866b58ff93",
+    "667ee8affb73d95976ec74b0e4735dc802de8938b49f0ca8962beba81da9ad0b"
+  ]
+}
