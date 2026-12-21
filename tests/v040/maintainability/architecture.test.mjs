@@ -2,7 +2,7 @@
 [{"group":"maintainability","product":"shared","host":"none","backend":"none","owner":"R6.2","variant":"architecture","evidence":["test:pass"],"tests":[
   ["v040-architecture-1","actual product graph satisfies role boundaries","Inspect all changed product sources including new files and validate their typed dependency edges."],
   ["v040-architecture-2","new function and file size hotspots produce boundary warnings","Large files and long functions surface as review warnings."],
-  ["v040-architecture-3","reverse role imports and composition imports are rejected","New reverse dependencies into composition and imports against a role boundary are rejected."],
+  ["v040-architecture-3","reverse role imports, same-unit cycles and composition imports are rejected","Reverse role imports, same-unit two-module cycles and composition imports all produce rejection diagnostics."],
   ["v040-architecture-4","missing imported product files fail boundary resolution","Graph resolution fails with a traceable importer if a production target is missing."]
 ]}]
 */
@@ -53,7 +53,7 @@ test('new function and file size hotspots produce boundary warnings', () => {
     warning.startsWith(candidate + ': review ') && warning.endsWith(' lines')))
 })
 
-test('reverse role imports and composition imports are rejected', () => {
+test('reverse role imports, same-unit cycles and composition imports are rejected', () => {
   const edge = Object.entries(graph.edges).flatMap(([from, targets]) =>
     targets.map(to => ({ from, to }))).find(({ from, to }) => {
     const sourceUnit = unitOf(from)
@@ -82,6 +82,21 @@ test('reverse role imports and composition imports are rejected', () => {
   assert.throws(
     () => checkBoundaries({ files: { ...files, [victim]: files[victim] + compositionImport }, units }),
     error => error.message === compositionError,
+  )
+
+  const cyclicUnit = units.find(unit => unit.id === 'policy')
+  assert(cyclicUnit, 'expected an actual product unit for cycle diagnosis')
+  const left = cyclicUnit.root + 'cycle-a.ts'
+  const right = cyclicUnit.root + 'cycle-b.ts'
+  assert.throws(
+    () => checkBoundaries({
+      files: {
+        [left]: "import './cycle-b.ts'",
+        [right]: "import './cycle-a.ts'",
+      },
+      units,
+    }),
+    error => error.message === `cyclic import ${left} -> ${right} -> ${left}`,
   )
 })
 
