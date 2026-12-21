@@ -1,0 +1,26 @@
+{
+  "node": "R7.2首",
+  "actor": "trialpack",
+  "base": "486882c7545d32b542872d4a65fdfd3ae3346e5f",
+  "paths": [
+    "package.json",
+    "pnpm-lock.yaml",
+    "packages/session-guard/package.json",
+    "dist/",
+    "packages/session-guard/dist/",
+    "packages/session-guard/README.md",
+    "README.md",
+    "AGENTS.md",
+    "docs/INSTALL.md",
+    "docs/INSTALL.en.md",
+    "docs/STATUS.md",
+    "docs/developer/v040-issues.md",
+    "docs/developer/v040-trial.md",
+    "docs/developer/v040-918.md",
+    "tests/v040/release/",
+    "tests/v040/packaging/release.test.mjs"
+  ],
+  "upstream": {
+    "R7.1": "712e1d57d3a63c042372651fc3003f7d42335ff5"
+  }
+}
