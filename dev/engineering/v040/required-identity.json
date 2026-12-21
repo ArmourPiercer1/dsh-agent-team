@@ -2629,6 +2629,70 @@
     ]
   },
   {
+    "group": "isolation",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.1",
+    "variant": "installed-world",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-installed-world-1",
+    "name": "installed rc31 Team isolates fresh and legacy worlds",
+    "assertions": [
+      "Builds the shipping Team package and drives its production entry in a real rc31 host. Proves clean enable and on-demand recovery after disable, then rejects legacy, mixed and interrupted homes with unchanged bytes and no revived work."
+    ]
+  },
+  {
+    "group": "isolation",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.1",
+    "variant": "isolation-copy",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-isolation-copy-1",
+    "name": "packaged team and guard entries enable independently",
+    "assertions": [
+      "The two packaged entrypoints can register independently and dispose the correct instance"
+    ]
+  },
+  {
+    "group": "isolation",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.1",
+    "variant": "isolation-copy",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-isolation-copy-2",
+    "name": "legacy and mixed worlds are refused without restoring authority or changing bytes",
+    "assertions": [
+      "Reject known previous data and unknown mixed files without changing any file bytes"
+    ]
+  },
+  {
+    "group": "isolation",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.1",
+    "variant": "isolation-copy",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-isolation-copy-3",
+    "name": "interrupted worlds are refused and a clean generation is created and restarted",
+    "assertions": [
+      "Reject partial initialization and journal damage and verify a clean reopen with the same identity"
+    ]
+  },
+  {
     "group": "journeys",
     "product": "team",
     "host": "rc31",
