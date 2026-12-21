@@ -1,0 +1,76 @@
+{
+  "node": "R7.1",
+  "base": "6db687d7ed315e2caecc88dcd5ca0751f5e47ca6",
+  "commit": "712e1d57d3a63c042372651fc3003f7d42335ff5",
+  "paths": [
+    "tests/v040/isolation/installed-world.test.mjs",
+    "tests/v040/isolation/versions.test.mjs"
+  ],
+  "verifier": "Linux x64 rc31 package entrypoints, independent R5.4 CLI and routing replay, old/new/old isolated-profile comparison",
+  "operations": [
+    "Assert that unknown and incompatible worlds are refused before opening product routes or restarting work. Check both paths and file bytes.",
+    "Install and start v0.3.6 and the current Team in separate empty profiles. Reopen v0.3.6 and compare inactive data after each switch.",
+    "Reopen current teams with the same Leader and no unsolicited model calls."
+  ],
+  "upstream": {
+    "R6.1": "ee3084dfba8d5ea4d6292c4375c969adbff0f00b",
+    "R6.2": "494ffd3bd549ad699de76668c331899d023cc2d3"
+  },
+  "actor": "isolation",
+  "start": "21dc3a2bac42b180a3b15ae4534d7dd518b654a2",
+  "branch": "codex/v040-isolation",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm v040 check isolation --host rc31",
+      "pnpm v040 check coinstall --host rc31",
+      "pnpm v040 check integration",
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "Isolation 4, coinstall 1, integration 416, self-checks 47 passed. Supplementary browser run used separate homes and a fresh v0.3.6 archive. Both inactive profiles remained byte-identical."
+  },
+  "rollback": {
+    "sha": "712e1d57d3a63c042372651fc3003f7d42335ff5",
+    "oldHash": "67944a328e095dd39deeb5525ddd76d28cd016a3faf79bb7d77f64e88abf1d54",
+    "oldFiles": 2048,
+    "team": "84bdd4fcf7db2c0f56d693f6c778aa384e164b051bd420a862594b2551ce8e73",
+    "steps": [
+      "old",
+      "new",
+      "old"
+    ],
+    "evidence": [
+      "old archive 0.3.6 67944a328e095dd39deeb5525ddd76d28cd016a3faf79bb7d77f64e88abf1d54 2048",
+      "real Web entry, blueprint UI, no page exceptions old",
+      "legacy first boot and clean stop",
+      "new archive 712e1d57d3a63c042372651fc3003f7d42335ff5 84bdd4fcf7db2c0f56d693f6c778aa384e164b051bd420a862594b2551ce8e73",
+      "real Web entry, blueprint UI, no page exceptions new",
+      "new boot and clean stop; old world byte-identical",
+      "real Web entry, blueprint UI, no page exceptions old",
+      "legacy restart and clean stop; new world byte-identical"
+    ],
+    "mode": "separate homes, no migration",
+    "source": "v0.3.6",
+    "digest": "SHA-256",
+    "host": "bb6cdc38265d7e445b9ae6e18ff025cc918a9b87"
+  },
+  "coinstallReplay": {
+    "commit": "712e1d57d3a63c042372651fc3003f7d42335ff5",
+    "digests": {
+      "guard": "d3c4e4ac29008cc489d8c7d87e3ceb237414c37e93e362ea1531d4aaa0f13f62",
+      "team": "84bdd4fcf7db2c0f56d693f6c778aa384e164b051bd420a862594b2551ce8e73"
+    },
+    "rawTap": {
+      "cli": "bfceb2ad650ab15b01cc1f3a2b9c0237458b14b84bf447555335854a2cf0777a",
+      "coinstall": "7b75fbb6991b29c0a000a10cb52773c95d675476eb1ce1a3b13bd59537404a97",
+      "routes": "200fdde63f940293ae054afdee5b23997150b97426dd15bdef2e9994e5a92789"
+    },
+    "tests": [
+      1,
+      2,
+      6
+    ],
+    "origin": "R5.4 independent CLI and routing probes, replayed with current commit and package digests in separate Linux clone"
+  }
+}
