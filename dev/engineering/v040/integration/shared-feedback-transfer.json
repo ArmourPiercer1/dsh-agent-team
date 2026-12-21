@@ -1,0 +1,12 @@
+{
+  "node": "shared-feedback-transfer",
+  "actor": "passteams",
+  "previous": "shared-runtime-exports",
+  "paths": [
+    "dev/engineering/v040/targets/operational-handoff.json"
+  ],
+  "base": "071a2823b683e0766733def699e0853ff349929b",
+  "upstream": {
+    "shared-runtime-exports": "173c0991f4fa24526a9c03947126efe0b5c0144e"
+  }
+}
