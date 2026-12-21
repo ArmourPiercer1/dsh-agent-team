@@ -45,6 +45,8 @@ function resolveMode(request) {
   return { group: request, baseline: base, clean: ['candidate', 'integration'].includes(request) }
 }
 
+const usesBrowser = group => ['browser', 'coinstall', 'journeys'].includes(group)
+
 function preflight(mode) {
   const refs = revisions({ ...mode, initial: mode.baseline === bootstrap })
   const amendment = checkPlan(scope, refs.base, refs.head)
@@ -107,7 +109,7 @@ function preflight(mode) {
     return { refs, ledger, batches: [], selection, warnings: current.warnings }
   }
   assert(prepared.every(batch => batch.facts), 'environment facts missing')
-  if (selection.groups.includes('browser')) prepareBrowser()
+  if (selection.groups.some(usesBrowser)) prepareBrowser()
   return { refs, ledger, batches: prepared, selection, warnings: current.warnings }
 }
 
@@ -150,7 +152,7 @@ export async function main(request) {
       let firstFailure
       for (const run of runs) {
         const binding = { commit: refs.head, digest: refs.digest, attempt, environment: run.environmentDigest }
-        const browser = run.expected.some(item => item.group === 'browser')
+        const browser = run.expected.some(item => usesBrowser(item.group))
         const outcome = await execute(run.expected, binding, (name, reason) => console.error(name, reason),
           browser ? 150_000 : undefined)
         if (run.facts.host !== 'none') {

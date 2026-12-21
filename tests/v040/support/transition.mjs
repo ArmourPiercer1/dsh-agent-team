@@ -8,7 +8,7 @@ const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['
 const names = (from, to, ...paths) => git('diff', '--no-renames', '--name-only', '-z', from, to, '--', ...paths)
   .split('\0').filter(Boolean).sort()
 const parents = rev => git('show', '-s', '--format=%P', rev).trim().split(' ')
-const grant = 'dev/engineering/v040/targets/registration-handoff.json'
+const grant = 'dev/engineering/v040/targets/operational-handoff.json'
 const read = (rev, path) => git('show', rev + ':' + path)
 const object = (rev, path) => git('ls-tree', rev, '--', path).trim()
 
@@ -20,7 +20,7 @@ export function checkPlan(scope, base, head) {
     return false
   }
 
-  // The two-step transfer may contain only the three reviewed plan files,
+  // The two-step transfer may contain only the reviewed design and execution files,
   // then the approval and its report. Both are checked against the old tree.
   const permit = JSON.parse(read(base, grant))
   const proposal = permit.proposal
@@ -29,7 +29,14 @@ export function checkPlan(scope, base, head) {
   assert.equal(old.planCommit, permit.from, 'wrong previous plan')
   assert.equal(git('log', '--first-parent', '-1', '--format=%H', base, '--', scope.activation, scope.report).trim(),
     permit.priorReceipt, 'wrong previous receipt')
-  const plan = ['ownership.json', 'parallel.md', 'shared.json'].map(s => scope.planDir + s)
+  const plan = [
+    'docs/design/04-decision-register.md',
+    'docs/design/32-v040-experience.md',
+    scope.planDir + 'implementation.md',
+    scope.planDir + 'ownership.json',
+    scope.planDir + 'parallel.md',
+    scope.planDir + 'shared.json',
+  ]
   const records = [scope.activation, scope.report].sort()
   assert.equal(scope.digest(read(head, scope.report)), permit.reviewSha256, 'unreviewed report')
   assert.deepEqual(names(base, head), [...plan, ...records].sort(), 'mixed plan transition')
