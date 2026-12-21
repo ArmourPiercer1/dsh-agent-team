@@ -1,3 +1,4 @@
+import type { ModelActivity } from '@dsh-agent-team/contracts'
 import type { Host } from '@dsh-agent-team/dsh-adapter'
 import type { ActiveSession } from './active-session.ts'
 import type { Signals } from './signals.ts'
@@ -34,14 +35,32 @@ export function teamDashboard(
   const roles = projections()
   const reviews = readRequests(record, signals, sessions)
   const waiting = new Set(reviews.pending.map(row => row.requester))
-  const members = state.members.map(({ id, status, template, generation }) => ({
-    id,
-    status,
-    template,
-    generation,
-    waiting: waiting.has(id),
-  }))
-  const working = members.filter(member => member.status === 'RUNNING' || member.waiting)
+  const responding = new Map<string, ModelActivity>()
+  for (const session of sessions.values()) {
+    const { team: bound, member } = session.channel.binding
+    if (
+      bound !== team ||
+      session.record.entry.workspace !== workspace ||
+      session.channel.binding.role !== 'member'
+    )
+      continue
+    const activity = session.access.modelActivity()
+    if (activity) responding.set(member, activity)
+  }
+  const members = state.members.map(({ id, status, template, generation }) => {
+    const modelActivity = status === 'ARCHIVED' || status === 'DISPOSED' ? undefined : responding.get(id)
+    return {
+      id,
+      status,
+      template,
+      generation,
+      waiting: waiting.has(id),
+      ...(modelActivity ? { modelActivity } : {}),
+    }
+  })
+  const working = members.filter(
+    member => member.status === 'RUNNING' || member.waiting || member.modelActivity,
+  )
   const sampledAt = signals.clock.now()
   const samples = reviews.complete
     ? sampleWindow(previous, {

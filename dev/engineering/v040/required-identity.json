@@ -1251,6 +1251,38 @@
     ]
   },
   {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "close-web",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-close-web",
+    "name": "Stopping one Team member releases a live Web fetch and leaves the other member online",
+    "assertions": [
+      "After a local receiver accepts the first fetch, stopping its owner must close the stale request without admitting more traffic. The other Team member still reaches the receiver."
+    ]
+  },
+  {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "closing",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-closing",
+    "name": "Closing a team session rejects new writes, starts and sends while retiring a live process",
+    "assertions": [
+      "A real FIFO holds a child while close starts. No write, terminal, command or temporary authorization is admitted. Existing work stops."
+    ]
+  },
+  {
     "group": "governance",
     "product": "team",
     "host": "none",
@@ -1632,6 +1664,118 @@
     "name": "R2.2 reports applied when directory fsync fails after create link and keeps the published file",
     "assertions": [
       "checks mocked EIO from directory fsync after link, applied failure effect, persisted content, and no temporary entry"
+    ]
+  },
+  {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "creation-restore",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-creation-restore-1",
+    "name": "Restore a team while its create response is pending",
+    "assertions": [
+      "A real create held before the browser receives its response leaves one searchable team whose original Leader opens without a model turn or another create"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "denial-feedback",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-denial-feedback",
+    "name": "Only the assigned Officer can deliver one validated deny note to the original shell request",
+    "assertions": [
+      "Only the original waiting member gets the optional guidance for an explicit denial. Invalid, unauthorized, stale, and successful approval attempts cannot attach it."
+    ]
+  },
+  {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "diagnostics-owner",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-diagnostics-owner-1",
+    "name": "Only the owner can inspect installed Team readiness and diagnosis never opens a store",
+    "assertions": [
+      "Check authentication, fixed report fields, installed package version and store counters before and after explicit Team creation"
+    ]
+  },
+  {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "doctor",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-doctor-1",
+    "name": "真实包清单与完整标准输入判定为就绪",
+    "assertions": [
+      "The CLI consumes seven observations from standard input, accepts a complete set and reports ready only with a valid manifest"
+    ]
+  },
+  {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "doctor",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-doctor-2",
+    "name": "逐项区分不可用与缺证据并给出中文处置",
+    "assertions": [
+      "Distinguish unavailable and missing checks in the report and process exit code"
+    ]
+  },
+  {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "doctor",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-doctor-3",
+    "name": "恶意内容与错误对象不会泄漏秘密且不会抛出",
+    "assertions": [
+      "Untrusted diagnostic input cannot disclose arbitrary values"
+    ]
+  },
+  {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "doctor",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-doctor-4",
+    "name": "异常输入和无效状态绝不推断为就绪",
+    "assertions": [
+      "Invalid status, manifest and malformed or oversized standard input cannot report success"
     ]
   },
   {
@@ -2067,6 +2211,22 @@
     ]
   },
   {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "first-view",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-first-view-1",
+    "name": "First team survives view switches and reload without sending a message",
+    "assertions": [
+      "A fresh Web profile refreshes the installed Team client without sync errors, creates a team from the default template, shows its unique name and original goal, and finds it again in native history without an unexpected model turn"
+    ]
+  },
+  {
     "group": "browser",
     "product": "team",
     "host": "rc31",
@@ -2147,6 +2307,38 @@
     ]
   },
   {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "history-cancel",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-history-cancel-1",
+    "name": "Closing history cancels navigation when an earlier open finishes late",
+    "assertions": [
+      "A delayed real open reply cannot redirect the user or dismiss a newly opened dialog after history was closed."
+    ]
+  },
+  {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "blueprint-import",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-import-recovery",
+    "name": "A failed blueprint import cannot reuse the previous preview",
+    "assertions": [
+      "Keep creation unavailable while a file is pending or after an unreadable or oversized file until the user explicitly selects a valid source, then allow creation again."
+    ]
+  },
+  {
     "group": "domain",
     "product": "team",
     "host": "none",
@@ -2160,6 +2352,70 @@
     "name": "v040 preserves independent blueprint versions and refuses unsafe grammar",
     "assertions": [
       "historical bytes and hashes stay exact while invalid versions, YAML, fields, I/O and widened declarations fail safely"
+    ]
+  },
+  {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "installed-remote",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-installed-remote-1",
+    "name": "The installed Team profile keeps same-name MCP servers scoped and sends only a result handle to the model",
+    "assertions": [
+      "Install the package with the real CLI, configure an authenticated service via the profile, launch two scopes and read a long reply in one model turn without resending the call or the credential"
+    ]
+  },
+  {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "claim",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-journeys-claim-1",
+    "name": "missing or changed tool snapshots never inherit bash authority",
+    "assertions": [
+      "Missing or altered tool snapshots cannot authorize consumption; only the exact approved shell request consumes once"
+    ]
+  },
+  {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "claim",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-journeys-claim-2",
+    "name": "invalid parameters are rejected before an approved command is consumed once",
+    "assertions": [
+      "Malformed shell operations are rejected before claims; an exact approved request records one claim under retry"
+    ]
+  },
+  {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "claim",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-journeys-claim-3",
+    "name": "A missing row, duplicate creation, foreign actor or changed digest cannot consume a durable grant",
+    "assertions": [
+      "Check the original approval and pending invocation after each refusal, then consume with the bound actor once"
     ]
   },
   {
@@ -2320,6 +2576,70 @@
     "name": "maps real team blueprints into independently constrained member policies",
     "assertions": [
       "allows each member's authorized reads, preserves launch requirements and instance isolation, and rejects unbound or unbounded inputs"
+    ]
+  },
+  {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "live-activity",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-member-activity-1",
+    "name": "A waiting model is visible to its Leader and clears on the actual reply",
+    "assertions": [
+      "Hold a real member request at the receiver. Only its row shows the live model wait, without exposing the prompt or assigning unrelated workspace changes to the member. Completion removes the indication without switching the Leader tab."
+    ]
+  },
+  {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "reply-frames",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-member-activity-2",
+    "name": "Model activity rejects stale frames and is released with its generation",
+    "assertions": [
+      "A deterministic stream double covers retry, late and wrong-agent frames, idle duration, clearing on end and abort, unsubscription and no retained content."
+    ]
+  },
+  {
+    "group": "browser",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "member-life",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-member-life-1",
+    "name": "Inspect the installation and archive and restore a member without leaving the native Team tab",
+    "assertions": [
+      "Run the product diagnostic before first creation. Cancel, confirm, then reverse archiving and check the selection and ability to enter the member. Retain the open roster and event filter on returning from Chat. A late member open cannot redirect after choosing Chat. No model turn starts."
+    ]
+  },
+  {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "monitor",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-monitor-1",
+    "name": "Team remains a native selected view while another window requests approval",
+    "assertions": [
+      "Chat, trace and Team share a native tab list. The Leader keeps focus, the selected view and filtered events while the badge updates and after returning from a member on reload. The dashboard presents one actionable request in readable text and accessible names."
     ]
   },
   {
@@ -2563,6 +2883,22 @@
     ]
   },
   {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "live-activity",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-permission-paused-1",
+    "name": "A saved but paused permission edit is not presented as effective",
+    "assertions": [
+      "Deliver paused replies to the Web client after a simulated save, check recovery instructions and hide stale effective grants, then refetch the actual unchanged permissions."
+    ]
+  },
+  {
     "group": "execution",
     "product": "shared",
     "host": "none",
@@ -2627,6 +2963,22 @@
     ]
   },
   {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "progress",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-progress-1",
+    "name": "member progress reaches the leader once through native output validation",
+    "assertions": [
+      "The real member reports Unicode progress through team_report_progress and the real leader inbox contains exactly that report once"
+    ]
+  },
+  {
     "group": "execution",
     "product": "shared",
     "host": "none",
@@ -2640,6 +2992,38 @@
     "name": "R2.2 rejects same-length temporary drift during late create validation without publishing or leaving a temporary file",
     "assertions": [
       "checks genuine filesystem mutation at equal byte length, publish failure, absent target, and no temporary residue"
+    ]
+  },
+  {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "question",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-question-1",
+    "name": "A Leader question is answered in the host without creating an approval",
+    "assertions": [
+      "The native question remains actionable in Team, returns the selected answer to the Leader and leaves no approval record."
+    ]
+  },
+  {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "question",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-question-2",
+    "name": "A late answer after a restart reaches the restored Leader once, separate from approvals",
+    "assertions": [
+      "After one pending receipt a fresh CLI reopens the Leader. A real answer resumes the conversation once without repeating a decision and leaves a complete, empty approval history."
     ]
   },
   {
@@ -4964,6 +5348,70 @@
     ]
   },
   {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "denial-feedback",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r61-denial-replay-1",
+    "name": "Denial notes reach only the original waiter and never replay to another call",
+    "assertions": [
+      "Concurrent requests, stale decisions and replacement generations never deliver a denial note to an unrelated waiter"
+    ]
+  },
+  {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "history",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r61-history",
+    "name": "Restart preserves every Team while restoring only the explicitly opened session",
+    "assertions": [
+      "Paginated directory and visible details stay passive, repeated open reuses one agent, and unopened Teams remain unchanged across another restart"
+    ]
+  },
+  {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "inbox",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r61-inbox",
+    "name": "Batched inbox arrivals drain one per wait and stay single-delivery across re-dwells",
+    "assertions": [
+      "A live Leader wait is woken by 24 ordered member reports delivered in one host receipt; each wait returns one delivered report without consuming it, and two member re-dwells with empty receipts retain the earlier delivered history exactly once without redelivery."
+    ]
+  },
+  {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "shell-result",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r61-shell-result",
+    "name": "Shell results preserve exact user output, exit codes and truncation for each approval",
+    "assertions": [
+      "Normal, nonzero early-exit and oversized printf commands each require one approval and settle its execution once"
+    ]
+  },
+  {
     "group": "control",
     "product": "team",
     "host": "none",
@@ -5444,6 +5892,38 @@
     ]
   },
   {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "settings",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-settings-entry-parity",
+    "name": "Home and config entry points share canonical validation and reject malformed values identically",
+    "assertions": [
+      "Direct, home-alias, and nested-config entry points produce the same coded refusal for malformed homes and accept the same canonical home"
+    ]
+  },
+  {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "settings",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-settings-unknown-conflict-nested",
+    "name": "Team settings reject unknown, conflicting, and nested options without echoing private values",
+    "assertions": [
+      "Misspelled keys, conflicting config and home aliases, invalid startSurface values, and nested home configuration fail with generic configuration errors"
+    ]
+  },
+  {
     "group": "browser",
     "product": "team",
     "host": "rc31",
@@ -5473,6 +5953,22 @@
     "name": "Team HTTP and direct commands share authority and settle one approved action",
     "assertions": [
       "Owner-only HTTP and direct commands observe identical reads, stale decisions do not write, and one approved shell request runs once"
+    ]
+  },
+  {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "team-resume",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-team-resume-1",
+    "name": "A delegated turn wakes the waiting Leader and survives a restart without a second execution",
+    "assertions": [
+      "A real task needs one approval and one disk write, then a clean host restart keeps both its result and the dashboard decision without reactivating the worker."
     ]
   },
   {
@@ -5588,6 +6084,22 @@
     ]
   },
   {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "turn-stop",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-turn-stop-1",
+    "name": "Stopping a live shell request withdraws it without a decision or execution",
+    "assertions": [
+      "An in-flight approval is withdrawn on graceful shutdown. The next installation session reports no decision and does not rerun the original command."
+    ]
+  },
+  {
     "group": "execution",
     "product": "shared",
     "host": "none",
@@ -5665,6 +6177,22 @@
     "name": "versioned file calls refuse malformed, denied, duplicate and oversized inputs",
     "assertions": [
       "Denied and malformed calls, large writes and duplicate paths leave the target unchanged"
+    ]
+  },
+  {
+    "group": "journeys",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R6.1",
+    "variant": "view-isolation",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-view-isolation-1",
+    "name": "Team event filters stay with each Leader in one workspace",
+    "assertions": [
+      "Two real Leaders each keep a different event selection after switching through history, with the same workspace and no model turns"
     ]
   }
 ]

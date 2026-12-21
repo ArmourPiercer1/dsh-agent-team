@@ -30,13 +30,31 @@ export function TeamEvents({
   events,
   names,
   focus,
+  storageKey,
 }: {
+  storageKey?: string
   events: readonly EventItem[]
   names: ReadonlyMap<string, string>
   focus(id: string): void
 }) {
-  const [filter, change] = React.useState<(typeof filters)[number]>('全部')
-  const [limit, show] = React.useState(24)
+  const [{ filter, limit }, select] = React.useState(() => {
+    try {
+      const [selected, count] = storageKey ? (sessionStorage.getItem(storageKey) ?? '').split('/') : []
+      const filter = filters.find(value => value === selected) ?? '全部'
+      const limit = [24, 48, 72, 96, 120].find(value => value === Number(count)) ?? 24
+      return { filter, limit }
+    } catch {
+      return { filter: '全部' as const, limit: 24 }
+    }
+  })
+  React.useLayoutEffect(() => {
+    if (!storageKey) return
+    try {
+      sessionStorage.setItem(storageKey, filter + '/' + limit)
+    } catch {
+      // Reading an event list does not require browser storage.
+    }
+  }, [storageKey, filter, limit])
   const rows = events.filter(
     (e) => filter === '全部' || e.kind.startsWith('message.') === (filter === '消息'),
   )
@@ -50,8 +68,7 @@ export function TeamEvents({
             aria-pressed={filter === f}
             className={'filter-pill' + (filter === f ? ' is-on' : '')}
             onClick={() => {
-              change(f)
-              show(24)
+              select({ filter: f, limit: 24 })
             }}
           >
             {f}
@@ -80,7 +97,7 @@ export function TeamEvents({
         </ol>
       )}
       {limit < rows.length && (
-        <button type="button" className="mini-btn" onClick={() => show(limit + 24)}>
+        <button type="button" className="mini-btn" onClick={() => select({ filter, limit: limit + 24 })}>
           加载更多
         </button>
       )}

@@ -27,12 +27,12 @@ export function Board({
   const [busy, pending] = React.useState(false)
   const [error, fail] = React.useState('')
   const [selected, inspect] = React.useState<string>()
-  const roster = people(team)
-  const person = roster.find((m) => m.id === selected)
-  const names = new Map(roster.map((m) => [m.id, m.name]))
+  const roster = people(team, online)
+  const person = roster.find(m => m.id === selected)
+  const names = new Map(roster.map(m => [m.id, m.name]))
   const { reviews } = team
-  const active = roster.filter((m) => m.active)
-  const archived = roster.filter((m) => m.archived)
+  const active = roster.filter(m => m.active)
+  const archived = roster.filter(m => m.archived)
   const leader = sessionId === team.leaderSessionId
   const dismiss = () => {
     select(null)
@@ -55,39 +55,17 @@ export function Board({
       refresh()
     }
   }
+  const storageKey = 'dsh-agent-team.view.' + team.leaderSessionId + '.' + sessionId
+  const eventList = { events: team.events, names, focus, storageKey: storageKey + '.events' }
   function panel(kind: View) {
     if (kind === 'active' || kind === 'members')
       return <MemberList members={roster} activeOnly={kind === 'active'} focus={focus} />
-    const rows = kind === 'pending' ? reviews.pending : reviews.resolved
-    return (
-      <div
-        className="review-rows dsh-team-reviews"
-        role="region"
-        aria-label={kind === 'pending' ? '待我审批' : '已裁决'}
-      >
-        <style>{reviewStyles}</style>
-        {!reviews.complete && <p role="status">部分会话尚未恢复，审批记录可能不完整。</p>}
-        {reviews.complete && !rows.length && (
-          <p>{kind === 'pending' ? '暂无待处理的审批。' : '暂无已处理的审批。'}</p>
-        )}
-        {rows.map((row) => (
-          <Intervention
-            key={row.id + '/' + row.revision}
-            row={row}
-            target={team}
-            refresh={refresh}
-            online={online}
-            name={names.get(row.requester) ?? '团队成员'}
-          />
-        ))}
-      </div>
-    )
+    return <ReviewList kind={kind} team={team} names={names} refresh={refresh} online={online} />
   }
   return (
     <>
       <TeamView
-        storageKey={'dsh-agent-team.view.' + team.leaderSessionId}
-        scrollKey={sessionId}
+        storageKey={storageKey}
         active
         team={{
           title: team.name,
@@ -138,29 +116,14 @@ export function Board({
         addMember={leader && team.remaining > 0 ? () => select('invite') : undefined}
         overview={(show, expanded) => (
           <>
-            {mode === 'info' && (
-              <section className="inline-panel">
-                <h2>团队边界</h2>
-                <p style={{ overflowWrap: 'anywhere' }}>
-                  {team.backend} · {team.workspace}
-                </p>
-                {team.roles.map((role) => (
-                  <p key={role.id}>
-                    {role.title} · {toolNames(role.tools).join('、')}
-                  </p>
-                ))}
-                <button type="button" onClick={dismiss} className="mini-btn">
-                  收起边界
-                </button>
-              </section>
-            )}
+            {mode === 'info' && <TeamBoundaries team={team} close={dismiss} />}
             <WorkPulse
               samples={team.samples}
               members={active}
-              idle={roster.filter((m) => !m.archived)}
+              idle={roster.filter(m => !m.archived)}
               hideList={expanded === 'members' || expanded === 'active'}
               total={active.length}
-              waiting={reviews.complete ? active.filter((m) => m.waiting).length : null}
+              waiting={reviews.complete ? active.filter(m => m.waiting).length : null}
               focus={focus}
               showCrew={show}
               boundaries={() => select('info')}
@@ -168,11 +131,11 @@ export function Board({
             {expanded !== 'pending' && reviews.pending.length > 0 && panel('pending')}
           </>
         )}
-        events={<TeamEvents events={team.events} names={names} focus={focus} />}
+        events={<TeamEvents {...eventList} />}
       />
       {mode === 'invite' && (
         <Invite
-          roles={team.roles.map((r) => ({
+          roles={team.roles.map(r => ({
             id: r.id,
             title: r.title,
             description:
@@ -189,6 +152,65 @@ export function Board({
         />
       )}
     </>
+  )
+}
+
+function ReviewList({
+  kind,
+  team,
+  names,
+  refresh,
+  online,
+}: {
+  kind: 'pending' | 'resolved'
+  team: Team
+  names: ReadonlyMap<string, string>
+  refresh(): void
+  online: boolean
+}) {
+  const { reviews } = team
+  const rows = kind === 'pending' ? reviews.pending : reviews.resolved
+  return (
+    <div
+      className="review-rows dsh-team-reviews"
+      role="region"
+      aria-label={kind === 'pending' ? '待我审批' : '已裁决'}
+    >
+      <style>{reviewStyles}</style>
+      {!reviews.complete && <p role="status">部分会话尚未恢复，审批记录可能不完整。</p>}
+      {reviews.complete && !rows.length && (
+        <p>{kind === 'pending' ? '暂无待处理的审批。' : '暂无已处理的审批。'}</p>
+      )}
+      {rows.map(row => (
+        <Intervention
+          key={row.id + '/' + row.revision}
+          row={row}
+          target={team}
+          refresh={refresh}
+          online={online}
+          name={names.get(row.requester) ?? '团队成员'}
+        />
+      ))}
+    </div>
+  )
+}
+
+function TeamBoundaries({ team, close }: { team: Team; close(): void }) {
+  return (
+    <section className="inline-panel">
+      <h2>团队边界</h2>
+      <p style={{ overflowWrap: 'anywhere' }}>
+        {team.backend} · {team.workspace}
+      </p>
+      {team.roles.map(role => (
+        <p key={role.id}>
+          {role.title} · {toolNames(role.tools).join('、')}
+        </p>
+      ))}
+      <button type="button" onClick={close} className="mini-btn">
+        收起边界
+      </button>
+    </section>
   )
 }
 
@@ -218,7 +240,7 @@ function MemberDetail({
       className="inline-panel member-detail"
       ref={region}
       tabIndex={-1}
-      onKeyDown={(e) => {
+      onKeyDown={e => {
         if (e.key === 'Escape' && !e.nativeEvent.isComposing) {
           e.stopPropagation()
           close()
@@ -243,6 +265,7 @@ function MemberDetail({
           </button>
         )}
       </div>
+      <p className="section-note">工作区的文件变化也可能来自其他进程。请对照成员会话中的工具记录确认来源。</p>
     </section>
   )
 }
