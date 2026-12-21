@@ -335,3 +335,24 @@ test('both Linux launchers invalidate execution and both installed products', ()
     }
   }
 })
+
+test('runtime export handoff accepts only the exact manifest for its phase', () => {
+  const file = 'packages/runtime/package.json'
+  const manifest = JSON.parse(readFileSync(file, 'utf8'))
+  const entries = { ...manifest.exports }
+  const check = (exports, retired) => verifyEntrypoints(path =>
+    path === file ? JSON.stringify({ ...manifest, exports }) : readFileSync(path, 'utf8'),
+    path => !path.endsWith('/shared-runtime-exports.json') || retired)
+  check(entries, false)
+  assert.throws(() => check(entries, true), /unexpected public entry/)
+  for (const key of ['.', './settlement']) {
+    const partial = { ...entries }
+    delete partial[key]
+    for (const retired of [false, true]) assert.throws(() => check(partial, retired), /unexpected public entry/)
+  }
+  delete entries['.']
+  delete entries['./settlement']
+  check(entries, true)
+  assert.throws(() => check(entries, false), /unexpected public entry/)
+  assert.throws(() => check({ ...entries, './extra': './dist/extra.js' }, true), /unexpected public entry/)
+})
