@@ -1,0 +1,36 @@
+{
+  "node": "shared-sdk-pins",
+  "base": "cb546fa31d1d900c7169187cd09fc1add435552f",
+  "commit": "15d5ff8bc54cbe0c61922e812d7b45590bf901df",
+  "paths": [
+    "package.json",
+    "packages/client/package.json",
+    "packages/runtime/package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "scripts/v040/build.mjs",
+    "scripts/v040/targets.mjs"
+  ],
+  "verifier": "Frozen reinstall and complete rc31 verification including public entrypoints and browser",
+  "operations": [
+    "以当前目标宿主 SDK 解析开发与构建依赖，移除旧代例外",
+    "为按会话装配的外部工具声明可选的公共宿主入口"
+  ],
+  "upstream": {
+    "shared-operational-transition": "09a3c2ce0805329cc6e3c2e2edb2650bdc67d81f"
+  },
+  "actor": "sdkpins",
+  "start": "ca3ea899048115f605ee1faf44d3916306ac95ea",
+  "branch": "codex/v040-sdkpins",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm install --offline --frozen-lockfile --ignore-scripts",
+      "pnpm peers check",
+      "pnpm v040 check integration",
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "WSL rc31 frozen install and pnpm peers check passed. 293 integration checks and 42 infrastructure selfchecks passed, no skips."
+  }
+}
