@@ -44,6 +44,9 @@ export type Review = {
   execution: string
 }
 export type EventItem = { id: string; at: number; kind: string; actor: string | null; member: string | null }
+// Omitted when there is no observed in-flight model request. Durations refer
+// to this process only. They carry no model output or diagnosis of failure.
+export type ModelActivity = { stage: 'waiting' | 'streaming'; quietSeconds: number }
 export type Team = Target & {
   memberLifecycle?: boolean
   events: readonly EventItem[]
@@ -57,7 +60,7 @@ export type Team = Target & {
     resolved: readonly Review[]
   }
   roles: (Role & { remaining: number })[]
-  members: { id: string; template: string; status: string; generation: number; waiting: boolean }[]
+  members: { id: string; template: string; status: string; generation: number; waiting: boolean; modelActivity?: ModelActivity }[]
   name: string
   leaderSessionId: string
   description: string

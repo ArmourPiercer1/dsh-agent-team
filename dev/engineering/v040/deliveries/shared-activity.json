@@ -1,0 +1,28 @@
+{
+  "node": "shared-activity",
+  "base": "398d85950342a222632b3c217284fe8929fcd3a8",
+  "commit": "05be3261e381909d4207ccc2609fa26a142dd7d5",
+  "paths": [
+    "packages/contracts/src/index.ts"
+  ],
+  "verifier": "OpenCode Go deepseek-v4.1-flash with a separate clean rc31 replay",
+  "operations": [
+    "Add an optional, content-free live model progress summary for each member. Do not change stored member state, persisted events or the default response.",
+    "Verify old readers and writers can run before the first new consumer."
+  ],
+  "upstream": {
+    "shared-feedback-transfer": "fd4453004be385227d3566c40741e389d206f98a"
+  },
+  "actor": "pulse",
+  "start": "eca1a6d7d0d5de49ad9476699fab6f6e0eba3e52",
+  "branch": "codex/v040-pulse",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm v040 check integration",
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "The unchanged baseline passed all 354 integration and 47 support checks with only an additive type declaration. Separate receiver experiments cover the intended consumer and stay outside this handoff."
+  }
+}
