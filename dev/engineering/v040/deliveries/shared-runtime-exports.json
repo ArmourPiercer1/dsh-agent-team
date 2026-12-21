@@ -1,0 +1,32 @@
+{
+  "node": "shared-runtime-exports",
+  "base": "ad437e258c75b2e919e4e49e5d219883e3dbbb68",
+  "commit": "173c0991f4fa24526a9c03947126efe0b5c0144e",
+  "paths": [
+    "packages/runtime/package.json",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/selection.selfcheck.mjs"
+  ],
+  "verifier": "codex · isolated rc31 and separate baseline verifier",
+  "operations": [
+    "Remove the obsolete default and settlement paths from the internal runtime manifest and end the handoff.",
+    "Enforce only the individual application entries and reject extra public paths."
+  ],
+  "upstream": {
+    "shared-product-checks": "b61aa0acdc06c22aa03d87c6dffe94e083766ff6"
+  },
+  "actor": "aliases",
+  "start": "3ae7a2770809823595653b5a5bf778f75deb9541",
+  "branch": "codex/v040-aliases",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm peers check",
+      "pnpm v040 check team --host rc31",
+      "pnpm v040 check integration",
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "On 607794edbc57 the peer check, 38 installed Team checks, 353 integration scenarios and 47 verifier selfchecks passed. The runtime descriptor has no changes besides removal of the two aliases. Adding either alias back or introducing an unknown subpath was rejected by the final checker. The two-state assertion from the transition was retired. R5.4 still needs independent verification of both packages."
+  }
+}
