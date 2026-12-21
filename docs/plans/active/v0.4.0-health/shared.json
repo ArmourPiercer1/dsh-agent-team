@@ -112,7 +112,18 @@
     "tests/v040/support/release.mjs",
     "tests/v040/support/prepare-browser.mjs",
     "scripts/v040/execute.mjs",
-    "scripts/v040/host.mjs"
+    "scripts/v040/host.mjs",
+    "packages/contracts/src/index.ts",
+    "packages/storage/src/location.ts",
+    "packages/storage/src/database.ts",
+    "packages/storage/src/index.ts",
+    "packages/client/src/ui/TeamInterventions.tsx",
+    "tests/v040/browser/team.spec.ts",
+    "scripts/v040/release-judgment.mjs",
+    "scripts/v040/mainline.mjs",
+    "scripts/v040/distribution.mjs",
+    ".github/workflows/pr-gate.yml",
+    ".github/workflows/ci-required.yml"
   ],
   "receipt": "dev/engineering/v040/integration/"
 }
