@@ -273,8 +273,10 @@ export const units = [
     'node:sqlite', 'node:buffer', 'node:os', 'node:crypto', 'node:fs', 'node:fs/promises', 'node:path', 'node:child_process',
   ] }),
   layer('contracts', []),
-  layer('tools', ['application', 'contracts'], { entry: 'packages/tools/src/tools.ts' }),
-  layer('remote', ['application', 'contracts'], { entry: 'packages/remote/src/handlers/dispatch.ts' }),
+  // Composition owns the runtime dependency. Pass use cases into the two
+  // inbound ports so neither port links back to its caller's workspace.
+  layer('tools', [], { entry: 'packages/tools/src/tools.ts' }),
+  layer('remote', [], { entry: 'packages/remote/src/handlers/dispatch.ts' }),
   layer('client', ['contracts'], { host: true, publicHost: [], external: ['react'] }),
   layer('session-guard', ['policy', 'execution', 'dsh-adapter'], {
     host: true, publicHost: ['@deepseek-ai/dsh-home-paths'], external: ['yaml'],

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { createRequire } from 'node:module'
+import { resolve } from 'node:path'
 import { readFileSync } from 'node:fs'
 import { checkBoundaries } from '../../../scripts/v040/boundaries.mjs'
 import { units, verifyEntrypoints } from '../../../scripts/v040/targets.mjs'
@@ -197,5 +199,29 @@ test('Team accepts only the declared tools and remote entry points from composit
     assert.throws(() => checkBoundaries({ files: privatePath, units }), /disallowed dependency/)
     assert.throws(() => verifyEntrypoints(changedManifest('packages/' + name + '/package.json',
       value => { value.exports['.'] = './src/index.ts' })), /unexpected public entry/)
+  }
+})
+
+test('the installed composition resolves both input ports without a workspace cycle', () => {
+  const consumer = 'packages/runtime/src/composition/team.ts'
+  const installed = createRequire(resolve(consumer))
+  const runtime = JSON.parse(read('packages/runtime/package.json'))
+  for (const name of ['remote', 'tools']) {
+    const spec = '@dsh-agent-team/' + name
+    const manifest = JSON.parse(read('packages/' + name + '/package.json'))
+    const path = resolve('packages', name, manifest.exports['.'])
+    assert.equal(runtime.dependencies[spec], 'workspace:*')
+    assert.equal(installed.resolve(spec), path)
+    const unit = units.find(u => u.id === name)
+    assert.deepEqual(unit.allow, [], 'callbacks must be supplied by composition')
+    const deps = { ...manifest.dependencies, ...manifest.optionalDependencies, ...manifest.peerDependencies }
+    assert.equal(Object.keys(deps).some(id => id.startsWith('@dsh-agent-team/')), false)
+    for (const forbidden of ['@dsh-agent-team/runtime/application/work', '@dsh-agent-team/contracts']) {
+      const input = files({
+        [unit.entry]: importer(forbidden),
+        'packages/contracts/src/index.ts': 'export const value = 1\n',
+      })
+      assert.throws(() => checkBoundaries({ files: input, units }), /disallowed dependency/)
+    }
   }
 })
