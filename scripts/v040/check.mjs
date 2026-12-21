@@ -14,6 +14,7 @@ import { inspect } from './architecture.mjs'
 import { git, revisions } from './trees.mjs'
 import { validateLane } from './identity.mjs'
 import { execute, persist } from './run.mjs'
+import { prepareBrowser } from '../../tests/v040/support/prepare-browser.mjs'
 import { ensureHost } from '../../tests/v040/support/prepare-host.mjs'
 
 // Last integration commit with no verifier. This single bootstrap is also
@@ -106,6 +107,7 @@ function preflight(mode) {
     return { refs, ledger, batches: [], selection, warnings: current.warnings }
   }
   assert(prepared.every(batch => batch.facts), 'environment facts missing')
+  if (selection.groups.includes('browser')) prepareBrowser()
   return { refs, ledger, batches: prepared, selection, warnings: current.warnings }
 }
 
@@ -148,7 +150,9 @@ export async function main(request) {
       let firstFailure
       for (const run of runs) {
         const binding = { commit: refs.head, digest: refs.digest, attempt, environment: run.environmentDigest }
-        const outcome = await execute(run.expected, binding, (name, reason) => console.error(name, reason))
+        const browser = run.expected.some(item => item.group === 'browser')
+        const outcome = await execute(run.expected, binding, (name, reason) => console.error(name, reason),
+          browser ? 150_000 : undefined)
         if (run.facts.host !== 'none') {
           const final = environment(run.facts.host)
           assert(final.hostVerified && final.fingerprint === run.facts.fingerprint, 'host changed during verification')

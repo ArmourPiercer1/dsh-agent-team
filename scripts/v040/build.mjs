@@ -150,8 +150,53 @@ export function guardClientAsset(text) {
   assert.deepEqual(dependencies('dist/client.js', browser), [], 'client must be standalone')
   return browser
 }
-function clientFor(product) {
-  return product === 'guard' ? guardClientAsset(readFileSync(targets.guard.entry, 'utf8')) : null
+async function compileTeamClient(entry) {
+  const bundle = await rolldown({
+    input: entry,
+    platform: 'browser',
+    external: ['react'],
+    transform: { jsx: 'react' },
+    onLog(level, message, log) {
+      if (level === 'warn') throw Error(message.message)
+      log(level, message)
+    },
+  })
+  try {
+    const { output } = await bundle.generate({ format: 'iife', name: 'teamUi', globals: { react: 'React' } })
+    assert.equal(output.length, 1, 'unexpected Team browser chunk')
+    const [chunk] = output
+    assert.equal(chunk.type, 'chunk')
+    assert(chunk.exports.includes('teamClient'), 'Team UI lacks a client entry')
+    const inputs = chunk.moduleIds.filter(id => id !== '\0rolldown/runtime.js').map(path => relative('.', path)).sort()
+    for (const id of inputs) {
+      assert(/^packages\/client\/src\/(?:ui|plugin)\/[a-zA-Z0-9_./-]+\.tsx?$/.test(id) &&
+        posix.normalize(id) === id && realpathSync(id) === resolve(id), 'foreign client input ' + id)
+    }
+    assert(inputs.includes(entry), 'missing Team client source')
+    const boot = 'window.__ModuleLoader__.load({id:"dsh-agent-team",factory(load){\n' +
+      'const React = load("react")\n' + chunk.code + '\nreturn teamUi.teamClient(load)\n}})\n'
+    assert.deepEqual(dependencies('dist/client.js', boot), [], 'Team client must be standalone')
+    return { code: boot, inputs }
+  } finally {
+    await bundle.close()
+  }
+}
+async function clientFor(product) {
+  if (product === 'team') {
+    // During the staged UI handoff, only the unchanged v0.3.6 sources are
+    // inactive. Any replacement must compile and export a real client.
+    const views = [
+      ['packages/client/src/plugin/team-mount-core.ts', 'f5079a4cc879f98f835cc523f6d0cadb326946c9cbc09cadf0fb0fafb6f17461'],
+      ['packages/client/src/ui/TeamInterventions.tsx', '14e92763e3b564d60dac25fc1ac716d6aa4bb0ca34a7dc14ee9adf7313d6cf31'],
+    ]
+    for (const [entry, legacy] of views) {
+      const text = readFileSync(entry, 'utf8').replaceAll('\r\n', '\n')
+      if (sha(text) !== legacy) return compileTeamClient(entry)
+    }
+    return null
+  }
+  if (product !== 'guard') return null
+  return { code: guardClientAsset(readFileSync(targets.guard.entry, 'utf8')), inputs: [] }
 }
 
 async function inspectClosure(root, product, assets = []) {
@@ -165,11 +210,11 @@ async function inspectClosure(root, product, assets = []) {
   const manifest = JSON.parse(source('package.json'))
   const { name } = target(product)
   assert.equal(manifest.name, name)
-  const client = clientFor(product)
+  const client = await clientFor(product)
   const exports = { '.': './dist/index.mjs', './package.json': './package.json' }
   if (client !== null) {
     exports['./client'] = './dist/client.js'
-    assert.equal(source('dist/client.js'), client, 'unexpected client artifact')
+    assert.equal(source('dist/client.js'), client.code, 'unexpected client artifact')
     assert.deepEqual(manifest.dsh.client, clientOptions)
   } else assert(!manifest.dsh.client, 'unverified client entry')
   assert.deepEqual(manifest.exports, exports)
@@ -308,7 +353,7 @@ async function compile(product, root) {
       assert.equal(devDependencies?.yaml, yaml.version, 'undeclared yaml version')
     }
     verifyInputs(product, inputs)
-    const client = clientFor(product)
+    const client = await clientFor(product)
     await mkdir(join(root, 'dist'), { recursive: true })
     let nativeDigest
     if (native) {
@@ -327,7 +372,9 @@ async function compile(product, root) {
     if (client !== null) {
       manifest.dsh.client = clientOptions
       manifest.exports['./client'] = './dist/client.js'
-      await writeFile(join(root, 'dist/client.js'), client)
+      await writeFile(join(root, 'dist/client.js'), client.code)
+      inputs.push(...client.inputs)
+      inputs.sort()
     }
     const rows = [{ insert: [{ id: manifest.name, name: manifest.name }] }]
     await writeFile(join(root, 'package.json'), json(manifest))

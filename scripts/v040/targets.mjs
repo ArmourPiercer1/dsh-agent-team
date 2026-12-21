@@ -57,7 +57,7 @@ const accepts = (target, file) => (matches(target.cases, file) || matches(target
 // Opening a new target is a change to the trusted runner. A case author
 // cannot turn on host provisioning or expand a publication claim.
 const approvedGroups = ['baseline', 'infra', 'packaging', 'domain', 'policy', 'execution', 'web', 'storage', 'guard', 'bootstrap', 'ordinary', 'linux',
-  'governance', 'control', 'collaboration', 'host', 'team']
+  'governance', 'control', 'collaboration', 'host', 'team', 'browser']
 export function registerCases(cases) {
   for (const row of cases) {
     const target = Object.hasOwn(targets, row.group) && targets[row.group]
