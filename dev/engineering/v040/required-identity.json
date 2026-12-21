@@ -4932,6 +4932,22 @@
     ]
   },
   {
+    "group": "coinstall",
+    "product": "shared",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.4",
+    "variant": "coinstall",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r54-coinstall",
+    "name": "both formal packages coexist in either activation order and one-sided unload leaves the other usable",
+    "assertions": [
+      "two buildProduct packages run in one real rc31 host; Team creation and independent Guard activation expose isolated tool ownership and actual read permissions, and unloading either product leaves the other operational"
+    ]
+  },
+  {
     "group": "ordinary",
     "product": "guard",
     "host": "rc31",
