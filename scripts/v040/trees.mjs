@@ -37,6 +37,41 @@ export function revisions({ baseline, clean, initial }) {
 
 // Discovery and expectation are distinct even during the first independently
 // reviewed installation. Once a baseline exists it can only be extended.
+// Test amendments must be reviewed before the candidate. Keep all declared
+// assertions and execution requirements, even for the one approved callback.
+export function compareCallbacks(previous, current, read) {
+  const byId = new Map(current.map(row => [row.id, row]))
+  const byCase = ({ file, ...identity }) => identity
+  let approvedFile
+  const expected = previous.map(row => {
+    const next = byId.get(row.id)
+    if (!next || next.body === row.body) return row
+    const permit = 'dev/engineering/v040/targets/callback-handoff.json'
+    const prior = read('base', permit)
+    assert.equal(prior, read('candidate', permit), 'candidate changed its callback approval')
+    const { proposal, reviewer, review, id, file, before, after } = JSON.parse(prior)
+    assert.equal(reviewer, 'opencode-go/deepseek-v4.1-flash')
+    assert.match(proposal, /^[0-9a-f]{40}$/)
+    assert.equal(review.split('\n')[0], 'Reviewed ' + proposal)
+    assert.equal(review.split('\n')[1], 'Verdict: APPROVE')
+    assert.equal(id, row.id, 'different callback')
+    assert.equal(file, row.file)
+    assert.equal(file, next.file)
+    assert.deepEqual(before, [digest(read('base', file)), row.body], 'different source test')
+    assert.deepEqual(after, [digest(read('candidate', file)), next.body], 'different proposed test')
+    approvedFile = file
+    return { ...row, body: next.body }
+  })
+  compare(expected.map(byCase), current.map(byCase))
+  // Test options, imports and local helpers are outside the callback. Preserve
+  // them too. A move alone is allowed. New files may add independent cases.
+  for (const row of previous) {
+    const next = byId.get(row.id)
+    if (approvedFile === row.file && approvedFile === next.file) continue
+    assert(read('base', row.file) === read('candidate', next.file), 'unreviewed test source ' + row.id)
+  }
+}
+
 export function verifyInventory(refs) {
   const read = sha => {
     const expected = inventory(JSON.parse(source(sha, requiredFile)))
@@ -44,17 +79,17 @@ export function verifyInventory(refs) {
     const cases = declared(available, file => source(sha, file))
     assert.deepEqual(cases, expected, 'scenario and reviewed inventory disagree')
     const paths = available.filter(f => /\.(test|spec)\.[cm]?[tj]sx?$/.test(f))
-    const discovered = collect(Object.fromEntries(paths.map(file => [file, source(sha, file)])), cases)
-    return { expected, discovered }
+    const files = Object.fromEntries(paths.map(file => [file, source(sha, file)]))
+    return { expected, discovered: collect(files, cases), files }
   }
   const trusted = refs.initial ? null : read(refs.base)
   const subject = read()
   if (trusted) {
     compare(trusted.expected, subject.expected)
-    // File names and execution order are not part of identity. Replacing an
-    // already approved callback requires an independently reviewed transition.
-    const byCase = ({ file, ...identity }) => identity
-    compare(trusted.discovered.map(byCase), subject.discovered.map(byCase))
+    compareCallbacks(trusted.discovered, subject.discovered,
+      (side, file) => side === 'base'
+        ? trusted.files[file] ?? source(refs.base, file)
+        : subject.files[file] ?? source(null, file))
   }
   const workflows = ['v040-check.yml', 'v040-release.yml']
   for (const file of workflows) {
