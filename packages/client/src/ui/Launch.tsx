@@ -191,6 +191,7 @@ function BlueprintSource({
       choose(null, '蓝图文件过大，请选择较小的文件。')
       return
     }
+    choose(null)
     pending(true)
     try {
       choose(new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()))
@@ -205,6 +206,7 @@ function BlueprintSource({
       <input
         ref={input}
         type="file"
+        disabled={busy}
         hidden
         accept=".md,.yaml,.yml"
         aria-label="导入蓝图文件"
