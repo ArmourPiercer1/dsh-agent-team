@@ -11,9 +11,13 @@ import { checkLedger, checkOwnership } from './delivery.mjs'
 import { checkEnvironment, environment } from './environment.mjs'
 import { plan, route, targets, selectionFiles, registerCases, verifyEntrypoints } from './targets.mjs'
 import { inspect } from './architecture.mjs'
-import { git, revisions } from './trees.mjs'
+import { git, revisions, verifyInventory } from './trees.mjs'
 import { validateLane } from './identity.mjs'
 import { execute, persist } from './run.mjs'
+import { verifyMerge, verifyPublication, priorMaster, findAuthority } from './mainline.mjs'
+import { checkMaintenance, localMainline } from './maintenance.mjs'
+import { deliveryForRelease, checkReleaseResult, changedDistribution, reproduceDistribution } from './distribution.mjs'
+import { auditCoInstall } from '../../tests/v040/support/audit-coinstall.mjs'
 import { prepareBrowser } from '../../tests/v040/support/prepare-browser.mjs'
 import { ensureHost } from '../../tests/v040/support/prepare-host.mjs'
 
@@ -21,8 +25,15 @@ import { ensureHost } from '../../tests/v040/support/prepare-host.mjs'
 // exercised from a separately checked-out tree before its PR can be merged.
 const bootstrap = 'c911de384a3a35a79e7113689b0f6ada01f9254e'
 
-function resolveMode(request) {
+function resolveMode(request, info) {
   const env = process.env
+  if (info) {
+    assert(request === 'candidate' || (info.pr && request === 'mainline-preflight'))
+    assert.equal(info.merge, git('rev-parse', 'HEAD').trim(), 'wrong mainline checkout')
+    const audit = request === 'mainline-preflight'
+    return { group: audit ? 'integration' : 'candidate', baseline: info.baseline,
+      clean: true, audit, maintenance: !info.cutover, authority: info.authority, cutover: info.cutover }
+  }
   if (request === 'release-audit' || request === 'ci') {
     assert.equal(env.GITHUB_ACTIONS, 'true', 'missing CI environment')
     const event = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, 'utf8'))
@@ -37,26 +48,40 @@ function resolveMode(request) {
       const tag = env.GITHUB_REF
       assert.equal(git('cat-file', '-t', tag).trim(), 'tag', 'annotated tag required')
       assert.equal(git('rev-parse', tag + '^{commit}').trim(), head)
-      git('merge-base', '--is-ancestor', head, env.V040_BASE)
+      if (tag === 'refs/tags/v0.4.0') {
+        const tip = git('rev-parse', 'refs/remotes/origin/master').trim()
+        verifyPublication({ cwd: '.', commit: head, tip, tag: 'v0.4.0' })
+        verifyMerge({ cwd: '.', base: priorMaster, head: env.V040_BASE, merge: head, cutover: true })
+      } else verifyPublication({ cwd: '.', commit: head, tip: env.V040_BASE, tag: tag.slice('refs/tags/'.length), trial: true })
     }
-    return { incremental: check && lane === 'changed', group: lane === 'tag' ? 'candidate' : lane, baseline: env.V040_BASE, clean: true, audit: !check && lane === 'integration' }
+    return { tag: lane === 'tag' ? env.GITHUB_REF.slice('refs/tags/'.length) : undefined,
+      incremental: check && lane === 'changed', group: lane === 'tag' ? 'candidate' : lane, baseline: env.V040_BASE, clean: true, audit: !check && lane === 'integration' }
   }
-  const base = env.V040_BASE ?? git('rev-parse', '--verify', 'refs/remotes/origin/' + branch).trim()
-  return { group: request, baseline: base, clean: ['candidate', 'integration'].includes(request) }
+  const clean = ['candidate', 'integration'].includes(request)
+  const mainline = env.V040_BASE === undefined && localMainline(request)
+  if (mainline) return { group: request, clean, ...mainline }
+  const baseline = env.V040_BASE ?? git('rev-parse', '--verify', 'refs/remotes/origin/' + branch).trim()
+  return { group: request, baseline, clean }
 }
 
 const usesBrowser = group => ['browser', 'coinstall', 'journeys'].includes(group)
 
 function preflight(mode) {
   const refs = revisions({ ...mode, initial: mode.baseline === bootstrap })
-  const amendment = checkPlan(scope, refs.base, refs.head)
-  const ledger = checkLedger(refs.head)
-  if (amendment) {
+  const amendment = !mode.maintenance && checkPlan(scope, refs.base, refs.head)
+  const ledger = mode.maintenance ? { receipts: {} } : checkLedger(refs.head)
+  if (mode.maintenance) {
+    assert.equal(findAuthority('.', refs.base), mode.authority, 'unrecognized master history')
+    checkMaintenance(refs)
+  } else if (amendment) {
     assert.equal(refs.dirty.length, 0, 'dirty contract update')
     assert.equal(ledger.active.length, 0, 'contract transfer requires a paused queue')
   } else checkOwnership(refs, ledger, mode.clean && (mode.group === 'candidate' || Boolean(process.env.GITHUB_ACTIONS && mode.group === 'integration')))
-  verifyEntrypoints(file => readFileSync(file, 'utf8'))
-  const all = reviewedInventory(refs)
+  const version = verifyEntrypoints(file => readFileSync(file, 'utf8'), undefined, mode)
+  const release = mode.group === 'candidate' && !mode.maintenance ? deliveryForRelease(ledger, version) : null
+  // The original workflow handoff belongs only to the rebuild. Maintenance
+  // checks use the protected master handoff, plus the same inventory checks.
+  const all = mode.maintenance ? verifyInventory(refs) : reviewedInventory(refs)
   registerCases(all)
   const old = refs.initial ? { edges: {} } : inspect(refs.base)
   const current = inspect(null, refs.dirty)
@@ -106,21 +131,25 @@ function preflight(mode) {
   assert(prepared.length && prepared.every(batch => batch.expected.length), 'BLOCKED: empty environment selection')
   if (mode.audit) {
     assert(prepared.every(batch => !Object.hasOwn(batch, 'facts')), 'routing audit must not create environment facts')
-    return { refs, ledger, batches: [], selection, warnings: current.warnings }
+    return { refs, ledger, release, version, batches: [], selection, warnings: current.warnings }
   }
   assert(prepared.every(batch => batch.facts), 'environment facts missing')
   if (selection.groups.some(usesBrowser)) prepareBrowser()
-  return { refs, ledger, batches: prepared, selection, warnings: current.warnings }
+  return { refs, ledger, release, version, batches: prepared, selection, warnings: current.warnings }
 }
 
-export async function main(request) {
+export async function main(request, info) {
   const start = performance.now()
   const attempt = [process.env.GITHUB_RUN_ID || 'local', process.env.GITHUB_RUN_ATTEMPT || '1', randomUUID()].join('-')
   const out = '.artifacts/v040/results/' + attempt + '.json'
   const report = { request, attempt, verdict: 'BLOCKED', run: 'pnpm v040 check ' + request }
   try {
-    const mode = resolveMode(request)
-    const { refs, ledger, batches, selection, warnings } = preflight(mode)
+    const mode = resolveMode(request, info)
+    const { refs, ledger, batches, selection, warnings, release, version } = preflight(mode)
+    // Final acceptance always repeats this check as part of auditCoInstall.
+    if (changedDistribution(refs, version) && !mode.audit && (mode.group !== 'candidate' || mode.maintenance)) {
+      report.gitDistribution = await reproduceDistribution(refs.head, attempt)
+    }
     const details = () => ({
       commit: refs.head, digest: refs.digest, attempt, selection, warnings, target: refs.base,
       preparationMs: Math.round(performance.now() - start), delivered: Object.keys(ledger.receipts),
@@ -176,6 +205,13 @@ export async function main(request) {
       Object.assign(report, result)
       if (result.verdict !== 'PASS') {
         console.error(JSON.stringify({ failed: result.failed, blocked: result.blocked }).slice(0, 1300))
+      }
+      if (result.verdict === 'PASS' && release) {
+        const receipt = release
+        const verifier = process.env.GITHUB_ACTIONS === 'true' ? 'github-actions/' + attempt : 'local-replay/' + attempt
+        const proof = await auditCoInstall({ commit: refs.head, attempt, authors: receipt.authors }, verifier)
+        checkReleaseResult(receipt, refs.head, proof)
+        report.distribution = proof
       }
       const end = revisions(mode)
       assert.equal(end.digest, refs.digest, 'checkout changed during checks')

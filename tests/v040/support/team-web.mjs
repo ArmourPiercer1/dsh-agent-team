@@ -13,6 +13,7 @@ import { serveModel } from './model-stream.mjs'
 import { newHome, requireHome } from './home.mjs'
 
 const PACKAGE = 'dsh-agent-team'
+const GUARD_PACKAGE = 'dsh-session-guard'
 const CLI_TIMEOUT = 90_000
 const START_TIMEOUT = 30_000
 // Boot includes a cold load of the full rc31 CLI and all host plugins. Keep
@@ -78,10 +79,10 @@ function runCli(cli, home, args) {
   }
 }
 
-async function installTeam(cli, home, archive) {
+async function installPackage(cli, home, archive, name) {
   runCli(cli, home, ['plugin', '--profile', 'web', 'add', '--offline', '--ignore-scripts', archive])
-  const manifest = JSON.parse(await readFile(join(home, 'profiles', 'web', 'node_modules', PACKAGE, 'package.json'), 'utf8'))
-  assert.equal(manifest.name, PACKAGE)
+  const manifest = JSON.parse(await readFile(join(home, 'profiles', 'web', 'node_modules', name, 'package.json'), 'utf8'))
+  assert.equal(manifest.name, name)
   assert.equal(manifest.exports?.['.'], './dist/index.mjs')
 }
 
@@ -155,6 +156,38 @@ async function closeBrowser(context) {
   await context.close()
 }
 
+// Failure-only diagnostics for opening a Leader. Log no paths, request
+// bodies or team identifiers. Each restart gets a new page and a new observer.
+function watchHistory(page, boot) {
+  let current, started, state = 'not-sent'
+  page.on('request', request => {
+    if (request.method() !== 'POST' || new URL(request.url()).pathname !== '/dsh-agent-team/v040') return
+    let action
+    try { action = request.postDataJSON()?.action } catch { return }
+    if (action === 'list') {
+      current = undefined
+      state = 'not-sent'
+    } else if (action === 'open') {
+      current = request
+      started = Date.now()
+      state = 'pending'
+    }
+  })
+  page.on('requestfailed', request => {
+    if (request === current) state = 'failed'
+  })
+  page.on('response', response => {
+    if (response.request() === current) state = 'HTTP-' + response.status() + '/' + (Date.now() - started) + 'ms'
+  })
+  return async () => {
+    const dialog = page.getByRole('dialog', { name: '历史团队' })
+    if (!await dialog.isVisible()) return ''
+    const alerts = await dialog.getByRole('alert').count()
+    const busy = await dialog.locator('[aria-busy=true]').count()
+    return `[history boot=${boot} open=${state} busy=${busy} alerts=${alerts}] `
+  }
+}
+
 async function addWorkspace(page, workspace) {
   const button = name => page.getByRole('button', { name, exact: true })
   const welcome = page.getByRole('dialog').getByRole('button', { name: /继续|Continue|我已了解/ }).first()
@@ -189,25 +222,34 @@ async function reenterWorkspace(page, workspace) {
   await composer.waitFor({ state: 'visible' })
 }
 
-export async function withTeamWeb({ prepare = async () => {}, respond, exercise, options } = {}) {
+export async function withTeamWeb({ prepare = async () => {}, respond, exercise, options, guard = false } = {}) {
   assert.equal(typeof prepare, 'function', 'prepare must be a function')
   assert.equal(typeof respond, 'function', 'respond is required')
   assert.equal(typeof exercise, 'function', 'exercise is required')
+  assert.equal(typeof guard, 'boolean', 'guard must be a boolean')
   const cli = verifyHost()
   const homes = []
+  const packHomes = new Set()
   const faults = []
-  let packHome, model, context, app, page, failure, result, modelError, pageErrors = 0
+  let historyStatus, boot = 0
+  let model, context, app, page, failure, result, modelError, pageErrors = 0
   try {
-    packHome = await newHome('team-pack')
-    homes.push(packHome)
-    const built = await buildProduct('team', packHome)
+    async function pack(product) {
+      const folder = await newHome(product + '-pack')
+      homes.push(folder)
+      packHomes.add(folder)
+      return buildProduct(product, folder)
+    }
+    const built = await pack('team')
+    const guardBuilt = guard ? await pack('guard') : null
     const home = await newHome('team-web')
     homes.push(home)
     const workspace = await newHome('team-workspace')
     homes.push(workspace)
     await prepareProfileHome(home)
     await prepare(workspace)
-    await installTeam(cli, home, built.archive)
+    await installPackage(cli, home, built.archive, PACKAGE)
+    if (guardBuilt) await installPackage(cli, home, guardBuilt.archive, GUARD_PACKAGE)
     if (options !== undefined) {
       // Exercise owner configuration through the public profile overlay.
       await writeFile(join(home, 'cordis.patch.yml'), JSON.stringify([{ id: PACKAGE, config: options }]),
@@ -235,6 +277,7 @@ export async function withTeamWeb({ prepare = async () => {}, respond, exercise,
       await browser.route(request => request.origin !== origin, route => route.abort())
       const nextPage = browser.pages()[0] ?? await browser.newPage()
       page = nextPage
+      historyStatus = watchHistory(nextPage, ++boot)
       nextPage.setDefaultTimeout(15_000)
       nextPage.setDefaultNavigationTimeout(30_000)
       browser.on('weberror', () => { pageErrors += 1 })
@@ -261,6 +304,10 @@ export async function withTeamWeb({ prepare = async () => {}, respond, exercise,
     if (pageErrors) throw Error('browser page error')
   } catch (error) {
     failure = cleanError(error)
+    if (page && historyStatus) {
+      const status = await historyStatus().catch(() => '')
+      if (status) failure = new Error(status + failure.message)
+    }
   } finally {
     if (context) {
       try { await closeBrowser(context) } catch (error) { faults.push(error) }
@@ -280,7 +327,7 @@ export async function withTeamWeb({ prepare = async () => {}, respond, exercise,
     for (const home of homes.reverse()) {
       try {
         const verified = await requireHome(home)
-        if (home === packHome) await unlock(verified)
+        if (packHomes.has(home)) await unlock(verified)
         await rm(verified, { recursive: true })
       } catch (error) { faults.push(error) }
     }

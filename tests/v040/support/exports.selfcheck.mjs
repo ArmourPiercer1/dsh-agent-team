@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
-import { readFileSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import { checkBoundaries } from '../../../scripts/v040/boundaries.mjs'
 import { units, verifyEntrypoints } from '../../../scripts/v040/targets.mjs'
 
@@ -154,12 +154,14 @@ const changedManifest = (file, change) => name => {
 test('real manifests keep exact roots, settlement and named exports under drift', () => {
   assert.doesNotThrow(() => verifyEntrypoints(read))
   const adapter = 'packages/dsh-adapter/package.json'
+  // Simulate the models handoff independently of the installed product versions.
+  const models = state => file => file === 'dev/engineering/v040/deliveries/R7.2.json' ? existsSync(file) : state(file)
   const before = changedManifest(adapter, value => { delete value.exports['./models'] })
   const staged = changedManifest(adapter, value => { value.exports['./models'] = './src/models.ts' })
-  assert.doesNotThrow(() => verifyEntrypoints(before, () => false))
-  assert.doesNotThrow(() => verifyEntrypoints(staged, () => false))
-  const implemented = file => file === 'packages/dsh-adapter/src/models.ts'
-  const delivered = file => file === 'dev/engineering/v040/deliveries/shared-models.json'
+  assert.doesNotThrow(() => verifyEntrypoints(before, models(() => false)))
+  assert.doesNotThrow(() => verifyEntrypoints(staged, models(() => false)))
+  const implemented = models(file => file === 'packages/dsh-adapter/src/models.ts')
+  const delivered = models(file => file === 'dev/engineering/v040/deliveries/shared-models.json')
   const complete = file => {
     const value = JSON.parse(staged(file))
     if (file === 'packages/runtime/package.json') value.exports['./application/permission-mutation'] = './governance/permission-mutation.ts'
@@ -222,6 +224,43 @@ test('the installed composition resolves both input ports without a workspace cy
         'packages/contracts/src/index.ts': 'export const value = 1\n',
       })
       assert.throws(() => checkBoundaries({ files: input, units }), /disallowed dependency/)
+    }
+  }
+})
+
+test('both Git clients match the release inputs before and after the independent receipt', () => {
+  const products = ['package.json', 'packages/session-guard/package.json']
+  function check(released, clients, version = released ? '0.4.0' : '0.4.0-alpha.0', trial = released) {
+    verifyEntrypoints(file => {
+      const index = products.indexOf(file)
+      if (index < 0) return read(file)
+      const manifest = JSON.parse(read(file))
+      manifest.version = Array.isArray(version) ? version[index] : version
+      delete manifest.exports['./client']
+      if (clients[index]) manifest.exports['./client'] = clients[index]
+      return JSON.stringify(manifest)
+    }, file => {
+      if (file === 'dev/engineering/v040/deliveries/R7.2.json') return released
+      if (file === 'dev/engineering/v040/deliveries/R7.2首.json') return trial
+      return existsSync(file)
+    })
+  }
+  const client = './dist/client.js'
+  check(false, [])
+  check(true, [client, client])
+  check(false, [client, client], '0.4.0-alpha.3')
+  check(false, [client, client], '0.4.0-alpha.3', true)
+  check(false, [client, client], '0.4.0', true)
+  check(true, [client, client], '0.4.1')
+  assert.throws(() => check(false, [], '0.4.0', true), /unexpected public entry/)
+  assert.throws(() => check(true, [], '0.4.0-alpha.0'), /cannot restore/)
+  assert.throws(() => check(false, [client, client], ['0.4.0', '0.4.0-alpha.0']), /versions must match/)
+  assert.throws(() => check(false, [client, client], '0.4.1'), /unexpected first Git release/)
+  assert.throws(() => check(false, [client, client]), /unexpected public entry/)
+  assert.throws(() => check(true, []), /unexpected public entry/)
+  for (const released of [false, true]) {
+    for (const clients of [[client], [null, client], ['./dist/internal.js', client], [client, './src/index.ts']]) {
+      assert.throws(() => check(released, clients), /unexpected public entry/)
     }
   }
 })

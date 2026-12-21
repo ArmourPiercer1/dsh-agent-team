@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { parse } from 'yaml'
+import { devVersion, releaseVersion } from './release-version.mjs'
 import { branch } from './scope.mjs'
 
 const shared = { product: 'shared', host: 'none', backend: 'none', assets: [] }
@@ -38,7 +39,8 @@ export const targets = {
   coinstall: { ...shared, host: 'rc31', cases: 'tests/v040/packaging/coinstall.test.mjs',
     uses: ['packaging', 'ordinary', 'team'], assets: ['cli'], enabled: false },
   browser: { ...shared, product: 'team', host: 'rc31', cases: 'tests/v040/browser/',
-    uses: ['team'], assets: ['cli'], enabled: false },
+    addons: ['tests/v040/release/guard.spec.ts'],
+    uses: ['team', 'guard'], assets: ['cli'], enabled: false },
   journeys: { ...shared, product: 'team', host: 'rc31', cases: 'tests/v040/journeys/',
     uses: ['browser', 'coinstall'], assets: ['cli'], enabled: false },
   maintainability: { ...shared, cases: 'tests/v040/maintainability/',
@@ -96,8 +98,8 @@ for (const [group, spec] of Object.entries(targets)) {
   }
 }
 
-// Only a verified PR may omit the receipt and derived inventory from its
-// selection inputs. The digest, ownership, and test comparisons always use
+// A verified PR may omit a matched receipt and its bookkeeping from
+// test selection. The digest, ownership, and test comparisons always use
 // the entire change. A receipt by itself provides no product coverage.
 export function selectionFiles(mode, paths, ledger) {
   if (!mode.incremental) return paths
@@ -108,6 +110,8 @@ export function selectionFiles(mode, paths, ledger) {
     if (changed.has(file) && receipt.paths.length && receipt.paths.every(path => changed.has(path))) {
       mechanical.add(file)
       mechanical.add('dev/engineering/v040/required-identity.json')
+      // checkOwnership already checked the entire append against the base.
+      mechanical.add('dev/agent-workflow/SESSION_ROUTER_LOG.md')
     }
   }
   return paths.filter(path => !mechanical.has(path))
@@ -315,12 +319,23 @@ function layerExports(id, packageName, packageRoot) {
   return expected
 }
 
-export function verifyEntrypoints(read, exists = existsSync) {
+export function verifyEntrypoints(read, exists = existsSync, publication = {}) {
+  const productExports = { '.': './dist/index.mjs', './package.json': './package.json' }
+  // The two Git manifests are an input to the independent packaging check.
+  // That check runs before its delivery receipt can exist.
+  const version = releaseVersion({
+    team: JSON.parse(read('package.json')).version,
+    guard: JSON.parse(read('packages/session-guard/package.json')).version,
+    formal: exists('dev/engineering/v040/deliveries/R7.2.json'),
+    trial: exists('dev/engineering/v040/deliveries/R7.2首.json'),
+    tag: publication.tag, mainline: publication.cutover,
+  })
+  if (version !== devVersion) productExports['./client'] = './dist/client.js'
   const entries = {
     'packages/remote/package.json': layerExports('remote', '@dsh-agent-team/remote', 'packages/remote/'),
     'packages/tools/package.json': layerExports('tools', '@dsh-agent-team/tools', 'packages/tools/'),
-    'package.json': { '.': './dist/index.mjs', './package.json': './package.json' },
-    'packages/session-guard/package.json': { '.': './dist/index.mjs', './package.json': './package.json' },
+    'package.json': productExports,
+    'packages/session-guard/package.json': productExports,
     'packages/storage/package.json': layerExports('storage', '@dsh-agent-team/storage', 'packages/storage/'),
     'packages/domain/package.json': layerExports('domain', '@dsh-agent-team/domain', 'packages/domain/'),
     'packages/policy/package.json': layerExports('policy', '@dsh-agent-team/policy', 'packages/policy/'),
@@ -345,4 +360,5 @@ export function verifyEntrypoints(read, exists = existsSync) {
         !Object.hasOwn(actual ?? {}, './application/permission-mutation')) delete expected['./application/permission-mutation']
     assert.deepEqual(actual, expected, 'unexpected public entry ' + file)
   }
+  return version
 }

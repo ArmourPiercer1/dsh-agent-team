@@ -1,3 +1,4 @@
+import { verifyMainlineReview } from './mainline-review.mjs'
 // Workflow revisions require a byte-for-byte preapproval on the target.
 // Product code, test inventories, runners and test sources must all be unchanged.
 import assert from 'node:assert/strict'
@@ -15,7 +16,10 @@ const blob = (ref, file) => {
 }
 
 export function reviewedInventory(refs) {
-  if (!refs.files.some(f => files.includes(f))) return verifyInventory(refs)
+  if (!refs.files.some(f => files.includes(f))) {
+    if (!refs.initial) verifyMainlineReview(refs.base, refs.head, process.cwd(), refs.dirty)
+    return verifyInventory(refs)
+  }
   const { base, head, dirty } = refs
   assert.deepEqual(dirty, [], 'workflow verification requires a clean checkout')
   const delta = refs.files.toSorted()
