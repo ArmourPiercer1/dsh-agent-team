@@ -72,6 +72,8 @@ export function registerCases(cases) {
 export const enabledGroups = () => Object.keys(targets).filter(key => targets[key].enabled)
 const roots = [
   ['tests/v040/baseline/', ['baseline']], ['tests/v040/infra/', ['infra']],
+  // Both products compile these inputs outside the TypeScript module graph.
+  ['packages/runtime/sandbox-provider/launcher/', ['execution', 'packaging']],
   ['packages/runtime/governance/permission-mutation.ts', ['governance', 'control', 'team']],
   ['packages/runtime/src/application/', ['governance', 'control', 'collaboration', 'host', 'team']],
   ['packages/runtime/src/composition/', ['bootstrap', 'storage', 'packaging', 'host', 'team']],
@@ -330,6 +332,16 @@ export function verifyEntrypoints(read, exists = existsSync) {
   }
   for (const [file, expected] of Object.entries(entries)) {
     const actual = JSON.parse(read(file)).exports
+    // Retire both pre-rebuild aliases in the dedicated, verified handoff.
+    // A partially updated manifest is invalid on either side.
+    if (file === 'packages/runtime/package.json' &&
+        !exists('dev/engineering/v040/deliveries/shared-runtime-exports.json')) {
+      expected['.'] = { types: './dist/index.d.ts', import: './dist/index.js' }
+      expected['./settlement'] = {
+        types: './dist/packages/runtime/settlement/index.d.ts',
+        import: './dist/packages/runtime/settlement/index.js',
+      }
+    }
     // The shared registry must accept the precise model entry before its
     // implementation is handed to R5.1. Once delivered it cannot disappear.
     if (file === 'packages/dsh-adapter/package.json' &&

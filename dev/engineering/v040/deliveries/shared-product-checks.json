@@ -1,7 +1,7 @@
 {
   "node": "shared-product-checks",
   "base": "4308f77b3ece85caa0e5a27d316f185ff446e667",
-  "commit": "c438fa715c173041cb4c8a75d3e44ac49e3e0fc3",
+  "commit": "b61aa0acdc06c22aa03d87c6dffe94e083766ff6",
   "paths": [
     "package.json",
     "packages/client/package.json",
@@ -31,7 +31,9 @@
   "operations": [
     "Register the reviewed readiness, storage and client handoff inputs for separate R6 changes.",
     "Check package exports, peers, declaration inputs and the exact approved browser callback amendment.",
-    "Retain file identity checks and limit one-shot output independently from command completion, cancellation and deadline."
+    "Retain file identity checks and limit one-shot output independently from command completion, cancellation and deadline.",
+    "Tie both native launcher inputs to execution and packaging and verify the transitive impact on both installed products.",
+    "Bind removal of both runtime aliases to the next signed delivery and reject all incomplete or extended surfaces."
   ],
   "upstream": {
     "shared-view-transfer": "1c814b0730fadc5d067a90db3ee808b01535376a"
@@ -46,8 +48,11 @@
       "pnpm peers check",
       "pnpm v040 check execution",
       "pnpm v040 check integration",
-      "node --test tests/v040/support/*.selfcheck.mjs"
+      "node --test tests/v040/support/*.selfcheck.mjs",
+      "node --test tests/v040/support/selection.selfcheck.mjs",
+      "node ../lane-restricted/scripts/v040/check.mjs ci",
+      "node ../lane-restricted/scripts/v040/check.mjs release-audit"
     ],
-    "observed": "Linux x64 with isolated rc31. No peer issues, 44 execution checks, 353 integration cases and 46 verifier checks passed on the reviewed tree ae0cfc6bbd35. Natural code 130 remained an exit with a complete UTF-8 prefix; cancellation and deadline after output saturation remained confirmed stops. Before the change a real installed Team approval exceeding 1 MiB returned unknown. The new finite command returned code 37 and exactly the capped prefix in three reruns. That installed scenario belongs to R6.1. Directory reuse keeps the before and after checks. Peer support is limited to 0.3.0-rc.1. R5.4 must recompute both package digests."
+    "observed": "Linux x64 with isolated rc31. No peer issues, 44 execution checks, 353 integration cases and 48 verifier checks passed on the reviewed tree 1f4fc0dc6b25. Natural code 130 remained an exit with a complete UTF-8 prefix; cancellation and deadline after output saturation remained confirmed stops. Before the change a real installed Team approval exceeding 1 MiB returned unknown. The new finite command returned code 37 and exactly the capped prefix in three reruns. That installed scenario belongs to R6.1. Directory reuse keeps the before and after checks. Peer support is limited to 0.3.0-rc.1. R5.4 must recompute both package digests. The isolated launcher-only diff originally missed execution, Linux, packaging, guard and ordinary groups. Both C sources now reach those plus Team and coinstall. The selector selfchecks passed all 20 cases. CI 50815028918 rejected removal of two runtime aliases. The previous verifier reproduced that refusal. Keep the exact pair until delivery of shared-runtime-exports and reject partial or unrelated exports."
   }
 }
