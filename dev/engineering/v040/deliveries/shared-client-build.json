@@ -1,0 +1,38 @@
+{
+  "node": "shared-client-build",
+  "base": "6ac556a4ff66debb8638b98c53d69b3463f2829f",
+  "commit": "ac6a65ca78d1bf15e8b5fcf0a83bad27d2c64d87",
+  "paths": [
+    "scripts/v040/build.mjs",
+    "scripts/v040/check.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/model-stream.mjs",
+    "tests/v040/support/prepare-browser.mjs",
+    "tests/v040/support/review-web.mjs",
+    "tests/v040/support/team-web.mjs",
+    "tests/v040/support/web-host.mjs"
+  ],
+  "verifier": "Independent Linux rc31 packaging and integration replay",
+  "operations": [
+    "按公开客户端入口生成并验证 Team 安装资产",
+    "在已登记浏览器用例上准备固定版本的浏览器环境",
+    "在独立工作区建立真实的 Web profile、测试模型与可清理的任务环境"
+  ],
+  "upstream": {
+    "shared-team-tools": "ca5d92faf72363fcc4bb74b348c01e8c4e36789f"
+  },
+  "actor": "clientbuild",
+  "start": "11c19e4acb4ea461ac08b0ce8c350f3a1df287a8",
+  "branch": "codex/v040-clientbuild",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm v040 check packaging",
+      "pnpm v040 check host --host rc31",
+      "pnpm v040 check integration",
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "共享构建修订在独立 Linux 检出通过 5 项安装包、112 项宿主、286 项集成及 42 项自检。浏览器操作身份与原生会话视图的交付由 R5.3 首接与 F 独立验收。"
+  }
+}
