@@ -17,41 +17,63 @@ function opened(active: ActiveSession) {
 export function teamCommands(space: TeamSpace) {
   return teamDispatcher([
     {
-      name: 'workspaces', fields: [], optional: ['sessionId'],
+      name: 'workspaces',
+      fields: [],
+      optional: ['sessionId'],
       async run(data, current) {
         return space.workspaces(current, data.sessionId === undefined ? undefined : text(data.sessionId))
       },
     },
     {
-      name: 'identify', fields: ['sessionId'],
-      run(data, current) { return space.identify(text(data.sessionId), current) },
+      name: 'identify',
+      fields: ['sessionId'],
+      run(data, current) {
+        return space.identify(text(data.sessionId), current)
+      },
     },
     {
-      name: 'list', fields: ['workspace'], optional: ['after'],
+      name: 'list',
+      fields: ['workspace'],
+      optional: ['after'],
       async run(data, current) {
         const { after } = data
         if (after !== undefined && (typeof after !== 'number' || !Number.isSafeInteger(after) || after < 0)) {
           throw new Error('invalid Team cursor')
         }
         const page = await space.list(text(data.workspace), current, after)
-        return { ...page, items: page.items.map(({ team, name, leaderSessionId }) => ({ team, name, leaderSessionId })) }
+        return {
+          ...page,
+          items: page.items.map(({ team, name, leaderSessionId }) => ({ team, name, leaderSessionId })),
+        }
       },
     },
     {
-      name: 'preview', fields: ['source', 'workspace'],
-      async run(data) { return space.preview(text(data.source), text(data.workspace)) },
+      name: 'preview',
+      fields: ['source', 'workspace'],
+      async run(data) {
+        return space.preview(text(data.source), text(data.workspace))
+      },
     },
     {
-      name: 'create', fields: ['workspace', 'name', 'source', 'digest'],
+      name: 'create',
+      fields: ['workspace', 'name', 'source', 'digest'],
       async run(data, current) {
-        return opened(await space.create({
-          workspace: text(data.workspace), name: text(data.name),
-          source: text(data.source), digest: text(data.digest),
-        }, current))
+        return opened(
+          await space.create(
+            {
+              workspace: text(data.workspace),
+              name: text(data.name),
+              source: text(data.source),
+              digest: text(data.digest),
+            },
+            current,
+          ),
+        )
       },
     },
     {
-      name: 'hire', fields: ['workspace', 'team', 'template', 'revision'],
+      name: 'hire',
+      fields: ['workspace', 'team', 'template', 'revision'],
       async run(data, current) {
         const { revision } = data
         if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0) {
@@ -64,36 +86,88 @@ export function teamCommands(space: TeamSpace) {
       },
     },
     {
-      name: 'change', fields: ['workspace', 'team', 'member', 'change'],
+      name: 'member-life',
+      fields: ['workspace', 'team', 'member', 'operation', 'revision', 'requestId'],
+      async run(data, current) {
+        const { operation, revision } = data
+        if (
+          (operation !== 'archive' && operation !== 'restore') ||
+          typeof revision !== 'number' ||
+          !Number.isSafeInteger(revision) ||
+          revision < 0
+        ) {
+          throw new Error('invalid member operation')
+        }
+        const member = text(data.member),
+          commandId = 'owner-' + text(data.requestId)
+        const leader = await space.open(target(data), current)
+        return space.memberLife(
+          leader,
+          { member, commandId, action: operation, expectedRevision: revision },
+          current,
+        )
+      },
+    },
+    {
+      name: 'permissions',
+      fields: ['workspace', 'team', 'member'],
+      run(data, current) {
+        return space.permissions(target(data), text(data.member), current)
+      },
+    },
+    {
+      name: 'change',
+      fields: ['workspace', 'team', 'member', 'change'],
       async run(data, current) {
         const member = await space.open(target(data), current, text(data.member))
         return mutation(member.scope, member, { kind: 'owner', current }, data.change)
       },
     },
     {
-      name: 'review', fields: ['workspace', 'team', 'member', 'id'],
+      name: 'review',
+      fields: ['workspace', 'team', 'member', 'id'],
       run(data, current) {
         return space.review(target(data), text(data.member), text(data.id), current)
       },
     },
     {
-      name: 'decide', fields: ['workspace', 'team', 'member', 'id', 'revision', 'digest', 'decision'],
+      name: 'decide',
+      fields: ['workspace', 'team', 'member', 'id', 'revision', 'digest', 'decision'],
       run(data, current) {
         const { revision, decision } = data
-        if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 1 ||
-          (decision !== 'approve' && decision !== 'deny')) throw new Error('invalid decision')
-        return space.decide(target(data), text(data.member), text(data.id), revision, text(data.digest), decision, current)
+        if (
+          typeof revision !== 'number' ||
+          !Number.isSafeInteger(revision) ||
+          revision < 1 ||
+          (decision !== 'approve' && decision !== 'deny')
+        )
+          throw new Error('invalid decision')
+        return space.decide(
+          target(data),
+          text(data.member),
+          text(data.id),
+          revision,
+          text(data.digest),
+          decision,
+          current,
+        )
       },
     },
     {
-      name: 'show', fields: ['workspace', 'team'],
-      async run(data, current) { return space.dashboard(target(data), current) },
+      name: 'show',
+      fields: ['workspace', 'team'],
+      async run(data, current) {
+        return space.dashboard(target(data), current)
+      },
     },
     {
-      name: 'open', fields: ['workspace', 'team'], optional: ['member'],
+      name: 'open',
+      fields: ['workspace', 'team'],
+      optional: ['member'],
       async run(data, current) {
-        return opened(await space.open(target(data), current,
-          data.member === undefined ? undefined : text(data.member)))
+        return opened(
+          await space.open(target(data), current, data.member === undefined ? undefined : text(data.member)),
+        )
       },
     },
   ])

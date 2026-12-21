@@ -7,7 +7,10 @@ type Lifecycle = {
   effect(install: () => () => void | Promise<void>): unknown
 }
 type Injectable = Host & {
-  inject(keys: string[], apply: (scope: Host & Lifecycle) => void): PromiseLike<unknown> & { dispose(): Promise<void> }
+  inject(
+    keys: string[],
+    apply: (scope: Host & Lifecycle) => void,
+  ): PromiseLike<unknown> & { dispose(): Promise<void> }
 }
 function injectable(host: Host): host is Injectable {
   return typeof Reflect.get(host, 'inject') === 'function'
@@ -17,7 +20,9 @@ function injectable(host: Host): host is Injectable {
 // services must be obtained through a child scope that can be reloaded without
 // stopping the Team process. Disposing that scope invalidates its old handle.
 export async function whenAvailable(
-  host: Host, stage: StageRelease, keys: string[],
+  host: Host,
+  stage: StageRelease,
+  keys: string[],
   start: (scope: Host) => (() => void | Promise<void>) | undefined,
 ): Promise<void> {
   if (!injectable(host)) throw new Error('Team requires host service scopes')
@@ -25,35 +30,67 @@ export async function whenAvailable(
     const close = start(scope)
     if (close) scope.effect(() => close)
   })
-  stage(async () => { await fiber.dispose() })
+  stage(async () => {
+    await fiber.dispose()
+  })
   await fiber
 }
 
 function managed(host: Host): host is ManagedHost {
   const sessions: unknown = Reflect.get(host, 'sessions')
-  return isRecord(sessions) && typeof sessions.flush === 'function' &&
-    typeof Reflect.get(host.agents, 'create') === 'function' && typeof Reflect.get(host.agents, 'resume') === 'function'
+  return (
+    isRecord(sessions) &&
+    typeof sessions.flush === 'function' &&
+    typeof Reflect.get(host.agents, 'create') === 'function' &&
+    typeof Reflect.get(host.agents, 'resume') === 'function'
+  )
 }
 
 export async function teamHost(ctx: Host, stage: StageRelease): Promise<ManagedHost> {
   if (!managed(ctx)) throw new Error('Team requires DSH session creation, persistence and resume')
   let webScope: Host | undefined
   let models: Host | undefined
+  let questions: Host | undefined
+  await whenAvailable(ctx, stage, ['userQuestions'], scope => {
+    questions = scope
+    return () => {
+      if (questions === scope) questions = undefined
+    }
+  })
   await whenAvailable(ctx, stage, ['web'], scope => {
     webScope = scope
-    return () => { if (webScope === scope) webScope = undefined }
+    return () => {
+      if (webScope === scope) webScope = undefined
+    }
   })
   await whenAvailable(ctx, stage, ['agentDefaultModel', 'llm'], scope => {
     models = scope
-    return () => { if (models === scope) models = undefined }
+    return () => {
+      if (models === scope) models = undefined
+    }
   })
   const host = {
-    loader: ctx.loader, fs: ctx.fs, agentPresets: ctx.agentPresets,
-    tools: ctx.tools, agents: ctx.agents, sessions: ctx.sessions,
-    workspaceRegistry: ctx.workspaceRegistry, on: ctx.on.bind(ctx),
-    get web() { return webScope?.web },
-    get llm(): unknown { return models && Reflect.get(models, 'llm') },
-    get agentDefaultModel(): unknown { return models && Reflect.get(models, 'agentDefaultModel') },
+    loader: ctx.loader,
+    fs: ctx.fs,
+    agentPresets: ctx.agentPresets,
+    tools: ctx.tools,
+    agents: ctx.agents,
+    sessions: ctx.sessions,
+    workspaceRegistry: ctx.workspaceRegistry,
+    on: ctx.on.bind(ctx),
+    get questionsReady() {
+      const service: unknown = questions && Reflect.get(questions, 'userQuestions')
+      return isRecord(service) && typeof service.ask === 'function' && typeof service.askTimed === 'function'
+    },
+    get web() {
+      return webScope?.web
+    },
+    get llm(): unknown {
+      return models && Reflect.get(models, 'llm')
+    },
+    get agentDefaultModel(): unknown {
+      return models && Reflect.get(models, 'agentDefaultModel')
+    },
   }
   return host
 }

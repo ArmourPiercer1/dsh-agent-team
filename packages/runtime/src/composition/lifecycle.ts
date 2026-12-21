@@ -1,6 +1,8 @@
 import type { Host, HostScope, Installation, Registration } from '@dsh-agent-team/dsh-adapter'
 import { teamHost } from './host-services.ts'
 import type { ManagedHost } from './agents.ts'
+import { parseServers, allowedServers } from './external-tools.ts'
+import { mountServers } from './mcp.ts'
 import { installTeam } from './installation.ts'
 import { createReadiness } from './readiness.ts'
 import type { ReadinessController, ReadinessSnapshot, ReadinessStep } from './readiness.ts'
@@ -47,9 +49,12 @@ export function installLifecycleOnly(ctx: Host | LifecycleContext): void {
     if (typeof register !== 'function') {
       throw new TypeError('team lifecycle context does not expose on')
     }
-    Reflect.apply(register, ctx, ['dispose', () => {
-      if (active.get(ctx) === incarnation) active.delete(ctx)
-    }])
+    Reflect.apply(register, ctx, [
+      'dispose',
+      () => {
+        if (active.get(ctx) === incarnation) active.delete(ctx)
+      },
+    ])
   } catch (error) {
     if (active.get(ctx) === incarnation) active.delete(ctx)
     throw error
@@ -60,6 +65,7 @@ export function startTeam(ctx: Host, options?: TeamStartOptions): TeamController
   if (!objectValue(ctx)) failTeam('TEAM_HOST_UNSUPPORTED', 'host', 'team host is unavailable')
   if (active.has(ctx)) throw new Error('plugin already active on this context')
   const selection = parseTeamStartOptions(options)
+  const servers = parseServers(selection.mcpServers)
   const incarnation = Symbol('team-lifecycle')
   active.set(ctx, incarnation)
   const clearActive = (): void => {
@@ -87,13 +93,19 @@ export function startTeam(ctx: Host, options?: TeamStartOptions): TeamController
         if (typeof register !== 'function') {
           return failTeam('TEAM_LIFECYCLE_UNAVAILABLE', 'lifecycle', 'host lacks lifecycle effects')
         }
-        const release: unknown = Reflect.apply(register, host, [() => () => {
-          if (!armed || stopRequested) return
-          armed = false
-          return stop().then(() => undefined)
-        }])
+        const release: unknown = Reflect.apply(register, host, [
+          () => () => {
+            if (!armed || stopRequested) return
+            armed = false
+            return stop().then(() => undefined)
+          },
+        ])
         if (typeof release !== 'function') {
-          return failTeam('TEAM_LIFECYCLE_UNAVAILABLE', 'lifecycle', 'team lifecycle hook did not return a disposer')
+          return failTeam(
+            'TEAM_LIFECYCLE_UNAVAILABLE',
+            'lifecycle',
+            'team lifecycle hook did not return a disposer',
+          )
         }
         stage(async () => {
           const detach = armed
@@ -147,7 +159,9 @@ export function startTeam(ctx: Host, options?: TeamStartOptions): TeamController
           startTask: created.startTask,
           restore: created.restore,
           diagnostics: (): TeamRuntimeDiagnostics => teamDiagnostics(created),
-          dispose: async (): Promise<void> => { await stop() },
+          dispose: async (): Promise<void> => {
+            await stop()
+          },
         })
         runtime = value
       },
@@ -155,7 +169,22 @@ export function startTeam(ctx: Host, options?: TeamStartOptions): TeamController
       startSurface: async stage => {
         if (stopRequested) return
         if (!runtime || !verifiedHost) throw new Error('Team services unavailable')
-        await installTeam(ctx, verifiedHost, runtime, stage, () => !stopRequested && readability.status.state === 'ready')
+        const host = verifiedHost
+        const installed: TeamRuntime =
+          servers.length === 0
+            ? runtime
+            : {
+                ...runtime,
+                openExternal: (agent, blueprint, template, signal) =>
+                  mountServers(host, agent, allowedServers(servers, blueprint, template), signal),
+              }
+        await installTeam(
+          ctx,
+          host,
+          installed,
+          stage,
+          () => !stopRequested && readability.status.state === 'ready',
+        )
         if (!stopRequested) return selection.surface?.(stage)
       },
     })

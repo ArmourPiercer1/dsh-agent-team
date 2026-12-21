@@ -6,14 +6,18 @@ import { readRequests } from './team-reviews.ts'
 import { sampleWindow, type PulseSample } from './pulse.ts'
 import type { TeamRuntime } from './config.ts'
 import { permissionSubject } from './membership.ts'
-import { profile, projectRoles } from './team-preview.ts'
+import { blueprintDetails, profile, projectRoles } from './team-preview.ts'
 import { availableSeats, type TeamRecord } from './team-record.ts'
 
 // No agent acquisition and no model discovery on this path. A temporarily
 // missing host capability must not prevent inspection of existing members.
 export function teamDashboard(
-  host: Host, runtime: TeamRuntime, record: TeamRecord, signals: Signals,
-  sessions: ReadonlyMap<string, ActiveSession>, previous: readonly PulseSample[] = [],
+  host: Host,
+  runtime: TeamRuntime,
+  record: TeamRecord,
+  signals: Signals,
+  sessions: ReadonlyMap<string, ActiveSession>,
+  previous: readonly PulseSample[] = [],
 ) {
   const { repository } = signals
   const { team, workspace, name, leaderSessionId } = record.entry
@@ -21,30 +25,61 @@ export function teamDashboard(
   const permissions = repository.transaction(tx => tx.get(permissionSubject(team, state.leader)))
   if (!permissions) throw new Error('Team permissions unavailable')
   const projections = () => {
-    try { return projectRoles(host, runtime, workspace, blueprint, plan) }
-    catch { return [] }
+    try {
+      return projectRoles(host, runtime, workspace, blueprint, plan)
+    } catch {
+      return []
+    }
   }
   const roles = projections()
   const reviews = readRequests(record, signals, sessions)
   const waiting = new Set(reviews.pending.map(row => row.requester))
-  const members = state.members.map(({ id, status, template, generation }) =>
-    ({ id, status, template, generation, waiting: waiting.has(id) }))
+  const members = state.members.map(({ id, status, template, generation }) => ({
+    id,
+    status,
+    template,
+    generation,
+    waiting: waiting.has(id),
+  }))
   const working = members.filter(member => member.status === 'RUNNING' || member.waiting)
   const sampledAt = signals.clock.now()
-  const samples = reviews.complete ? sampleWindow(previous, {
-    at: sampledAt, active: working.length, waiting: working.filter(member => member.waiting).length,
-  }) : previous.filter(s => s.at > sampledAt - 3_600_000)
+  const samples = reviews.complete
+    ? sampleWindow(previous, {
+        at: sampledAt,
+        active: working.length,
+        waiting: working.filter(member => member.waiting).length,
+      })
+    : previous.filter(s => s.at > sampledAt - 3_600_000)
   const events = repository.transaction(tx => recentEvents(tx, state))
   const available = state.templates.map(id => ({
-    ...profile(blueprint, plan, id), remaining: availableSeats(record, id),
+    ...profile(blueprint, plan, id),
+    remaining: availableSeats(record, id),
     tools: roles.find(item => item.id === id)?.tools ?? null,
   }))
+  const { blueprint: id, blueprintRevision, description } = blueprintDetails(blueprint)
   return {
-    team, workspace, name, leaderSessionId, reviews, samples, events, sampledAt,
-    revision: state.revision, leader: state.leader, members, roles: available,
-    remaining: Math.min(state.limit - state.members.length, available.reduce((n, row) => n + row.remaining, 0)),
+    team,
+    workspace,
+    name,
+    leaderSessionId,
+    reviews,
+    samples,
+    events,
+    sampledAt,
+    memberLifecycle: true,
+    revision: state.revision,
+    leader: state.leader,
+    members,
+    roles: available,
+    remaining: Math.min(
+      state.limit - state.members.length,
+      available.reduce((n, row) => n + row.remaining, 0),
+    ),
     generation: permissions.appliedRevision,
-    description: blueprint.data.description, blueprintRevision: blueprint.data.revision,
-    blueprint: blueprint.data.blueprintId, models: plan.choices, backend: blueprint.backend,
+    blueprint: id,
+    blueprintRevision,
+    description,
+    models: plan.choices,
+    backend: blueprint.backend,
   }
 }

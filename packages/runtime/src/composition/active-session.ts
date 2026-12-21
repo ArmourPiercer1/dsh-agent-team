@@ -1,3 +1,4 @@
+import { canUseTeamTool } from './team-roles.ts'
 import type { Agent, Host } from '@dsh-agent-team/dsh-adapter'
 import type { Link } from '@dsh-agent-team/storage'
 import type { ManagedAgent } from './agents.ts'
@@ -19,18 +20,23 @@ export type Collaboration = Readonly<{
 }>
 
 export type Definitions = (session: Collaboration, generation: SessionGeneration) => readonly object[]
-export type ActiveSession = Collaboration & Readonly<{
-  scope: TeamScope
-  access: ReturnType<typeof createSessionAccess>
-  stop(): Promise<void>
-}>
+export type ActiveSession = Collaboration &
+  Readonly<{
+    scope: TeamScope
+    access: ReturnType<typeof createSessionAccess>
+    stop(): Promise<void>
+  }>
 
 export function templateOf(record: TeamRecord, link: Link): string {
   if (link.team !== record.entry.team || link.instanceId !== record.entry.instanceId) {
     throw new Error('foreign Team binding')
   }
-  if (link.role === 'leader' && link.sessionId === record.entry.leaderSessionId &&
-      link.member === record.state.leader) return record.state.leader
+  if (
+    link.role === 'leader' &&
+    link.sessionId === record.entry.leaderSessionId &&
+    link.member === record.state.leader
+  )
+    return record.state.leader
   const item = record.state.members.find(m => m.id === link.member)
   if (link.role !== 'member' || !item || item.status === 'ARCHIVED' || item.status === 'DISPOSED') {
     throw new Error('member not available')
@@ -39,8 +45,14 @@ export function templateOf(record: TeamRecord, link: Link): string {
 }
 
 export function prepareSession(
-  host: Host, runtime: TeamRuntime, signals: Signals, record: TeamRecord, link: Link,
-  managed: ManagedAgent, definitions: Definitions, current: () => boolean,
+  host: Host,
+  runtime: TeamRuntime,
+  signals: Signals,
+  record: TeamRecord,
+  link: Link,
+  managed: ManagedAgent,
+  definitions: Definitions,
+  current: () => boolean,
 ): ActiveSession {
   const { registration, installation } = runtime
   const { agent } = managed
@@ -51,16 +63,35 @@ export function prepareSession(
   }
   const pending = createPending()
   const channel = createChannels({
-    binding: link, repository: signals.repository, changes: signals, current,
-    clock: signals.clock, approvals: pending,
+    binding: link,
+    repository: signals.repository,
+    changes: signals,
+    current,
+    clock: signals.clock,
+    approvals: pending,
     generation: record.state.members.find(m => m.id === link.member)?.generation,
   })
   const session = { agent, record, channel, pending, signals }
-  const scope = { link, template, workspace, installation, blueprint: record.blueprint, webAvailable: !!host.web }
+  const scope = {
+    link,
+    template,
+    workspace,
+    installation,
+    blueprint: record.blueprint,
+    webAvailable: !!host.web,
+  }
   const access = createSessionAccess({
-    host, managed, registration, repository: signals.repository, current,
+    host,
+    managed,
+    registration,
+    repository: signals.repository,
+    current,
     scope,
     routes: [choiceOf(record.plan, template)],
+    openExternal: runtime.openExternal,
+    allowResults: canUseTeamTool(record.blueprint, link, record.state, 'team_read_result'),
+    allowQuestions:
+      link.role === 'leader' && canUseTeamTool(record.blueprint, link, record.state, 'ask_user_question'),
     definitions: generation => definitions(session, generation),
   })
   const stop = async () => {

@@ -1,9 +1,17 @@
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
-import type { Host, Installation, Registration } from '@dsh-agent-team/dsh-adapter'
+import type { Blueprint } from '@dsh-agent-team/domain'
+import type { Agent, Binding, Host, Installation, Registration } from '@dsh-agent-team/dsh-adapter'
 import type { ReadinessSnapshot, ReadinessStep } from './readiness.ts'
 import type { startStorage } from './start-storage.ts'
 
-export type TeamCompositionPhase = 'config' | 'host' | 'home' | 'workspace' | 'preset' | 'storage' | 'lifecycle'
+export type TeamCompositionPhase =
+  | 'config'
+  | 'host'
+  | 'home'
+  | 'workspace'
+  | 'preset'
+  | 'storage'
+  | 'lifecycle'
 
 export type TeamCompositionErrorCode =
   | 'TEAM_CONFIG_INVALID'
@@ -39,6 +47,12 @@ export type TeamRuntimeDiagnostics = Readonly<{
 
 export type TeamRuntime = Readonly<{
   installation?: Installation
+  openExternal?(
+    agent: Agent,
+    blueprint: Blueprint,
+    template: string,
+    signal: AbortSignal,
+  ): Promise<Binding['externalTools']>
   config: TeamRootConfig
   registration: Registration
   workspaceStore(workspace: string, create: boolean): Promise<TeamOpened['store'] | undefined>
@@ -51,6 +65,7 @@ export type TeamRuntime = Readonly<{
 export type TeamStartOptions = Readonly<{
   config?: unknown
   home?: string
+  mcpServers?: unknown
   startSurface?: ReadinessStep
 }>
 
@@ -82,20 +97,37 @@ export type HomeResolver = () => unknown
 
 export type TeamStartSelection = Readonly<{
   explicit: boolean
+  mcpServers?: unknown
   value: unknown
   surface: ReadinessStep | undefined
 }>
 
 const PHASES: ReadonlySet<string> = new Set<string>([
-  'config', 'host', 'home', 'workspace', 'preset', 'storage', 'lifecycle',
+  'config',
+  'host',
+  'home',
+  'workspace',
+  'preset',
+  'storage',
+  'lifecycle',
 ])
 
 const CODES: ReadonlySet<string> = new Set<string>([
-  'TEAM_CONFIG_INVALID', 'TEAM_HOST_UNSUPPORTED', 'TEAM_HOME_MODULE_UNAVAILABLE',
-  'TEAM_HOME_UNRESOLVED', 'TEAM_HOME_MISMATCH', 'TEAM_SESSION_UNAVAILABLE',
-  'TEAM_WORKSPACE_UNAVAILABLE', 'TEAM_WORKSPACE_UNTRUSTED', 'TEAM_PATH_OVERLAP',
-  'TEAM_REQUEST_INVALID', 'TEAM_PRESET_UNAVAILABLE', 'TEAM_LIFECYCLE_UNAVAILABLE',
-  'TEAM_STORAGE_FAILED', 'TEAM_DISPOSED', 'TEAM_CLEANUP_FAILED',
+  'TEAM_CONFIG_INVALID',
+  'TEAM_HOST_UNSUPPORTED',
+  'TEAM_HOME_MODULE_UNAVAILABLE',
+  'TEAM_HOME_UNRESOLVED',
+  'TEAM_HOME_MISMATCH',
+  'TEAM_SESSION_UNAVAILABLE',
+  'TEAM_WORKSPACE_UNAVAILABLE',
+  'TEAM_WORKSPACE_UNTRUSTED',
+  'TEAM_PATH_OVERLAP',
+  'TEAM_REQUEST_INVALID',
+  'TEAM_PRESET_UNAVAILABLE',
+  'TEAM_LIFECYCLE_UNAVAILABLE',
+  'TEAM_STORAGE_FAILED',
+  'TEAM_DISPOSED',
+  'TEAM_CLEANUP_FAILED',
 ])
 
 export function isRecord(value: unknown): value is Record<PropertyKey, unknown> {
@@ -153,8 +185,7 @@ export function isTeamCompositionError(value: unknown): value is TeamComposition
   if (!(value instanceof Error)) return false
   const code = readValue(value, 'code')
   const phase = readValue(value, 'phase')
-  return typeof code === 'string' && CODES.has(code) &&
-    typeof phase === 'string' && PHASES.has(phase)
+  return typeof code === 'string' && CODES.has(code) && typeof phase === 'string' && PHASES.has(phase)
 }
 
 export function canonicalRoot(
@@ -226,14 +257,23 @@ export async function loadHomeResolver(): Promise<HomeResolver> {
   try {
     loaded = await import('@deepseek-ai/dsh-home-paths')
   } catch (cause) {
-    return failTeam('TEAM_HOME_MODULE_UNAVAILABLE', 'home', 'public DSH home path service is unavailable', cause)
+    return failTeam(
+      'TEAM_HOME_MODULE_UNAVAILABLE',
+      'home',
+      'public DSH home path service is unavailable',
+      cause,
+    )
   }
   if (!isRecord(loaded)) {
     return failTeam('TEAM_HOME_MODULE_UNAVAILABLE', 'home', 'public DSH home path service is invalid')
   }
   const candidate = readValue(loaded, 'resolveDshHome')
   if (typeof candidate !== 'function') {
-    return failTeam('TEAM_HOME_MODULE_UNAVAILABLE', 'home', 'public DSH home path service does not export resolveDshHome')
+    return failTeam(
+      'TEAM_HOME_MODULE_UNAVAILABLE',
+      'home',
+      'public DSH home path service does not export resolveDshHome',
+    )
   }
   return () => Reflect.apply(candidate, undefined, [])
 }
@@ -263,14 +303,20 @@ function isHost(value: unknown): value is Host {
   const agents = readValue(value, 'agents')
   const registry = readValue(value, 'workspaceRegistry')
   const on = readValue(value, 'on')
-  return typeof readValue(agents, 'get') === 'function' &&
+  return (
+    typeof readValue(agents, 'get') === 'function' &&
     typeof readValue(registry, 'list') === 'function' &&
     typeof on === 'function'
+  )
 }
 
 export function requireHost(host: unknown): Host {
   if (!isHost(host)) {
-    return failTeam('TEAM_HOST_UNSUPPORTED', 'host', 'team host does not expose the required lifecycle services')
+    return failTeam(
+      'TEAM_HOST_UNSUPPORTED',
+      'host',
+      'team host does not expose the required lifecycle services',
+    )
   }
   return host
 }
@@ -307,7 +353,7 @@ export function parseTeamStartOptions(options: TeamStartOptions | undefined): Te
     return failTeam('TEAM_CONFIG_INVALID', 'config', 'team options are not readable', cause)
   }
   for (const key of keys) {
-    if (key !== 'config' && key !== 'home' && key !== 'startSurface') {
+    if (key !== 'config' && key !== 'home' && key !== 'mcpServers' && key !== 'startSurface') {
       failTeam('TEAM_CONFIG_INVALID', 'config', 'unsupported team option')
     }
   }
@@ -316,6 +362,7 @@ export function parseTeamStartOptions(options: TeamStartOptions | undefined): Te
   if (hasConfig && hasHome) {
     failTeam('TEAM_CONFIG_INVALID', 'config', 'team options cannot contain both config and home')
   }
+  const mcpServers = readOption(options, 'mcpServers').value
   const surfaceOption = readOption(options, 'startSurface')
   let surface: ReadinessStep | undefined
   if (surfaceOption.present && surfaceOption.value !== undefined) {
@@ -327,14 +374,14 @@ export function parseTeamStartOptions(options: TeamStartOptions | undefined): Te
   if (hasConfig) {
     const value = readOption(options, 'config').value
     return value === undefined
-      ? { explicit: false, value: undefined, surface }
-      : { explicit: true, value, surface }
+      ? { explicit: false, value: undefined, surface, mcpServers }
+      : { explicit: true, value, surface, mcpServers }
   }
   if (hasHome) {
     const value = readOption(options, 'home').value
     return value === undefined
-      ? { explicit: false, value: undefined, surface }
-      : { explicit: true, value: { home: value }, surface }
+      ? { explicit: false, value: undefined, surface, mcpServers }
+      : { explicit: true, value: { home: value }, surface, mcpServers }
   }
-  return { explicit: false, value: undefined, surface }
+  return { explicit: false, value: undefined, surface, mcpServers }
 }

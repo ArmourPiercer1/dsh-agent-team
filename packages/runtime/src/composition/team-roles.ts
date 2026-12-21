@@ -1,13 +1,24 @@
+import { officerTemplate } from './officer.ts'
 import type { Blueprint, TeamState } from '@dsh-agent-team/domain'
 import type { Link } from '@dsh-agent-team/storage'
 import { isRecord } from './config.ts'
 
 const rights = {
-  leader: ['assign-task', 'create-member', 'send-message', 'resolve-control', 'archive-member', 'restore-member'],
+  leader: [
+    'assign-task',
+    'create-member',
+    'send-message',
+    'resolve-control',
+    'archive-member',
+    'restore-member',
+  ],
   member: ['send-message', 'request-control', 'report-progress'],
 } as const
 
-export function roleInfo(blueprint: Blueprint, template: string): Readonly<Record<string, unknown>> | undefined {
+export function roleInfo(
+  blueprint: Blueprint,
+  template: string,
+): Readonly<Record<string, unknown>> | undefined {
   const { leader, members } = blueprint.data
   if (isRecord(leader) && leader.templateId === template) return leader
   if (!Array.isArray(members)) return undefined
@@ -22,14 +33,23 @@ function role(blueprint: Blueprint, link: Link, state: TeamState) {
   }
   if (link.role !== 'member' || link.member === state.leader) return undefined
   const item = state.members.find(candidate => candidate.id === link.member)
-  if (!item || !state.templates.includes(item.template) ||
-      item.status === 'ARCHIVED' || item.status === 'DISPOSED') return undefined
+  if (
+    !item ||
+    !state.templates.includes(item.template) ||
+    item.status === 'ARCHIVED' ||
+    item.status === 'DISPOSED'
+  )
+    return undefined
   return roleInfo(blueprint, item.template)
 }
 
 function permits(value: unknown, name: string): boolean {
-  return isRecord(value) && Array.isArray(value.allow) && value.allow.includes(name) &&
+  return (
+    isRecord(value) &&
+    Array.isArray(value.allow) &&
+    value.allow.includes(name) &&
     (value.deny === undefined || (Array.isArray(value.deny) && !value.deny.includes(name)))
+  )
 }
 
 // An organizational grant permits an action. The agent also needs the specific
@@ -38,10 +58,15 @@ export function teamActions(blueprint: Blueprint, link: Link, state: TeamState):
   const template = role(blueprint, link, state)
   const { teamEnvelope, memberEnvelopes } = blueprint.data
   if (!template || !Array.isArray(memberEnvelopes)) return []
-  const entry: unknown = memberEnvelopes.find((item: unknown) =>
-    isRecord(item) && item.templateId === template.templateId)
+  const entry: unknown = memberEnvelopes.find(
+    (item: unknown) => isRecord(item) && item.templateId === template.templateId,
+  )
   if (!isRecord(entry)) return []
-  return rights[link.role].filter(name => permits(teamEnvelope, name) && permits(entry.envelope, name))
+  const grants =
+    link.role === 'member' && template.templateId === officerTemplate(blueprint)
+      ? [...rights.member, 'resolve-control']
+      : rights[link.role]
+  return grants.filter(name => permits(teamEnvelope, name) && permits(entry.envelope, name))
 }
 
 export function canUseTeamTool(blueprint: Blueprint, link: Link, state: TeamState, name: string): boolean {
@@ -50,5 +75,7 @@ export function canUseTeamTool(blueprint: Blueprint, link: Link, state: TeamStat
   if (template.capabilities === undefined) return true
   if (!isRecord(template.capabilities)) return false
   const grants = template.capabilities.teamTools
-  return isRecord(grants) && grants.kind === 'allow' && Array.isArray(grants.items) && grants.items.includes(name)
+  return (
+    isRecord(grants) && grants.kind === 'allow' && Array.isArray(grants.items) && grants.items.includes(name)
+  )
 }
