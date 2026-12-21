@@ -1,3 +1,4 @@
+import { inspectStore } from '@dsh-agent-team/storage'
 import type { Host, HostScope, Installation, Registration } from '@dsh-agent-team/dsh-adapter'
 import { teamHost } from './host-services.ts'
 import type { ManagedHost } from './agents.ts'
@@ -123,6 +124,16 @@ export function startTeam(ctx: Host, options?: TeamStartOptions): TeamController
           config = Object.freeze({ home: resolveHostHome(resolver) })
         }
         if (stopRequested) return
+        try {
+          inspectStore(config.home)
+        } catch (error) {
+          return failTeam(
+            'TEAM_STORAGE_FAILED',
+            'storage',
+            '无法确认团队数据版本。请保留原目录，选择空的 DSH 数据目录或已验证的同版本目录。',
+            error,
+          )
+        }
         verifiedHost = await teamHost(host, stage)
         verifiedConfig = config
         verifiedResolver = resolver

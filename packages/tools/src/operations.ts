@@ -11,6 +11,7 @@ export type Operations = Readonly<{
     revision: number
     digest: string
     decision: 'approve' | 'deny'
+    note?: string
   }) => unknown
   memberPermissions?: ((member: string) => Promise<unknown>) | undefined
   mayChange?: (tool: 'team_grant_permission' | 'team_revoke_permission') => boolean

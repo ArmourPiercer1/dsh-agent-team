@@ -5,7 +5,14 @@ import { requests } from './team-reviews.ts'
 import { mayReview, reviewerFor, type Sessions } from './review-routing.ts'
 import { shellAccess } from './shell-approval.ts'
 
-type Decision = { member: string; id: string; revision: number; digest: string; decision: 'approve' | 'deny' }
+type Decision = {
+  member: string
+  id: string
+  revision: number
+  digest: string
+  decision: 'approve' | 'deny'
+  note?: string
+}
 
 // No actor or workspace comes from a model argument. Re-evaluate the current
 // assignment on every call, and bind the actual reviewer's host session to
@@ -62,13 +69,13 @@ export function reviewerInbox(
       }
       return { pending }
     },
-    decide({ member, id, digest, revision, decision }: Decision) {
+    decide({ member, id, digest, revision, decision, note }: Decision) {
       for (const subject of sessions.values()) {
         if (subject.channel.binding.member !== member) continue
         const review = access(subject)
         if (!review) continue
         if (review.lookup(id)?.item.intentDigest !== digest || !generation.allowed()) break
-        const result = review.decide(id, revision, decision, channel.binding)
+        const result = review.decide(id, revision, decision, channel.binding, note)
         return { id, status: result?.status ?? 'stale' }
       }
       return { id, status: 'stale' }

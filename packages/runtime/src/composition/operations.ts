@@ -29,6 +29,18 @@ type TeamStore = TeamOpened['store']
 type WebService = NonNullable<Host['web']>
 type WebAuthorization = Parameters<typeof registerPreset>[2]
 type ReadResult = Readonly<{ ok: true; value: unknown }> | Readonly<{ ok: false }>
+type RuntimeState = {
+  store: TeamStore | undefined
+  openedStores: number
+  disposed: boolean
+  cleanup: TeamRuntimeDiagnostics['cleanup']
+  closing: Promise<void> | undefined
+}
+type PreparedOperation = {
+  agent: CurrentAgent
+  workspace: string
+  services: Services
+}
 
 function readSafely(target: unknown, key: string): ReadResult {
   if (!objectValue(target)) return { ok: false }
@@ -232,93 +244,112 @@ function requireInstanceId(value: unknown): string {
   return value
 }
 
+function ensureReady(runtime: RuntimeState): void {
+  if (runtime.disposed) failTeam('TEAM_DISPOSED', 'lifecycle', 'team runtime is disposed')
+}
+
+function reuseStore(
+  runtime: RuntimeState,
+  config: TeamRootConfig,
+  services: Services,
+  sessionId: string,
+  instanceId?: string,
+): TeamOpened {
+  const active = runtime.store
+  if (!active || services.resolveDshHome() !== config.home || !services.hostSession(sessionId)) {
+    return failTeam('TEAM_SESSION_UNAVAILABLE', 'workspace', 'session no longer current')
+  }
+  const binding = active.repository.transaction(tx => tx.binding(sessionId))
+  if (instanceId === undefined) {
+    if (binding !== null) return failTeam('TEAM_REQUEST_INVALID', 'storage', 'new session already belongs to a Team')
+  } else if (active.instanceId !== instanceId || binding?.sessionId !== sessionId || binding.instanceId !== instanceId) {
+    return failTeam('TEAM_STORAGE_FAILED', 'storage', 'unable to verify Team session')
+  }
+  return { store: active, binding }
+}
+
+function openRuntimeStore(runtime: RuntimeState, openStore: () => TeamOpened): TeamOpened {
+  let opened: TeamOpened
+  try {
+    opened = openStore()
+  } catch (cause) {
+    if (isTeamCompositionError(cause)) throw cause
+    const message = cause instanceof Error && cause.message.length > 0
+      ? cause.message
+      : 'unable to open team storage'
+    return failTeam('TEAM_STORAGE_FAILED', 'storage', message, cause)
+  }
+  runtime.store = opened.store
+  runtime.openedStores += 1
+  return opened
+}
+
+function prepareOperation(
+  host: Host,
+  config: TeamRootConfig,
+  resolveHome: HomeResolver,
+  sessionId: string,
+  instanceId?: string,
+): PreparedOperation {
+  const validSessionId = requireSessionId(sessionId)
+  if (instanceId !== undefined) requireInstanceId(instanceId)
+  const agent = currentAgent(host, validSessionId)
+  const workspace = trustedWorkspace(host, agent)
+  ensureDisjoint(config.home, workspace)
+  return {
+    agent,
+    workspace,
+    services: operationServices(host, config, workspace, resolveHome, agent, validSessionId),
+  }
+}
+
+function runtimeDiagnostics(runtime: RuntimeState): TeamRuntimeDiagnostics {
+  const state: TeamRuntimeDiagnostics['state'] = runtime.disposed ? 'disposed' : 'ready'
+  const result: TeamRuntimeDiagnostics = {
+    state,
+    cleanup: runtime.cleanup,
+    home: 'verified',
+    storesOpened: runtime.openedStores,
+  }
+  return Object.freeze(result)
+}
+
+function shutdownRuntime(runtime: RuntimeState): Promise<void> {
+  if (runtime.closing !== undefined) return runtime.closing
+  runtime.disposed = true
+  runtime.cleanup = 'pending'
+  let resolveTask: (value: void | PromiseLike<void>) => void = () => undefined
+  let rejectTask: (reason?: unknown) => void = () => undefined
+  const task = new Promise<void>((resolve, reject) => {
+    resolveTask = resolve
+    rejectTask = reject
+  })
+  runtime.closing = task
+  try {
+    runtime.store?.close()
+    runtime.store = undefined
+    runtime.cleanup = 'complete'
+    resolveTask(undefined)
+  } catch (cause) {
+    runtime.cleanup = 'failed'
+    rejectTask(teamError('TEAM_CLEANUP_FAILED', 'lifecycle', 'team cleanup failed', cause))
+  }
+  void task.catch(() => { if (runtime.closing === task) runtime.closing = undefined })
+  return task
+}
+
 export function createTeamOperations(
   host: Host,
   config: TeamRootConfig,
   resolveHome: HomeResolver,
   registration: Registration,
 ): TeamOperations {
-  let store: TeamStore | undefined
-  let openedStores = 0
-  let disposed = false
-  let cleanup: TeamRuntimeDiagnostics['cleanup'] = 'none'
-  let closing: Promise<void> | undefined
-
-  function ensureReady(): void {
-    if (disposed) failTeam('TEAM_DISPOSED', 'lifecycle', 'team runtime is disposed')
-  }
-
-  // One process owns one Home lock. Every later admission still verifies the
-  // host session and workspace and uses a fresh read of its durable binding.
-  function reuse(services: Services, sessionId: string, instanceId?: string): TeamOpened {
-    const active = store
-    if (!active || services.resolveDshHome() !== config.home || !services.hostSession(sessionId)) {
-      return failTeam('TEAM_SESSION_UNAVAILABLE', 'workspace', 'session no longer current')
-    }
-    const binding = active.repository.transaction(tx => tx.binding(sessionId))
-    if (instanceId === undefined) {
-      if (binding !== null) return failTeam('TEAM_REQUEST_INVALID', 'storage', 'new session already belongs to a Team')
-    } else if (active.instanceId !== instanceId || binding?.sessionId !== sessionId || binding.instanceId !== instanceId) {
-      return failTeam('TEAM_STORAGE_FAILED', 'storage', 'unable to verify Team session')
-    }
-    return { store: active, binding }
-  }
-
-  function open(openStore: () => TeamOpened): TeamOpened {
-    let opened: TeamOpened
-    try {
-      opened = openStore()
-    } catch (cause) {
-      if (isTeamCompositionError(cause)) throw cause
-      const message = cause instanceof Error && cause.message.length > 0
-        ? cause.message
-        : 'unable to open team storage'
-      return failTeam('TEAM_STORAGE_FAILED', 'storage', message, cause)
-    }
-    store = opened.store
-    openedStores += 1
-    return opened
-  }
-
-  function prepare(sessionId: string, instanceId?: string): {
-    agent: CurrentAgent
-    workspace: string
-    services: Services
-  } {
-    const validSessionId = requireSessionId(sessionId)
-    if (instanceId !== undefined) requireInstanceId(instanceId)
-    const agent = currentAgent(host, validSessionId)
-    const workspace = trustedWorkspace(host, agent)
-    ensureDisjoint(config.home, workspace)
-    return {
-      agent,
-      workspace,
-      services: operationServices(host, config, workspace, resolveHome, agent, validSessionId),
-    }
-  }
-
-  function shutdown(): Promise<void> {
-    if (closing !== undefined) return closing
-    disposed = true
-    cleanup = 'pending'
-    let resolveTask: (value: void | PromiseLike<void>) => void = () => undefined
-    let rejectTask: (reason?: unknown) => void = () => undefined
-    const task = new Promise<void>((resolve, reject) => {
-      resolveTask = resolve
-      rejectTask = reject
-    })
-    closing = task
-    try {
-      store?.close()
-      store = undefined
-      cleanup = 'complete'
-      resolveTask(undefined)
-    } catch (cause) {
-      cleanup = 'failed'
-      rejectTask(teamError('TEAM_CLEANUP_FAILED', 'lifecycle', 'team cleanup failed', cause))
-    }
-    void task.catch(() => { if (closing === task) closing = undefined })
-    return task
+  const runtime: RuntimeState = {
+    store: undefined,
+    openedStores: 0,
+    disposed: false,
+    cleanup: 'none',
+    closing: undefined,
   }
 
   return Object.freeze({
@@ -326,7 +357,7 @@ export function createTeamOperations(
     registration,
 
     async workspaceStore(workspace: string, create: boolean): Promise<TeamStore | undefined> {
-      ensureReady()
+      ensureReady(runtime)
       const root = canonicalRoot(workspace, 'TEAM_WORKSPACE_UNTRUSTED', 'workspace', 'invalid Team workspace')
       ensureDisjoint(config.home, root)
       if (await realpath(root) !== root || !(await lstat(root)).isDirectory()) {
@@ -345,40 +376,40 @@ export function createTeamOperations(
         if (!isRecord(error) || error.code !== 'ENOENT') throw error
         empty = true
       }
-      ensureReady()
+      ensureReady(runtime)
       if (host.workspaceRegistry?.list().filter(entry => entry.path === root).length !== 1) {
         return failTeam('TEAM_WORKSPACE_UNAVAILABLE', 'workspace', 'workspace is not uniquely registered')
       }
       const resolveDshHome = () => resolveHostHome(resolveHome, config.home)
       resolveDshHome()
-      if (store) {
+      if (runtime.store) {
         if (empty) return failTeam('TEAM_STORAGE_FAILED', 'storage', 'Team data is no longer available')
-        return store
+        return runtime.store
       }
       if (empty && !create) return undefined
-      return open(() => startStorage({
+      return openRuntimeStore(runtime, () => startStorage({
         configuredHome: config.home, workspace: root, resolveDshHome, hostSession: () => undefined,
       }, { mode: empty ? 'initialize' : 'new-team' })).store
     },
 
     startTask(sessionId: string, mode: TeamTaskMode): TeamOpened {
-      ensureReady()
+      ensureReady(runtime)
       if (mode !== 'initialize' && mode !== 'new-team') {
         failTeam('TEAM_REQUEST_INVALID', 'storage', 'unknown storage mode')
       }
-      const prepared = prepare(sessionId)
-      if (store) {
+      const prepared = prepareOperation(host, config, resolveHome, sessionId)
+      if (runtime.store) {
         if (mode === 'initialize') return failTeam('TEAM_REQUEST_INVALID', 'storage', 'Team Home already initialized')
-        return reuse(prepared.services, sessionId)
+        return reuseStore(runtime, config, prepared.services, sessionId)
       }
-      return open(() => startStorage(prepared.services, { mode }))
+      return openRuntimeStore(runtime, () => startStorage(prepared.services, { mode }))
     },
 
     restore(sessionId: string, instanceId: string): TeamOpened {
-      ensureReady()
-      const prepared = prepare(sessionId, instanceId)
-      if (store) return reuse(prepared.services, sessionId, instanceId)
-      return open(() => startStorage(prepared.services, {
+      ensureReady(runtime)
+      const prepared = prepareOperation(host, config, resolveHome, sessionId, instanceId)
+      if (runtime.store) return reuseStore(runtime, config, prepared.services, sessionId, instanceId)
+      return openRuntimeStore(runtime, () => startStorage(prepared.services, {
         mode: 'resume',
         sessionId,
         instanceId,
@@ -386,16 +417,11 @@ export function createTeamOperations(
     },
 
     diagnostics(): TeamRuntimeDiagnostics {
-      const state: TeamRuntimeDiagnostics['state'] = disposed ? 'disposed' : 'ready'
-      const result: TeamRuntimeDiagnostics = {
-        state,
-        cleanup,
-        home: 'verified',
-        storesOpened: openedStores,
-      }
-      return Object.freeze(result)
+      return runtimeDiagnostics(runtime)
     },
 
-    shutdown,
+    shutdown(): Promise<void> {
+      return shutdownRuntime(runtime)
+    },
   })
 }

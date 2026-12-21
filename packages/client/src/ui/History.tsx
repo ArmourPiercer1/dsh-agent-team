@@ -121,6 +121,197 @@ function usePages(page: HistoryProps['page']) {
   }
 }
 
+function HistoryToolbar({
+  query,
+  searchDisabled,
+  countLabel,
+  onQueryChange,
+}: {
+  query: string
+  searchDisabled: boolean
+  countLabel: string
+  onQueryChange: (query: string) => void
+}) {
+  return (
+    <div className="tm-hist__toolbar">
+      <label className="tm-hist__search">
+        <span className="tm-hist__visually-hidden">搜索已加载的团队</span>
+        <input
+          className="tm-hist__input"
+          type="search"
+          value={query}
+          onChange={(event) => onQueryChange(event.currentTarget.value)}
+          placeholder="搜索已加载的团队"
+          autoComplete="off"
+          spellCheck={false}
+          disabled={searchDisabled}
+        />
+      </label>
+      <span className="tm-hist__count" aria-live="polite">
+        {countLabel}
+      </span>
+    </div>
+  )
+}
+
+function HistoryRow({
+  item,
+  titleId,
+  disabled,
+  isOpening,
+  hasOpenError,
+  open,
+}: {
+  item: HistoryEntry
+  titleId: string
+  disabled: boolean
+  isOpening: boolean
+  hasOpenError: boolean
+  open: (team: string) => Promise<void>
+}) {
+  return (
+    <li className="tm-hist__item">
+      <button
+        type="button"
+        className="tm-hist__team"
+        aria-label={item.name}
+        aria-describedby={titleId + '-detail-' + item.team}
+        onClick={() => {
+          void open(item.team)
+        }}
+        disabled={disabled}
+        aria-busy={isOpening ? true : undefined}
+      >
+        <span className="tm-hist__identity">
+          <span className="tm-hist__name">{item.name}</span>
+          <span className="tm-hist__meta" id={titleId + '-detail-' + item.team}>
+            Leader 会话：
+            <code className="tm-hist__session">{item.leaderSessionId}</code>
+          </span>
+        </span>
+        <span className="tm-hist__action">
+          {isOpening ? '正在打开…' : hasOpenError ? '重试打开' : '打开 Leader'}
+        </span>
+      </button>
+      {hasOpenError ? (
+        <p className="tm-hist__open-error" role="alert">
+          无法打开这个团队，请重试。
+        </p>
+      ) : null}
+    </li>
+  )
+}
+
+function HistoryResults({
+  state,
+  visibleItems,
+  titleId,
+  openingTeam,
+  openErrorTeam,
+  loadInitial,
+  handleNewTeam,
+  clearSearch,
+  handleOpen,
+}: {
+  state: HistoryState
+  visibleItems: readonly HistoryEntry[]
+  titleId: string
+  openingTeam: string | null
+  openErrorTeam: string | null
+  loadInitial: () => void
+  handleNewTeam: () => void
+  clearSearch: () => void
+  handleOpen: (team: string) => Promise<void>
+}) {
+  return (
+    <div className="tm-hist__results">
+      {state.status === 'loading' ? (
+        <div className="tm-hist__state" role="status">
+          <span className="tm-hist__spinner" aria-hidden="true" />
+          <span>正在加载历史团队…</span>
+        </div>
+      ) : state.status === 'error' ? (
+        <div className="tm-hist__state tm-hist__state--error">
+          <p className="tm-hist__state-text" role="alert">
+            历史团队暂时无法加载。
+          </p>
+          <button type="button" className="tm-hist__button tm-hist__retry" onClick={loadInitial}>
+            重试
+          </button>
+        </div>
+      ) : state.items.length === 0 ? (
+        <div className="tm-hist__empty">
+          <p className="tm-hist__empty-title">还没有历史团队</p>
+          <p className="tm-hist__empty-text">当前工作区创建团队后，会显示在这里。</p>
+          <button
+            type="button"
+            className="tm-hist__button tm-hist__button--primary"
+            onClick={handleNewTeam}
+            disabled={openingTeam !== null}
+          >
+            新建团队
+          </button>
+        </div>
+      ) : visibleItems.length === 0 ? (
+        <div className="tm-hist__empty">
+          <p className="tm-hist__empty-title">没有找到已加载的团队</p>
+          <p className="tm-hist__empty-text">
+            {state.nextAfter !== null
+              ? '可以换个关键词，或加载更早的团队后继续搜索。'
+              : '可以换个关键词再试试。'}
+          </p>
+          <button type="button" className="tm-hist__button tm-hist__clear" onClick={clearSearch}>
+            清除搜索
+          </button>
+        </div>
+      ) : (
+        <ul className="tm-hist__list" aria-label="已加载的历史团队">
+          {visibleItems.map((item) => {
+            const isOpening = openingTeam === item.team
+            const hasOpenError = !isOpening && openErrorTeam === item.team
+
+            return (
+              <HistoryRow
+                key={item.team}
+                item={item}
+                titleId={titleId}
+                disabled={openingTeam !== null}
+                isOpening={isOpening}
+                hasOpenError={hasOpenError}
+                open={handleOpen}
+              />
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function HistoryFooter({ state, loadMore }: { state: HistoryState; loadMore: () => void }) {
+  return (
+    <footer className="tm-hist__footer">
+      {state.moreFailed ? (
+        <p className="tm-hist__more-error" role="alert">
+          更早的团队暂时无法加载。
+        </p>
+      ) : null}
+      {state.nextAfter !== null ? (
+        <button
+          type="button"
+          className="tm-hist__button tm-hist__more"
+          onClick={loadMore}
+          disabled={state.loadingMore}
+        >
+          {state.loadingMore ? '正在加载…' : state.moreFailed ? '重试加载更早的团队' : '加载更早的团队'}
+        </button>
+      ) : (
+        <p className="tm-hist__end">已加载全部 {state.total} 个团队</p>
+      )}
+    </footer>
+  )
+}
+
 function HistoryView({ page, open, newTeam }: Omit<HistoryProps, 'workspace'>) {
   const { state, loadInitial, loadMore } = usePages(page)
   const titleId = React.useId()
@@ -189,127 +380,27 @@ function HistoryView({ page, open, newTeam }: Omit<HistoryProps, 'workspace'>) {
         </button>
       </header>
 
-      <div className="tm-hist__toolbar">
-        <label className="tm-hist__search">
-          <span className="tm-hist__visually-hidden">搜索已加载的团队</span>
-          <input
-            className="tm-hist__input"
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.currentTarget.value)}
-            placeholder="搜索已加载的团队"
-            autoComplete="off"
-            spellCheck={false}
-            disabled={searchDisabled}
-          />
-        </label>
-        <span className="tm-hist__count" aria-live="polite">
-          {countLabel}
-        </span>
-      </div>
+      <HistoryToolbar
+        query={query}
+        searchDisabled={searchDisabled}
+        countLabel={countLabel}
+        onQueryChange={setQuery}
+      />
 
-      <div className="tm-hist__results">
-        {state.status === 'loading' ? (
-          <div className="tm-hist__state" role="status">
-            <span className="tm-hist__spinner" aria-hidden="true" />
-            <span>正在加载历史团队…</span>
-          </div>
-        ) : state.status === 'error' ? (
-          <div className="tm-hist__state tm-hist__state--error">
-            <p className="tm-hist__state-text" role="alert">
-              历史团队暂时无法加载。
-            </p>
-            <button type="button" className="tm-hist__button tm-hist__retry" onClick={loadInitial}>
-              重试
-            </button>
-          </div>
-        ) : state.items.length === 0 ? (
-          <div className="tm-hist__empty">
-            <p className="tm-hist__empty-title">还没有历史团队</p>
-            <p className="tm-hist__empty-text">当前工作区创建团队后，会显示在这里。</p>
-            <button
-              type="button"
-              className="tm-hist__button tm-hist__button--primary"
-              onClick={handleNewTeam}
-              disabled={openingTeam !== null}
-            >
-              新建团队
-            </button>
-          </div>
-        ) : visibleItems.length === 0 ? (
-          <div className="tm-hist__empty">
-            <p className="tm-hist__empty-title">没有找到已加载的团队</p>
-            <p className="tm-hist__empty-text">
-              {state.nextAfter !== null
-                ? '可以换个关键词，或加载更早的团队后继续搜索。'
-                : '可以换个关键词再试试。'}
-            </p>
-            <button type="button" className="tm-hist__button tm-hist__clear" onClick={() => setQuery('')}>
-              清除搜索
-            </button>
-          </div>
-        ) : (
-          <ul className="tm-hist__list" aria-label="已加载的历史团队">
-            {visibleItems.map((item) => {
-              const isOpening = openingTeam === item.team
-              const hasOpenError = !isOpening && openErrorTeam === item.team
-
-              return (
-                <li key={item.team} className="tm-hist__item">
-                  <button
-                    type="button"
-                    className="tm-hist__team"
-                    aria-label={item.name}
-                    aria-describedby={titleId + '-detail-' + item.team}
-                    onClick={() => {
-                      void handleOpen(item.team)
-                    }}
-                    disabled={openingTeam !== null}
-                    aria-busy={isOpening ? true : undefined}
-                  >
-                    <span className="tm-hist__identity">
-                      <span className="tm-hist__name">{item.name}</span>
-                      <span className="tm-hist__meta" id={titleId + '-detail-' + item.team}>
-                        Leader 会话：
-                        <code className="tm-hist__session">{item.leaderSessionId}</code>
-                      </span>
-                    </span>
-                    <span className="tm-hist__action">
-                      {isOpening ? '正在打开…' : hasOpenError ? '重试打开' : '打开 Leader'}
-                    </span>
-                  </button>
-                  {hasOpenError ? (
-                    <p className="tm-hist__open-error" role="alert">
-                      无法打开这个团队，请重试。
-                    </p>
-                  ) : null}
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </div>
+      <HistoryResults
+        state={state}
+        visibleItems={visibleItems}
+        titleId={titleId}
+        openingTeam={openingTeam}
+        openErrorTeam={openErrorTeam}
+        loadInitial={loadInitial}
+        handleNewTeam={handleNewTeam}
+        clearSearch={() => setQuery('')}
+        handleOpen={handleOpen}
+      />
 
       {state.status === 'ready' && state.items.length > 0 ? (
-        <footer className="tm-hist__footer">
-          {state.moreFailed ? (
-            <p className="tm-hist__more-error" role="alert">
-              更早的团队暂时无法加载。
-            </p>
-          ) : null}
-          {state.nextAfter !== null ? (
-            <button
-              type="button"
-              className="tm-hist__button tm-hist__more"
-              onClick={loadMore}
-              disabled={state.loadingMore}
-            >
-              {state.loadingMore ? '正在加载…' : state.moreFailed ? '重试加载更早的团队' : '加载更早的团队'}
-            </button>
-          ) : (
-            <p className="tm-hist__end">已加载全部 {state.total} 个团队</p>
-          )}
-        </footer>
+        <HistoryFooter state={state} loadMore={loadMore} />
       ) : null}
     </section>
   )
