@@ -1,3 +1,4 @@
+import { verifyReleaseTree } from '../../../scripts/v040/release-content.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -114,24 +115,35 @@ async function install(cli, order, urls) {
     assert.equal(rows[0].name, name)
     assert.equal(rows[0].id, name)
     const manifest = join(home, 'profiles/web/node_modules', name, 'package.json')
-    assert.equal(JSON.parse(await readFile(manifest, 'utf8')).name, name)
+    const installed = JSON.parse(await readFile(manifest, 'utf8'))
+    assert.equal(installed.name, name)
+    assert.equal(installed.exports['./client'], './dist/client.js')
+    assert.equal(installed.dsh.client.platform, 'web')
+    assert((await readFile(join(manifest, '..', 'dist/client.js'))).length > 0)
     await assertInstalledLifecycle(home, name)
   }
   await bootWeb(cli, opts)
   console.log('Web boot, registration and release OK', order.join(' -> '))
 }
 
+// Keep the public host probe's original --host argument contract.
+const release = process.argv.at(-1) === '--verify-git'
+if (release) process.argv.pop()
 const cli = await verifyHost()
 try {
   const root = await newHome('pack')
   const team = await buildProduct('team', root)
   const guard = await buildProduct('guard', root)
-  const urls = { team: await teamGitUrl(team), guard: guard.archive }
+  const content = release ? await verifyReleaseTree(
+    '.', execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+    { team: team.root, guard: guard.root },
+  ) : undefined
+  const urls = { team: await teamGitUrl(team, content), guard: guard.archive }
   await install(cli, ['team'], { team: team.archive })
   await install(cli, ['guard'], urls)
   await install(cli, ['team', 'guard'], urls)
   await install(cli, ['guard', 'team'], urls)
-  console.log(JSON.stringify({ installs: 6, profiles: 4, team: team.hash, guard: guard.hash, git: 'staged fixture only' }))
+  console.log(JSON.stringify({ installs: 6, profiles: 4, team: team.hash, guard: guard.hash, git: content?.commit ?? 'staged fixture only', content: content?.digest }))
 } finally {
   assert.equal(await verifyHost(), cli)
 }

@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for team.md (docs/i18n/README.md): per heading
+# section, a hash of its Chinese and English blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   node scripts/verify-translation-pairing.mjs --write docs/user/team.md
+/your-first-team:
+  en: 40c06055dcbc0011
+  zh: 5dbfbb31358995f1
+/your-first-team/start-with-a-small-task:
+  en: 99213a41468f24c7
+  zh: 91b3a8e5936bc1a3
+/your-first-team/switch-between-chat-trace-and-team:
+  en: 03ad907083542e69
+  zh: 0167f5898b484572
+/your-first-team/review-approvals-and-confirm-results:
+  en: 45994f3d6d715962
+  zh: e8d5042c58c9af57
+/your-first-team/fix-errors-restore-and-leave:
+  en: a29c860d1218de4b
+  zh: cff1e13d8495c408

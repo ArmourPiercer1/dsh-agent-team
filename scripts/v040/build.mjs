@@ -1,11 +1,12 @@
+import { verifyReleaseTree } from './release-content.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync, realpathSync } from 'node:fs'
 import { chmod, lstat, mkdir, mkdtemp, readFile, readdir, realpath, writeFile } from 'node:fs/promises'
-import { isBuiltin } from 'node:module'
+import { createRequire, isBuiltin } from 'node:module'
 import { dirname, join, posix, relative, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { pathToFileURL } from 'node:url'
 import { rolldown, VERSION } from 'rolldown'
 import ts from 'typescript'
 
@@ -25,7 +26,10 @@ function target(product) {
 
 // Select yaml's public ESM export. The Node condition uses CommonJS and
 // generates a createRequire shim, which a standalone plugin cannot ship.
-const yamlManifest = realpathSync(fileURLToPath(import.meta.resolve('yaml/package.json')))
+// A trusted runner can live in a sibling checkout. Only the subject supplies
+// bundled sources. The compiler and verifier stay in the trusted checkout.
+const subject = createRequire(resolve('package.json'))
+const yamlManifest = realpathSync(subject.resolve('yaml/package.json'))
 const yaml = JSON.parse(readFileSync(yamlManifest, 'utf8'))
 const yamlEntry = realpathSync(resolve(dirname(yamlManifest), yaml.exports['.'].default))
 const yamlRoot = relative('.', dirname(yamlEntry)) + '/'
@@ -182,20 +186,8 @@ async function compileTeamClient(entry) {
   }
 }
 async function clientFor(product) {
-  if (product === 'team') {
-    // During the staged UI handoff, only the unchanged v0.3.6 sources are
-    // inactive. Any replacement must compile and export a real client.
-    const views = [
-      ['packages/client/src/plugin/team-mount-core.ts', 'f5079a4cc879f98f835cc523f6d0cadb326946c9cbc09cadf0fb0fafb6f17461'],
-      ['packages/client/src/ui/TeamInterventions.tsx', '14e92763e3b564d60dac25fc1ac716d6aa4bb0ca34a7dc14ee9adf7313d6cf31'],
-    ]
-    for (const [entry, legacy] of views) {
-      const text = readFileSync(entry, 'utf8').replaceAll('\r\n', '\n')
-      if (sha(text) !== legacy) return compileTeamClient(entry)
-    }
-    return null
-  }
-  if (product !== 'guard') return null
+  if (product === 'team') return compileTeamClient('packages/client/src/plugin/team-mount-core.ts')
+  if (product !== 'guard') throw new Error('unknown product')
   const code = guardClientAsset(readFileSync(targets.guard.entry, 'utf8'))
   return code === null ? null : { code, inputs: [] }
 }
@@ -456,33 +448,21 @@ export async function copyBuild(build, parent, { signal, product = build.product
   return dir
 }
 
-// A local test archive does not prove that a tagged checkout can be installed.
-// Compare the Git objects themselves to a clean build before shipping Team.
-export async function verifyGitPackage(build) {
-  assert(issued.has(build) && build.product === 'team', 'expected local Team build')
-  const approved = issued.get(build)
-  const names = run('git', ['ls-tree', '-r', '--name-only', 'HEAD', '--', 'dist/']).split('\n').filter(Boolean)
-  assert.deepEqual(names.sort(), [...approved.keys()].filter(k => k.startsWith('dist/')).sort(),
-    'unpublished or extra root dist files')
-  for (const file of names) {
-    assert.match(run('git', ['ls-tree', 'HEAD', '--', file]),
-      file === nativeAsset ? /^100755 blob / : /^100644 blob /)
-    assert.equal(sha(execFileSync('git', ['show', 'HEAD:' + file], { maxBuffer: 32 << 20 })), approved.get(file).hash,
-      'unpublished change in ' + file)
-  }
-  assert.equal(run('git', ['show', 'HEAD:package.json']), readFileSync('package.json', 'utf8').trim())
-  return build.hash
-}
-
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const release = process.argv[2] === '--verify-git'
   assert.equal(process.argv.length, release ? 3 : 2, 'usage: pnpm build [--verify-git]')
   const parent = resolve('.artifacts/v040/packages')
   await mkdir(parent, { recursive: true })
+  const builds = {}
   for (const product of Object.keys(targets)) {
     const built = await buildProduct(product, parent)
-    if (release && product === 'team') await verifyGitPackage(built)
+    builds[product] = built.root
     const { archive, hash, inputs, nativeInputs } = built
     console.log(JSON.stringify({ product, archive: relative('.', archive), hash, inputs, nativeInputs }))
+  }
+  if (release) {
+    const commit = run('git', ['rev-parse', '--verify', 'HEAD'])
+    const releaseTree = await verifyReleaseTree('.', commit, builds)
+    console.log(JSON.stringify({ commit, digest: releaseTree.digest }))
   }
 }
