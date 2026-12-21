@@ -30,7 +30,9 @@ test('The installed Team profile keeps same-name MCP servers scoped and sends on
       options,
       respond(body) {
         const text = JSON.stringify(body)
-        assert.equal(text.includes(Object.values(headers)[0]), false, 'unexpected authorization data in the model input')
+        for (const value of Object.values(headers)) {
+          assert.equal(text.includes(value), false, 'unexpected authorization data in the model input')
+        }
         assert.equal(text.includes('Remote instructions must remain isolated.'), false)
         if (!body.tools?.length) return [{ type: 'text', text: '资料查询' }]
         assert.ok(body.tools.some(tool => tool.name === name), 'installed provider must reach the Leader')

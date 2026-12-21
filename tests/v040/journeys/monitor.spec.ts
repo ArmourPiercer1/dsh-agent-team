@@ -1,6 +1,6 @@
 /* v040-scenarios
 [{"group":"journeys","product":"team","host":"rc31","backend":"none","owner":"R6.1","variant":"monitor","evidence":["test:pass"],"tests":[
-  ["v040-monitor-1","Team remains a native selected view while another window requests approval","Chat, trace and Team share a native tab list. The Leader keeps the selected view and filtered events while the badge updates and after returning from a member on reload. The dashboard presents one actionable request in readable text and accessible names."]
+  ["v040-monitor-1","Team remains a native selected view while another window requests approval","Chat, trace and Team share a native tab list. The Leader keeps focus, the selected view and filtered events while the badge updates and after returning from a member on reload. The dashboard presents one actionable request in readable text and accessible names."]
 ]}]
 */
 import test from 'node:test'
@@ -35,9 +35,13 @@ test('Team remains a native selected view while another window requests approval
       await button(other, '进入成员会话').click()
       await button(other, '返回 Leader').first().waitFor()
       await tab(other, '对话').click()
+      await messages.focus()
+      const focused = () => messages.evaluate(node => node === document.activeElement)
+      assert.equal(await focused(), true)
       await send(other, '请求裁决')
       const desk = button(page, /指挥台.*1/)
       await desk.waitFor()
+      assert.equal(await focused(), true, 'request changed focus in the Leader window')
       assert.equal((await show()).reviews.pendingCount, 1)
       assert.equal(await team.getAttribute('aria-selected'), 'true')
       assert.equal(await events.getAttribute('aria-pressed'), 'true')
@@ -54,6 +58,15 @@ test('Team remains a native selected view while another window requests approval
       assert.equal(await events.getAttribute('aria-pressed'), 'true')
       assert.equal(await messages.getAttribute('aria-pressed'), 'true')
       assert.equal((await show()).reviews.pendingCount, 1)
+      // Always make a complete round trip whatever the host chose on reload.
+      await desk.click()
+      await button(page, /Researcher 1/).first().click()
+      await button(page, '进入成员会话').click()
+      await back.click()
+      await desk.waitFor()
+      assert.equal(await team.getAttribute('aria-selected'), 'true')
+      await events.click()
+      assert.equal(await messages.getAttribute('aria-pressed'), 'true')
       await desk.click()
       const pending = page.getByRole('region', { name: '待我审批' })
       await button(pending, '查看申请').click()
