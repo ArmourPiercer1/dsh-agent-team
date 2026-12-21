@@ -26,15 +26,118 @@ const styles = `
 @media (max-width: 480px) { .dsh-invite-dialog { width:calc(100vw - 16px); max-width:calc(100vw - 16px); max-height:calc(100vh - 16px); max-height:calc(100dvh - 16px); } .dsh-invite-body { padding:16px; } .dsh-invite-head { align-items:flex-start; flex-wrap:wrap; gap:2px 12px; } .dsh-invite-options { max-height:168px; } .dsh-invite-actions { padding:12px 16px; flex-direction:column; } .dsh-invite-button { width:100%; min-height:44px; } }
 `
 
+type InviteRole = {
+  id: string
+  title: string
+  model: string
+  description: string
+  permissions: readonly string[]
+  disabledReason?: string
+}
+
+function InviteRolePicker({
+  id,
+  roles,
+  selectedRoleId,
+  busy,
+  select,
+}: {
+  id: string
+  roles: readonly InviteRole[]
+  selectedRoleId: string | null
+  busy: boolean
+  select: (roleId: string) => void
+}) {
+  return (
+    <fieldset className="dsh-invite-section" disabled={busy}>
+      <legend className="dsh-invite-legend">选择角色</legend>
+      {roles.length === 0 ? (
+        <p className="dsh-invite-empty">当前没有可添加的角色。</p>
+      ) : (
+        <div className="dsh-invite-options">
+          {roles.map((role) => {
+            const checked = selectedRoleId === role.id
+            const model = role.model.trim() || '未指定'
+            const blocked = Boolean(role.disabledReason?.trim())
+            return (
+              <label key={role.id} className={`dsh-invite-option${checked ? ' is-selected' : ''}`}>
+                <input
+                  type="radio"
+                  name={`${id}-role`}
+                  value={role.id}
+                  checked={checked}
+                  disabled={busy}
+                  aria-label={`${role.title}，模型 ${model}${blocked ? '，当前不可用' : ''}`}
+                  onChange={() => select(role.id)}
+                />
+                <span className="dsh-invite-option-copy">
+                  <span className="dsh-invite-option-title">{role.title}</span>
+                  <span className="dsh-invite-option-meta">
+                    模型：{model}
+                    {blocked ? ' · 当前不可用' : ''}
+                  </span>
+                </span>
+              </label>
+            )
+          })}
+        </div>
+      )}
+    </fieldset>
+  )
+}
+
+function InviteRoleDetail({
+  id,
+  selectedRole,
+  disabledReason,
+}: {
+  id: string
+  selectedRole: InviteRole | undefined
+  disabledReason: string | undefined
+}) {
+  const permissions =
+    selectedRole?.permissions
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .join('、') || '无额外权限'
+
+  return (
+    <section
+      className="dsh-invite-detail"
+      aria-live="polite"
+      aria-atomic="true"
+      aria-labelledby={`${id}-detail`}
+    >
+      <h3 id={`${id}-detail`} className="dsh-invite-detail-title">
+        {selectedRole ? selectedRole.title : '未选择角色'}
+      </h3>
+      {selectedRole ? (
+        <>
+          {selectedRole.description.trim() ? (
+            <p className="dsh-invite-description">{selectedRole.description}</p>
+          ) : null}
+          <dl className="dsh-invite-facts">
+            <dt>模型</dt>
+            <dd>{selectedRole.model.trim() || '未指定'}</dd>
+            <dt>权限摘要</dt>
+            <dd>{permissions}</dd>
+            {disabledReason ? (
+              <>
+                <dt>不可用原因</dt>
+                <dd>{disabledReason}</dd>
+              </>
+            ) : null}
+          </dl>
+        </>
+      ) : (
+        <p className="dsh-invite-description">请选择一个角色查看说明。</p>
+      )}
+    </section>
+  )
+}
+
 export function Invite(props: {
-  roles: readonly {
-    id: string
-    title: string
-    model: string
-    description: string
-    permissions: readonly string[]
-    disabledReason?: string
-  }[]
+  roles: readonly InviteRole[]
   remaining: number
   busy: boolean
   error?: string
@@ -56,11 +159,6 @@ export function Invite(props: {
   const slots = Number.isFinite(props.remaining) ? Math.max(0, Math.floor(props.remaining)) : 0
   const error = props.error?.trim()
   const disabledReason = selectedRole?.disabledReason?.trim()
-  const permissions =
-    selectedRole?.permissions
-      .map((item) => item.trim())
-      .filter(Boolean)
-      .join('、') || '无额外权限'
   const canAdd = Boolean(selectedRole && !disabledReason && slots > 0 && !props.busy)
   const status = props.busy
     ? '正在添加成员，请稍候…'
@@ -135,71 +233,14 @@ export function Invite(props: {
           <p id={`${id}-lead`} className="dsh-invite-lead">
             成员创建后会保持空闲，直到你或 Leader 分派工作。
           </p>
-          <fieldset className="dsh-invite-section" disabled={props.busy}>
-            <legend className="dsh-invite-legend">选择角色</legend>
-            {props.roles.length === 0 ? (
-              <p className="dsh-invite-empty">当前没有可添加的角色。</p>
-            ) : (
-              <div className="dsh-invite-options">
-                {props.roles.map((role) => {
-                  const checked = selectedRole?.id === role.id
-                  const model = role.model.trim() || '未指定'
-                  const blocked = Boolean(role.disabledReason?.trim())
-                  return (
-                    <label key={role.id} className={`dsh-invite-option${checked ? ' is-selected' : ''}`}>
-                      <input
-                        type="radio"
-                        name={`${id}-role`}
-                        value={role.id}
-                        checked={checked}
-                        disabled={props.busy}
-                        aria-label={`${role.title}，模型 ${model}${blocked ? '，当前不可用' : ''}`}
-                        onChange={() => select(role.id)}
-                      />
-                      <span className="dsh-invite-option-copy">
-                        <span className="dsh-invite-option-title">{role.title}</span>
-                        <span className="dsh-invite-option-meta">
-                          模型：{model}
-                          {blocked ? ' · 当前不可用' : ''}
-                        </span>
-                      </span>
-                    </label>
-                  )
-                })}
-              </div>
-            )}
-          </fieldset>
-          <section
-            className="dsh-invite-detail"
-            aria-live="polite"
-            aria-atomic="true"
-            aria-labelledby={`${id}-detail`}
-          >
-            <h3 id={`${id}-detail`} className="dsh-invite-detail-title">
-              {selectedRole ? selectedRole.title : '未选择角色'}
-            </h3>
-            {selectedRole ? (
-              <>
-                {selectedRole.description.trim() ? (
-                  <p className="dsh-invite-description">{selectedRole.description}</p>
-                ) : null}
-                <dl className="dsh-invite-facts">
-                  <dt>模型</dt>
-                  <dd>{selectedRole.model.trim() || '未指定'}</dd>
-                  <dt>权限摘要</dt>
-                  <dd>{permissions}</dd>
-                  {disabledReason ? (
-                    <>
-                      <dt>不可用原因</dt>
-                      <dd>{disabledReason}</dd>
-                    </>
-                  ) : null}
-                </dl>
-              </>
-            ) : (
-              <p className="dsh-invite-description">请选择一个角色查看说明。</p>
-            )}
-          </section>
+          <InviteRolePicker
+            id={id}
+            roles={props.roles}
+            selectedRoleId={selectedRole?.id ?? null}
+            busy={props.busy}
+            select={select}
+          />
+          <InviteRoleDetail id={id} selectedRole={selectedRole} disabledReason={disabledReason} />
           <p id={`${id}-note`} className="dsh-invite-note">
             新成员有自己的会话。如果想让已有成员继续工作，请从成员列表打开。
           </p>

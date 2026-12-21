@@ -5,7 +5,7 @@ import {
 } from '@dsh-agent-team/runtime/application/approval'
 import {
   createExecutionResults, recordedExecution,
-  type ExecutionActor, type ExecutionRepository, type RecordedExecution, type VerifiedReceipt,
+  type ExecutionActor, type ExecutionRepository, type ExecutionTransaction, type RecordedExecution, type VerifiedReceipt,
 } from '@dsh-agent-team/runtime/application/execution-result'
 
 export type SettlementLaunchResult = Readonly<{ outcome: 'succeeded' | 'failed'; result: unknown }>
@@ -95,7 +95,33 @@ function launchResult(value: SettlementLaunchReturn): SettlementLaunchResult {
   return Object.freeze({ outcome: 'succeeded', result: value })
 }
 
-export function createSettlement(deps: SettlementDependencies): Settlement {
+type SettlementSetup = Readonly<{
+  subject: string
+  caller: Caller
+  link: Link
+  team: string
+  clock: Readonly<{ now(): number }>
+  limit: number
+}>
+
+type SettlementExecution = ReturnType<typeof createExecutionResults>
+type SettlementRecoveryOutcome = ReturnType<SettlementExecution['recoverCold']>
+
+type SettlementContext = Readonly<{
+  deps: SettlementDependencies
+  authority: symbol
+  subject: string
+  caller: Caller
+  link: Link
+  team: string
+  limit: number
+  receipts: WeakMap<object, VerifiedReceipt>
+  execution: SettlementExecution
+}>
+
+type ClaimIdentity = Readonly<{ callId: string; approvalId: string; generation: number }>
+
+function configureSettlement(deps: SettlementDependencies): SettlementSetup {
   if (
     typeof deps !== 'object' || deps === null ||
     typeof deps.repository?.transaction !== 'function' || typeof deps.subject !== 'string' ||
@@ -122,29 +148,178 @@ export function createSettlement(deps: SettlementDependencies): Settlement {
   const limit = deps.maxResultBytes ?? DEFAULT_LIMIT
   if (!Number.isSafeInteger(limit) || limit < 1) throw new TypeError('invalid settlement configuration')
 
+  return { subject, caller, link, team, clock, limit }
+}
+
+function currentActor(
+  deps: SettlementDependencies,
+  subject: string,
+  caller: Caller,
+  link: Link,
+  team: string,
+): ExecutionActor | null {
+  try {
+    return deps.repository.transaction(tx => {
+      const raw = deps.admission.admitIn(tx)
+      if (raw === null) return null
+      const admission = decodeAdmission(raw)
+      if (
+        admission === null || admission.subject !== subject || admission.team !== team ||
+        admission.subject === link.sessionId || !sameLink(admission.actor, link)
+      ) return null
+      return Object.freeze({ binding: link, subject, generation: admission.generation, owner: caller.id })
+    })
+  } catch {
+    return null
+  }
+}
+
+function recordSettlementResult(
+  context: SettlementContext,
+  callId: string,
+  approvalId: string,
+  generation: number,
+  outcome: 'succeeded' | 'failed',
+  result: Data,
+): void {
+  try {
+    const receipt: VerifiedReceipt = Object.freeze({
+      binding: context.link, subject: context.subject, generation, owner: context.caller.id,
+      callId, approvalId, outcome, result,
+    })
+    context.receipts.set(receipt, receipt)
+    context.execution.recordReceipt(receipt)
+  } catch {
+    return
+  }
+}
+
+function finishSettlement(
+  context: SettlementContext,
+  callId: string,
+  approvalId: string,
+  generation: number,
+  value: SettlementLaunchReturn,
+): void {
+  try {
+    if (value === unconfirmed) return
+    const parsed = launchResult(value)
+    if (parsed.outcome === 'failed') {
+      recordSettlementResult(context, callId, approvalId, generation, 'failed', failure(parsed.result))
+    } else {
+      recordSettlementResult(
+        context, callId, approvalId, generation, 'succeeded', safeResult(parsed.result, context.limit),
+      )
+    }
+  } catch (error) {
+    recordSettlementResult(context, callId, approvalId, generation, 'failed', failure(error))
+  }
+}
+
+function claimIdentity(context: SettlementContext, consumed: Consumed): ClaimIdentity | null {
+  const { approval, invocation, admission } = consumed
+  if (
+    approval.subject !== context.subject || approval.payload.actor.team !== context.team ||
+    !sameLink(approval.payload.actor, context.link) || approval.payload.requester !== context.caller.id ||
+    invocation.callId !== approval.payload.callId || invocation.approvalId !== approval.id ||
+    invocation.outcome !== 'pending' || invocation.result !== null ||
+    admission.subject !== context.subject || admission.team !== context.team ||
+    !sameLink(admission.actor, context.link) ||
+    admission.generation !== approval.payload.generation
+  ) return null
+  const callId = invocation.callId, approvalId = approval.id, generation = admission.generation
+  return { callId, approvalId, generation }
+}
+
+function recordLaunch(context: SettlementContext, callId: string): boolean {
+  try {
+    if (context.execution.launch(context.authority, { callId, state: 'preparing' }).status !== 'recorded') return false
+    if (context.execution.launch(context.authority, { callId, state: 'started' }).status !== 'recorded') return false
+  } catch {
+    return false
+  }
+  return true
+}
+
+function claimSettlement(context: SettlementContext, consumed: Consumed): boolean {
+  const identity = claimIdentity(context, consumed)
+  if (identity === null) return false
+  const { callId, approvalId, generation } = identity
+  if (!recordLaunch(context, callId)) return false
+
+  let returned: SettlementLaunchReturn | Promise<SettlementLaunchReturn>
+  try {
+    returned = context.deps.launch(consumed)
+  } catch (error) {
+    recordSettlementResult(context, callId, approvalId, generation, 'failed', failure(error))
+    return true
+  }
+  if (returned instanceof Promise) {
+    void returned.then(
+      value => finishSettlement(context, callId, approvalId, generation, value),
+      error => recordSettlementResult(context, callId, approvalId, generation, 'failed', failure(error)),
+    )
+  } else {
+    finishSettlement(context, callId, approvalId, generation, returned)
+  }
+  return true
+}
+
+function readSettlementStatus(
+  context: SettlementContext,
+  tx: ExecutionTransaction,
+  callId: string,
+): SettlementStatus | null {
+  const invocationRaw = tx.invocation(callId)
+  if (invocationRaw === null) return null
+  const invocation = decodeInvocation(invocationRaw)
+  const approvalRaw = tx.approval(invocation.approvalId)
+  if (approvalRaw === null) return null
+  const approval = decodeApproval(approvalRaw)
+  if (
+    approval.subject !== context.subject || approval.status !== 'consumed' ||
+    approval.payload.callId !== callId || approval.payload.requester !== context.caller.id ||
+    !sameLink(approval.payload.actor, context.link)
+  ) return null
+  const recorded = recordedExecution(tx, approvalRaw)
+  const result = recorded === 'succeeded' || recorded === 'failed'
+    ? invocation.result === null ? null : safeResult(invocation.result, context.limit)
+    : null
+  return Object.freeze({ callId, approvalId: approval.id, status: recorded, result })
+}
+
+function settlementStatus(context: SettlementContext, callId: string): SettlementStatus | null {
+  if (typeof callId !== 'string' || callId.length === 0) return null
+  try {
+    return context.deps.repository.transaction(tx => readSettlementStatus(context, tx, callId))
+  } catch {
+    return null
+  }
+}
+
+function recoverSettlement(context: SettlementContext, callId: string): SettlementRecovery {
+  let outcome: SettlementRecoveryOutcome
+  try {
+    outcome = context.execution.recoverCold(context.authority, callId)
+  } catch {
+    return Object.freeze({ status: 'unknown' })
+  }
+  if (outcome.status === 'refused' || outcome.status === 'unknown') {
+    return Object.freeze({ status: outcome.status })
+  }
+  const view = settlementStatus(context, callId)
+  if (view === null) return Object.freeze({ status: 'unknown' })
+  return Object.freeze({ status: outcome.status, view })
+}
+
+export function createSettlement(deps: SettlementDependencies): Settlement {
+  const { subject, caller, link, team, clock, limit } = configureSettlement(deps)
   const authority = Symbol('settlement')
   const receipts = new WeakMap<object, VerifiedReceipt>()
-  const actorNow = (): ExecutionActor | null => {
-    try {
-      return deps.repository.transaction(tx => {
-        const raw = deps.admission.admitIn(tx)
-        if (raw === null) return null
-        const admission = decodeAdmission(raw)
-        if (
-          admission === null || admission.subject !== subject || admission.team !== team ||
-          admission.subject === link.sessionId || !sameLink(admission.actor, link)
-        ) return null
-        return Object.freeze({ binding: link, subject, generation: admission.generation, owner: caller.id })
-      })
-    } catch {
-      return null
-    }
-  }
-
   const execution = createExecutionResults({
     repository: deps.repository,
     team,
-    resolve: (_action, auth) => auth === authority ? actorNow() : null,
+    resolve: (_action, auth) => auth === authority ? currentActor(deps, subject, caller, link, team) : null,
     admission: deps.admission,
     verifyReceipt: raw => typeof raw === 'object' && raw !== null ? receipts.get(raw) ?? null : null,
     probeWriter: deps.probeWriter ?? (() => 'unknown'),
@@ -153,110 +328,11 @@ export function createSettlement(deps: SettlementDependencies): Settlement {
       sameLink(previous.binding, current.binding)),
     clock,
   })
+  const context: SettlementContext = { deps, authority, subject, caller, link, team, limit, receipts, execution }
 
-  const recordResult = (
-    callId: string, approvalId: string, generation: number,
-    outcome: 'succeeded' | 'failed', result: Data,
-  ): void => {
-    try {
-      const receipt: VerifiedReceipt = Object.freeze({
-        binding: link, subject, generation, owner: caller.id, callId, approvalId, outcome, result,
-      })
-      receipts.set(receipt, receipt)
-      execution.recordReceipt(receipt)
-    } catch {
-      return
-    }
-  }
-
-  const finish = (
-    callId: string, approvalId: string, generation: number, value: SettlementLaunchReturn,
-  ): void => {
-    try {
-      if (value === unconfirmed) return
-      const parsed = launchResult(value)
-      if (parsed.outcome === 'failed') recordResult(callId, approvalId, generation, 'failed', failure(parsed.result))
-      else recordResult(callId, approvalId, generation, 'succeeded', safeResult(parsed.result, limit))
-    } catch (error) {
-      recordResult(callId, approvalId, generation, 'failed', failure(error))
-    }
-  }
-
-  const claim: ConsumeCallback = (consumed) => {
-    const { approval, invocation, admission } = consumed
-    if (
-      approval.subject !== subject || approval.payload.actor.team !== team ||
-      !sameLink(approval.payload.actor, link) || approval.payload.requester !== caller.id ||
-      invocation.callId !== approval.payload.callId || invocation.approvalId !== approval.id ||
-      invocation.outcome !== 'pending' || invocation.result !== null ||
-      admission.subject !== subject || admission.team !== team || !sameLink(admission.actor, link) ||
-      admission.generation !== approval.payload.generation
-    ) return false
-
-    const callId = invocation.callId, approvalId = approval.id, generation = admission.generation
-    try {
-      if (execution.launch(authority, { callId, state: 'preparing' }).status !== 'recorded') return false
-      if (execution.launch(authority, { callId, state: 'started' }).status !== 'recorded') return false
-    } catch {
-      return false
-    }
-
-    let returned: SettlementLaunchReturn | Promise<SettlementLaunchReturn>
-    try {
-      returned = deps.launch(consumed)
-    } catch (error) {
-      recordResult(callId, approvalId, generation, 'failed', failure(error))
-      return true
-    }
-    if (returned instanceof Promise) {
-      void returned.then(
-        value => finish(callId, approvalId, generation, value),
-        error => recordResult(callId, approvalId, generation, 'failed', failure(error)),
-      )
-    } else {
-      finish(callId, approvalId, generation, returned)
-    }
-    return true
-  }
-
-  const status = (callId: string): SettlementStatus | null => {
-    if (typeof callId !== 'string' || callId.length === 0) return null
-    try {
-      return deps.repository.transaction(tx => {
-        const invocationRaw = tx.invocation(callId)
-        if (invocationRaw === null) return null
-        const invocation = decodeInvocation(invocationRaw)
-        const approvalRaw = tx.approval(invocation.approvalId)
-        if (approvalRaw === null) return null
-        const approval = decodeApproval(approvalRaw)
-        if (
-          approval.subject !== subject || approval.status !== 'consumed' ||
-          approval.payload.callId !== callId || approval.payload.requester !== caller.id ||
-          !sameLink(approval.payload.actor, link)
-        ) return null
-        const recorded = recordedExecution(tx, approvalRaw)
-        const result = recorded === 'succeeded' || recorded === 'failed'
-          ? invocation.result === null ? null : safeResult(invocation.result, limit)
-          : null
-        return Object.freeze({ callId, approvalId: approval.id, status: recorded, result })
-      })
-    } catch {
-      return null
-    }
-  }
-
-  const recover = (callId: string): SettlementRecovery => {
-    let outcome: ReturnType<typeof execution.recoverCold>
-    try {
-      outcome = execution.recoverCold(authority, callId)
-    } catch {
-      return Object.freeze({ status: 'unknown' })
-    }
-    if (outcome.status === 'refused' || outcome.status === 'unknown') return Object.freeze({ status: outcome.status })
-    const view = status(callId)
-    if (view === null) return Object.freeze({ status: 'unknown' })
-    return Object.freeze({ status: outcome.status, view })
-  }
+  const claim: ConsumeCallback = consumed => claimSettlement(context, consumed)
+  const status = (callId: string): SettlementStatus | null => settlementStatus(context, callId)
+  const recover = (callId: string): SettlementRecovery => recoverSettlement(context, callId)
 
   return Object.freeze({ claim, status, recover })
 }

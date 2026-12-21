@@ -1,0 +1,38 @@
+# Install Team and Session Guard
+
+English | [中文](INSTALL.md)
+
+Check [project status](STATUS.md) for released versions and versions under review. This guide covers v0.4.0 and uses local builds in an isolated profile.
+
+## Choose a product
+
+- Choose `dsh-agent-team` for a Leader who delegates tasks, a Team dashboard and shared approvals. See [Create your first team](user/team.en.md).
+- Choose `dsh-session-guard` for a workspace policy that restricts an ordinary session. See [Start a restricted session](user/index.en.md).
+- Install both in either order if you need both. Pick one preset per new session. Existing ordinary sessions retain their permissions.
+
+## Prepare the environment
+
+Use Linux x64 and DSH 0.3.0-rc.1. Other versions have different [host capabilities](developer/host-support.md). Check your backend before you start. Landlock is the default. If you select bwrap, install bubblewrap and allow the required namespaces. A restricted operation stops if the backend cannot enforce the policy. The product never switches backends automatically.
+
+**Old teams, sessions and grants are not migrated.** Stop the previous instance and its tasks and keep its data. Use a separate empty `DSH_HOME` and an empty workspace for the new version. Keep production credentials out of the test profile.
+
+## Build and install
+
+To build a clean checkout, use Node 24.22.3, pnpm 11.7.0, `/usr/bin/gcc`, and the C libraries and `libutil` needed for static linking. Run these commands at the repository root.
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm build
+```
+
+Find the selected product's `archive` in the output. It points to a local `.tgz` in `.artifacts/v040/packages/`. Set `DSH_CLI` to the JavaScript CLI entry point of this DSH version, `ARCHIVE` to the absolute package path and `DSH_HOME` to the new dedicated directory. To install both, change `ARCHIVE` and run the command again.
+
+```sh
+DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --offline --ignore-scripts "${ARCHIVE:?}"
+```
+
+Start the web profile with the same `DSH_HOME`. Check that the selected products are enabled on the Plugins page. Team adds a New Team action. Session Guard offers a Restricted Session preset when you create a session. If an entry is missing, check the active directory, profile and plugin status first.
+
+## Resolve a directory mismatch or switch back
+
+If DSH reports older, unknown, mixed or partially initialized data, keep the directory intact. Install in a new empty directory. Avoid clearing, renaming, downgrading or merging data. Before switching back, stop the new instance and verify its tasks have stopped. Open the original environment only with the original version. Each version keeps its own changes.

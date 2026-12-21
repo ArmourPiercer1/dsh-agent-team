@@ -513,6 +513,75 @@
     ]
   },
   {
+    "group": "maintainability",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R6.2",
+    "variant": "guides",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "guides-bilingual",
+    "name": "bilingual entry guides link to each other",
+    "assertions": [
+      "both directions of each pair are checked",
+      "a missing return link fails"
+    ]
+  },
+  {
+    "group": "maintainability",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R6.2",
+    "variant": "guides",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "guides-install",
+    "name": "install guide names the host version and both product names",
+    "assertions": [
+      "a missing version fails",
+      "a missing product fails"
+    ]
+  },
+  {
+    "group": "maintainability",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R6.2",
+    "variant": "guides",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "guides-links",
+    "name": "local guide links resolve to existing repository files",
+    "assertions": [
+      "missing targets fail",
+      "non-files fail",
+      "escaping paths fail"
+    ]
+  },
+  {
+    "group": "maintainability",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R6.2",
+    "variant": "guides",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "guides-migration",
+    "name": "user guides explicitly warn that old data is not migrated",
+    "assertions": [
+      "a bare migration claim fails",
+      "explicit notices pass"
+    ]
+  },
+  {
     "group": "infra",
     "owner": "integrator",
     "product": "shared",
@@ -590,6 +659,115 @@
     "name": "scope follows the actual PR target and pre-push ref, never a head label",
     "assertions": [
       "trust only the target repository and base"
+    ]
+  },
+  {
+    "group": "maintainability",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R6.2",
+    "variant": "citations",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "maint-citations-controls",
+    "name": "new citations and changed files cannot inherit historical validation",
+    "assertions": [
+      "new text, moved documents and edits fail when their links or line numbers are invalid"
+    ]
+  },
+  {
+    "group": "maintainability",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R6.2",
+    "variant": "citations",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "maint-citations-current",
+    "name": "current design citations are verified only in the current tree",
+    "assertions": [
+      "new or edited links and citations must resolve against the current checkout",
+      "the current tracked export has no broken source documentation references",
+      "only original lines and the exact three archived document blobs can retain historical citations"
+    ]
+  },
+  {
+    "group": "maintainability",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R6.2",
+    "variant": "citations",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "maint-citations-history",
+    "name": "historical design citations are verified only in the archived commit",
+    "assertions": [
+      "the archived tree has 27 design files with 7942 citations and zero anchor errors",
+      "the archived tree has no broken markdown links"
+    ]
+  },
+  {
+    "group": "maintainability",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R6.2",
+    "variant": "archive",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "maintainability.evidence.controls",
+    "name": "evidence review rejects rewritten or dropped history and unsafe additions in isolated repositories",
+    "assertions": [
+      "append-only growth passes",
+      "rewritten history fails",
+      "dropped history fails",
+      "new runtime evidence fails",
+      "new root logs and archives fail"
+    ]
+  },
+  {
+    "group": "maintainability",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R6.2",
+    "variant": "archive",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "maintainability.evidence.history",
+    "name": "tracked evidence preserves v0.3.6 history and isolates new runtime artifacts",
+    "assertions": [
+      "historical blobs remain available",
+      "append-only changes are prefix-verified",
+      "new evidence and root entries exclude runtime payloads",
+      "small archive samples read back by digest"
+    ]
+  },
+  {
+    "group": "maintainability",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R6.2",
+    "variant": "checkout",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "maintainability/shared/none/none/R6.2",
+    "name": "local checkout reports real changes and enforces clean trees",
+    "assertions": [
+      "local revisions and tracked reflect actual working-tree state",
+      "clean accepts pristine and ignored-only checkouts",
+      "clean rejects untracked, staged, deleted, and renamed changes",
+      "clean after commit reads the committed tree"
     ]
   },
   {
@@ -1155,6 +1333,70 @@
     ]
   },
   {
+    "group": "maintainability",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R6.2",
+    "variant": "architecture",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-architecture-1",
+    "name": "actual product graph satisfies role boundaries",
+    "assertions": [
+      "Inspect all changed product sources including new files and validate their typed dependency edges."
+    ]
+  },
+  {
+    "group": "maintainability",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R6.2",
+    "variant": "architecture",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-architecture-2",
+    "name": "new function and file size hotspots produce boundary warnings",
+    "assertions": [
+      "Large files and long functions surface as review warnings."
+    ]
+  },
+  {
+    "group": "maintainability",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R6.2",
+    "variant": "architecture",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-architecture-3",
+    "name": "reverse role imports, same-unit cycles and composition imports are rejected",
+    "assertions": [
+      "Reverse role imports, same-unit two-module cycles and composition imports all produce rejection diagnostics."
+    ]
+  },
+  {
+    "group": "maintainability",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R6.2",
+    "variant": "architecture",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-architecture-4",
+    "name": "missing imported product files fail boundary resolution",
+    "assertions": [
+      "Graph resolution fails with a traceable importer if a production target is missing."
+    ]
+  },
+  {
     "group": "execution",
     "product": "shared",
     "host": "none",
@@ -1184,6 +1426,22 @@
     "name": "an asynchronous preparation result cannot authorize or leave admission open",
     "assertions": [
       "an asynchronous prepare callback never grants a launch and fences the session"
+    ]
+  },
+  {
+    "group": "maintainability",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R6.2",
+    "variant": "authority",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-authority-1",
+    "name": "Publish and switch the current development plan in a private copy, then restore the exact pointer",
+    "assertions": [
+      "The repository publisher refuses an overwrite, invalid digests never move the pointer, and both directions preserve previous bytes."
     ]
   },
   {
@@ -5444,6 +5702,54 @@
     ]
   },
   {
+    "group": "maintainability",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R6.2",
+    "variant": "release-content",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-release-content-1",
+    "name": "R6.2 verifies an explicit Git commit without reading the working tree",
+    "assertions": [
+      "Verifies the selected commit while the checkout changes without disclosing absolute paths."
+    ]
+  },
+  {
+    "group": "maintainability",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R6.2",
+    "variant": "release-content",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-release-content-2",
+    "name": "R6.2 rejects extra, missing, swapped and manifest-drifted release content",
+    "assertions": [
+      "Each file and runtime field is bound to the intended product. Omitted UI entrypoints and swapped bytes fail verification."
+    ]
+  },
+  {
+    "group": "maintainability",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R6.2",
+    "variant": "release-content",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-release-content-3",
+    "name": "R6.2 rejects a committed symlink blob at a release entry",
+    "assertions": [
+      "A tracked link cannot substitute for a regular release entry."
+    ]
+  },
+  {
     "group": "team",
     "product": "team",
     "host": "rc31",
@@ -5649,6 +5955,86 @@
     "name": "Cancelled search requests and waits remain distinct from invalid signals",
     "assertions": [
       "For glob and grep a cancelled launch starts no work, a cancelled wait resolves false, an ordinary wait still completes and invalid signals remain invalid."
+    ]
+  },
+  {
+    "group": "maintainability",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R6.2",
+    "variant": "retirement",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-retirement-1",
+    "name": "Retirement reports both live and dangling legacy imports",
+    "assertions": [
+      "A referenced implementation stays protected even after a mistaken removal."
+    ]
+  },
+  {
+    "group": "maintainability",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R6.2",
+    "variant": "retirement",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-retirement-2",
+    "name": "Retirement follows transitive exports and ignores historical tests and comments",
+    "assertions": [
+      "Live reexports are traced and archived test files remain out of the active graph."
+    ]
+  },
+  {
+    "group": "maintainability",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R6.2",
+    "variant": "retirement",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-retirement-3",
+    "name": "Retirement checks manifests, scripts and current test helpers",
+    "assertions": [
+      "Deleted package names and entries, manifest exports, maintenance commands and browser tests retain their dependencies."
+    ]
+  },
+  {
+    "group": "maintainability",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R6.2",
+    "variant": "retirement",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-retirement-4",
+    "name": "Retirement withholds eligibility when resolution fails",
+    "assertions": [
+      "Computed calls and missing live imports withhold retirement approval."
+    ]
+  },
+  {
+    "group": "maintainability",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R6.2",
+    "variant": "retirement",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-retirement-5",
+    "name": "Retirement resolves JSX and only accepts reviewed external test loads",
+    "assertions": [
+      "Directory metadata is not an index import. A JSX import or changed external fixture remains blocked."
     ]
   },
   {
@@ -6084,6 +6470,22 @@
     ]
   },
   {
+    "group": "maintainability",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R6.2",
+    "variant": "tool-extension",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-tool-extension-1",
+    "name": "count_lines joins the FS chain independently, then yields on replacement and close",
+    "assertions": [
+      "A named native tool reads and counts workspace text while built-in read remains denied there; wrong identity, replacement revocation and close are verified"
+    ]
+  },
+  {
     "group": "journeys",
     "product": "team",
     "host": "rc31",
@@ -6097,6 +6499,22 @@
     "name": "Stopping a live shell request withdraws it without a decision or execution",
     "assertions": [
       "An in-flight approval is withdrawn on graceful shutdown. The next installation session reports no decision and does not rerun the original command."
+    ]
+  },
+  {
+    "group": "maintainability",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R6.2",
+    "variant": "typed-callers",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-typed-callers",
+    "name": "product checks reject untyped files and identify incorrect arguments in TypeScript",
+    "assertions": [
+      "The product checker accepts valid TS calls, rejects a JavaScript caller and pinpoints the changed TS file and type error."
     ]
   },
   {

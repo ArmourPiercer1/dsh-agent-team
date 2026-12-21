@@ -22,11 +22,30 @@ export function decisionLabel(row: Review) {
 
 type Props = { target: Target; row: Review; name: string; online: boolean; refresh(): void }
 
+const deadlineFormat = new Intl.DateTimeFormat('zh-CN', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+})
+
+function Deadline({ value }: { value: number }) {
+  const date = new Date(value)
+  return (
+    <time className="review-deadline" dateTime={date.toISOString()}>
+      {deadlineFormat.format(date)} 前有效
+    </time>
+  )
+}
+
 // Make directional overrides and invisible characters visible in the review.
 function literal(value: string) {
   return value.replace(
     /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u061c\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/gu,
-    (char) => '[U+' + char.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0') + ']',
+    char => '[U+' + char.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0') + ']',
   )
 }
 
@@ -36,7 +55,7 @@ function Command({ detail }: { detail: Detail }) {
       <>
         <dt>{title}</dt>
         <dd>
-          {entries.map((entry) => (
+          {entries.map(entry => (
             <code key={entry} dir="ltr">
               {literal(entry)}
             </code>
@@ -80,14 +99,14 @@ export function Intervention({ target, row, name, online, refresh }: Props) {
     show(undefined)
     report('')
     rpc('review', { team, workspace, member, id }, controller.signal).then(
-      (value) => {
+      value => {
         if (!controller.signal.aborted) {
           show(
             value && value.id === id && value.member === member && value.revision === revision ? value : null,
           )
         }
       },
-      (error) => {
+      error => {
         if (!controller.signal.aborted) report(reason(error))
       },
     )
@@ -129,6 +148,7 @@ export function Intervention({ target, row, name, online, refresh }: Props) {
           {name} · {row.tool}
         </strong>
         {!closed && <span>{decisionLabel(row) ?? '等待确认'}</span>}
+        {pending && !(open && detail) && <Deadline value={row.deadline} />}
         {pending && (
           <button
             type="button"
@@ -137,7 +157,7 @@ export function Intervention({ target, row, name, online, refresh }: Props) {
             disabled={busy}
             onClick={() => {
               show(undefined)
-              setOpen((value) => !value)
+              setOpen(value => !value)
             }}
           >
             {open ? '收起申请' : '查看申请'}
@@ -150,9 +170,7 @@ export function Intervention({ target, row, name, online, refresh }: Props) {
             <>
               <Command detail={detail} />
               <footer>
-                <time dateTime={new Date(row.deadline).toISOString()}>
-                  {new Date(row.deadline).toLocaleTimeString('zh-CN')} 前有效
-                </time>
+                <Deadline value={row.deadline} />
                 <button type="button" disabled={busy || !online} onClick={() => void submit('deny')}>
                   拒绝
                 </button>
@@ -185,6 +203,8 @@ export const reviewStyles = `
 .dsh-team-review header,.dsh-team-review footer { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .dsh-team-review header strong,.dsh-team-review time { margin-right:auto; }
 .dsh-team-review p,.dsh-team-review time,.dsh-team-review header span { font-size:12px; opacity:.82; }
+.dsh-team-review .review-deadline { max-width:100%; font-size:12px; line-height:1.5; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.dsh-team-review header .review-deadline { margin-right:0; }
 .dsh-team-review dl { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:6px 12px; margin:10px 0; }
 .dsh-team-review dt { opacity:.75; }
 .dsh-team-review dd { margin:0; }

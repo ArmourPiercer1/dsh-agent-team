@@ -1,6 +1,9 @@
+import { verifyReleaseTree } from '../../../scripts/v040/release-content.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { runInNewContext } from 'node:vm'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parse } from 'yaml'
@@ -60,6 +63,34 @@ async function prepareInstallHome() {
   return home
 }
 
+// Exercise the installed asset with the same React dependency as the client.
+// The rc31 journey separately drives the host loader, refresh and navigation.
+async function assertInstalledClient(name, source) {
+  const loaded = []
+  const window = { __ModuleLoader__: { load: entry => loaded.push(entry) } }
+  runInNewContext(source, { window }, { timeout: 3000, filename: name + '/dist/client.js' })
+  assert.deepEqual(loaded.map(entry => entry.id), [name])
+  const react = createRequire(new URL('../../../packages/client/package.json', import.meta.url))('react')
+  const plugin = loaded[0].factory(id => {
+    assert.equal(id, 'react')
+    return react
+  })
+  assert(plugin.inject.includes('slots'))
+  const slots = []
+  await plugin.apply({
+    uiConversation: { views: { register() {} } },
+    slots: {
+      inject: (_name, register) => register(),
+      register({ name, id }, component) {
+        assert.equal(typeof component, 'function')
+        slots.push([name, id])
+      },
+    },
+  })
+  const expected = name === names.team ? ['conversation.view', 'team'] : ['conversation.input.dock', 'session-guard']
+  assert.deepEqual(slots.filter(([slot]) => slot === expected[0]), [expected])
+}
+
 async function assertInstalledLifecycle(home, packageName) {
   const entry = join(home, 'profiles/web/node_modules', packageName, 'dist/index.mjs')
   const { apply: plugin } = await import(pathToFileURL(entry))
@@ -114,24 +145,35 @@ async function install(cli, order, urls) {
     assert.equal(rows[0].name, name)
     assert.equal(rows[0].id, name)
     const manifest = join(home, 'profiles/web/node_modules', name, 'package.json')
-    assert.equal(JSON.parse(await readFile(manifest, 'utf8')).name, name)
+    const installed = JSON.parse(await readFile(manifest, 'utf8'))
+    assert.equal(installed.name, name)
+    assert.equal(installed.exports['./client'], './dist/client.js')
+    assert.equal(installed.dsh.client.platform, 'web')
+    await assertInstalledClient(name, await readFile(join(manifest, '..', 'dist/client.js'), 'utf8'))
     await assertInstalledLifecycle(home, name)
   }
   await bootWeb(cli, opts)
   console.log('Web boot, registration and release OK', order.join(' -> '))
 }
 
+// Keep the public host probe's original --host argument contract.
+const release = process.argv.at(-1) === '--verify-git'
+if (release) process.argv.pop()
 const cli = await verifyHost()
 try {
   const root = await newHome('pack')
   const team = await buildProduct('team', root)
   const guard = await buildProduct('guard', root)
-  const urls = { team: await teamGitUrl(team), guard: guard.archive }
+  const content = release ? await verifyReleaseTree(
+    '.', execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+    { team: team.root, guard: guard.root },
+  ) : undefined
+  const urls = { team: await teamGitUrl(team, content), guard: guard.archive }
   await install(cli, ['team'], { team: team.archive })
   await install(cli, ['guard'], urls)
   await install(cli, ['team', 'guard'], urls)
   await install(cli, ['guard', 'team'], urls)
-  console.log(JSON.stringify({ installs: 6, profiles: 4, team: team.hash, guard: guard.hash, git: 'staged fixture only' }))
+  console.log(JSON.stringify({ installs: 6, profiles: 4, team: team.hash, guard: guard.hash, git: content?.commit ?? 'staged fixture only', content: content?.digest }))
 } finally {
   assert.equal(await verifyHost(), cli)
 }
