@@ -1923,6 +1923,22 @@
     ]
   },
   {
+    "group": "browser",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "F",
+    "variant": "linked",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-f-linked",
+    "name": "Leader wait and two native views converge on one real approval",
+    "assertions": [
+      "A real Member request wakes a waiting Leader without moving focus, survives a reload and races the tab and the chat card without re-execution"
+    ]
+  },
+  {
     "group": "web",
     "product": "shared",
     "host": "rc31",
