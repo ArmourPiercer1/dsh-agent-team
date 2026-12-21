@@ -1,0 +1,38 @@
+{
+  "node": "shared-team-tools",
+  "base": "d8845847681a0e03f4cb7e9bbe6b65b70e0b61ce",
+  "commit": "ca5d92faf72363fcc4bb74b348c01e8c4e36789f",
+  "paths": [
+    "packages/dsh-adapter/src/launcher.ts",
+    "packages/dsh-adapter/src/preset.ts",
+    "packages/dsh-adapter/src/services.ts",
+    "packages/dsh-adapter/src/team-tools.ts",
+    "packages/dsh-adapter/src/tools.ts",
+    "packages/session-guard/src/index.ts",
+    "packages/session-guard/src/routes.ts",
+    "tests/v040/ordinary/tool-ownership.test.mjs"
+  ],
+  "verifier": "Integrator Linux host replay plus separate session registration review",
+  "operations": [
+    "仅对 Team 当前会话登记协作工具并在释放时清理",
+    "核对工具对象、绑定、代次和调用时的准入条件",
+    "从普通受限预设拆出共用启动器与会话路由"
+  ],
+  "upstream": {
+    "shared-adapter-build": "43f821b4bd4d8ec053da4fac5daa7a3ede223c7b"
+  },
+  "actor": "teamtools",
+  "start": "e1e9384cf267f68ffff8376f70e3136e8aaee9d3",
+  "branch": "codex/v040-teamtools",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm v040 check ordinary --host rc31",
+      "pnpm v040 check web --host rc31",
+      "pnpm v040 check integration",
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "在独立 Linux 检出上通过 7 项真实宿主普通入口、1 项 Web、174 项集成与 42 项自检。逐项核对 wait_agent 只对已登记的会话可见，撤回权限后无法执行，其他会话和普通受限预设均无法借用。同名替换、重复登记、释放重建和失败清理均有反例。"
+  }
+}

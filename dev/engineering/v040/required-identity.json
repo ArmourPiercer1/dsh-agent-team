@@ -1027,6 +1027,22 @@
     ]
   },
   {
+    "group": "ordinary",
+    "product": "guard",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "shared-team-tools",
+    "variant": "tool-ownership",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-agent-owned-tools",
+    "name": "Team pins collaboration tools to one agent while ordinary guard and inherited tools stay isolated",
+    "assertions": [
+      "Real rc31 dispatch accepts exactly the registered Team definition, keeps read working and rejects cross-session, stale, duplicate, native-name and Guard attempts."
+    ]
+  },
+  {
     "group": "control",
     "product": "team",
     "host": "none",
