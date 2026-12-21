@@ -1461,6 +1461,22 @@
     ]
   },
   {
+    "group": "browser",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.2首",
+    "variant": "release-guard",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-browser-guard",
+    "name": "An ordinary restricted session can trust Guard with Team installed",
+    "assertions": [
+      "A fresh Guard session shows setup and New Team without team tabs. Approval needs no model call. Native reads then return the allowed file and refuse the other."
+    ]
+  },
+  {
     "group": "control",
     "product": "team",
     "host": "none",
