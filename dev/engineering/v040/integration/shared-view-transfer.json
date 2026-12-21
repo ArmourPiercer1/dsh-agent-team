@@ -1,0 +1,15 @@
+{
+  "node": "shared-view-transfer",
+  "actor": "viewtransfer",
+  "previous": "shared-sdk-pins",
+  "paths": [
+    "dev/engineering/v040/targets/operational-handoff.json",
+    "scripts/v040/trees.mjs",
+    "tests/v040/support/callback.selfcheck.mjs",
+    "dev/engineering/v040/targets/callback-handoff.json"
+  ],
+  "base": "2100cdef260b0d79d1ffb2ac2c79012d98fd9846",
+  "upstream": {
+    "shared-sdk-pins": "15d5ff8bc54cbe0c61922e812d7b45590bf901df"
+  }
+}
