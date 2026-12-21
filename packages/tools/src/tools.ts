@@ -71,11 +71,36 @@ function fields(input: unknown, allowed: readonly string[]): Record<string, unkn
   return result
 }
 
-function catalog({ status }: Operations): Operation[] {
+function catalog({ status, inbox, wait }: Operations): Operation[] {
   const result: Operation[] = []
   if (status) result.push({
     name: 'team_status', description: 'List current Team members and their work states.', parameters: {},
     async run(input) { fields(input, []); return status() },
+  })
+  if (inbox) result.push({
+    name: 'team_inbox', description: 'List up to 50 messages for this session after a message sequence. Does not mark messages as read.',
+    parameters: { after: { type: 'integer', description: 'Last message sequence seen. Starts at zero.' } },
+    async run(input) {
+      const { after = 0 } = fields(input, ['after'])
+      if (typeof after !== 'number' || !Number.isSafeInteger(after) || after < 0) throw new Error('invalid message sequence')
+      return inbox(after)
+    },
+  })
+  if (wait) result.push({
+    name: 'wait_agent', description: 'Wait for new member activity or a pending decision. Does not mark messages as read.',
+    parameters: {
+      after: { type: 'integer', description: 'Last observed cursor. Starts at zero.' },
+      timeout_ms: { type: 'integer', description: 'Milliseconds to wait, 1 to 120000. Defaults to 30000.' },
+    },
+    timeoutMs: 125_000,
+    async run(input, signal) {
+      const { after = 0, timeout_ms: timeoutMs = 30000 } = fields(input, ['after', 'timeout_ms'])
+      if (typeof after !== 'number' || !Number.isSafeInteger(after) || after < 0 ||
+          typeof timeoutMs !== 'number' || !Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 120000) {
+        throw new Error('invalid wait interval or cursor')
+      }
+      return wait({ after, timeoutMs, ...(signal ? { abort: signal } : {}) })
+    },
   })
   return result
 }
