@@ -1,7 +1,7 @@
-# Independent review of the denial feedback scope and mainline checks
+# Independent review of the trial handoff
 
 OpenCode Go · deepseek-v4.1-flash · fresh ephemeral session
 
-Reviewed c83beeca25b608c69dda9722504425a412507f7b
+Reviewed eb954f0c8cbb5289f65617db226bfd30ebce5c94
 Verdict: APPROVE
-两路写集不重叠；旧工具路径与退役均限已核对无引用范围。共享检查器、工作流和导出由丙前置独立复核，保留三项必需检查，旧候选核验固定于 v0.3.6，日常 CI 自受信主线基线启用；未见循环依赖、无主任务或强制返工。
+路线闭合：R7.1 后丙交付受信检查器与工作流，甲按 R7.2首 交付 alpha.3，丁独立签发并仅打重构线标签；随后甲重建 0.4.0，重新独立验收，合入主线后复核标签。证据见 parallel.md:139-143、implementation.md:199-208、ownership.json:664-727；schedule.mjs:41-99 支持该依赖与路径安排。无环、无并行写冲突，试用与正式实物及回执隔离，全矩阵、双装、干净安装和原有强制门均保留。版本及标签门的实现属于计划生效后的待办，不是错误前提。
