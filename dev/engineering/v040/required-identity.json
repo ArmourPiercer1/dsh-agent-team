@@ -1027,6 +1027,22 @@
     ]
   },
   {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.4首",
+    "variant": "agent-mcp",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-agent-mcp-1",
+    "name": "The public MCP client attaches to one agent scope and cleans its registrations",
+    "assertions": [
+      "Observe exact registration, a real authenticated call, same-name replacement denial, the sibling scope and disposal using the public host client"
+    ]
+  },
+  {
     "group": "ordinary",
     "product": "guard",
     "host": "rc31",
@@ -1968,6 +1984,38 @@
     "name": "G enforces bound native Web search and fetch",
     "assertions": [
       "one group allows a real search and fetch per session while crossed calls make no native entry or receiver request"
+    ]
+  },
+  {
+    "group": "ordinary",
+    "product": "guard",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.4首",
+    "variant": "guard-files",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-guard-files-1",
+    "name": "native fs write and edit follow independent policy grants",
+    "assertions": [
+      "Real native write and edit obey separate tool policies and reject a stale version without revealing the previous content"
+    ]
+  },
+  {
+    "group": "ordinary",
+    "product": "guard",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.4首",
+    "variant": "guard-glob",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-guard-glob-1",
+    "name": "guard keeps glob and grep search grants independent",
+    "assertions": [
+      "Real native file search sees only its own directory and sorts matching files in the selected sandbox"
     ]
   },
   {
@@ -4356,6 +4404,150 @@
     ]
   },
   {
+    "group": "ordinary",
+    "product": "guard",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.4首",
+    "variant": "result-lease",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-result-lease-1",
+    "name": "copies and freezes identity, pages complete UTF-8 code points, and isolates instances",
+    "assertions": [
+      "Compare separate leases and the exact owner, data and UTF-8 pages"
+    ]
+  },
+  {
+    "group": "ordinary",
+    "product": "guard",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.4首",
+    "variant": "result-lease",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-result-lease-2",
+    "name": "revalidates ownership on every read and permanently retires rejected handles",
+    "assertions": [
+      "Discard handles on lost authorization or callback failure"
+    ]
+  },
+  {
+    "group": "ordinary",
+    "product": "guard",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.4首",
+    "variant": "result-lease",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-result-lease-3",
+    "name": "enforces handle versions, five minute expiry, and an irrevocable repeated-close lease",
+    "assertions": [
+      "Reject unknown versions, expired and closed results"
+    ]
+  },
+  {
+    "group": "ordinary",
+    "product": "guard",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.4首",
+    "variant": "result-lease",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-result-lease-4",
+    "name": "enforces item and total byte limits without evicting live receipts",
+    "assertions": [
+      "Check per-result and session-wide byte limits and live receipt retention"
+    ]
+  },
+  {
+    "group": "ordinary",
+    "product": "guard",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.4首",
+    "variant": "result-lease",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-result-lease-5",
+    "name": "caps receipts at sixteen and rejects malformed Unicode and invalid offsets",
+    "assertions": [
+      "Reject extra entries, malformed Unicode and split code points"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.4首",
+    "variant": "retired-reads",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-retired-reads-1",
+    "name": "A revoked managed read stops before further filesystem delegation while a replacement session reads normally",
+    "assertions": [
+      "Pause real filesystem resolution, revoke the old registration, activate another session and count subsequent filesystem delegations"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.4首",
+    "variant": "retired-reads",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-retired-reads-2",
+    "name": "resident bash preserves visible output on truncation and exit while its peer survives",
+    "assertions": [
+      "Real managed bash clips a long stream, returns both final user markers and code 7 without wrapper data, and retires only the correct session"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.4首",
+    "variant": "retired-reads",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-retired-reads-3",
+    "name": "Native questions require an available service, a Team Leader and an explicit grant",
+    "assertions": [
+      "Without the public question service the preset still starts. Verify native visibility for both roles on real rc31 sessions with and without permission."
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.4首",
+    "variant": "retired-reads",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-retired-reads-4",
+    "name": "A delayed shell status poll preserves the exit code until retirement",
+    "assertions": [
+      "Poll the published terminal after the send went idle and the bridge exited. Retire it and confirm neither another send nor an old exit is exposed."
+    ]
+  },
+  {
     "group": "governance",
     "product": "team",
     "host": "none",
@@ -4689,6 +4881,86 @@
     "name": "R2.2 prepares temporary grants synchronously and preserves bridge and prepared callback receivers",
     "assertions": [
       "checks synchronous pure preparation, bridge and consume receiver identity, one committed grant, and real one-shot execution"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R5.4首",
+    "variant": "versioned-fs",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-versioned-fs-1",
+    "name": "versioned reads and publishes preserve the legacy results",
+    "assertions": [
+      "The same regular-file API supports both explicit and omitted versions"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R5.4首",
+    "variant": "versioned-fs",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-versioned-fs-2",
+    "name": "expected versions reject stale overwrites without changing content",
+    "assertions": [
+      "A stale revision cannot replace a newer file or report success"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R5.4首",
+    "variant": "versioned-fs",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-versioned-fs-3",
+    "name": "versioned reads reject snapshot changes across the verified handle",
+    "assertions": [
+      "Check descriptor identity before and after reading an approved target"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R5.4首",
+    "variant": "versioned-fs",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-versioned-fs-4",
+    "name": "versioned overwrite succeeds on write-only targets without reading content",
+    "assertions": [
+      "A write-only path accepts existing content replacement without reading it back"
+    ]
+  },
+  {
+    "group": "execution",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R5.4首",
+    "variant": "versioned-fs",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-versioned-fs-5",
+    "name": "versioned file calls refuse malformed, denied, duplicate and oversized inputs",
+    "assertions": [
+      "Denied and malformed calls, large writes and duplicate paths leave the target unchanged"
     ]
   }
 ]
