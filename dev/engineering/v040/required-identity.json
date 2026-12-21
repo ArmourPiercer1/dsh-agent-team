@@ -4260,6 +4260,22 @@
     ]
   },
   {
+    "group": "browser",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.3首",
+    "variant": "card",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r53first-card",
+    "name": "Team is a persistent native conversation tab and a denial on the card is final",
+    "assertions": [
+      "In an installed rc31 browser the user switches between Chat, Trace and Team, keeps a draft and denies a real one-time operation without writing"
+    ]
+  },
+  {
     "group": "control",
     "product": "team",
     "host": "none",
