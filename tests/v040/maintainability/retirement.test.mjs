@@ -2,7 +2,7 @@
 [{"group":"maintainability","product":"shared","host":"none","backend":"none","owner":"R6.2","variant":"retirement","evidence":["test:pass"],"tests":[
   ["v040-retirement-1","Retirement reports both live and dangling legacy imports","A referenced implementation stays protected even after a mistaken removal."],
   ["v040-retirement-2","Retirement follows transitive exports and ignores historical tests and comments","Live reexports are traced and archived test files remain out of the active graph."],
-  ["v040-retirement-3","Retirement checks manifests, scripts and current test helpers","Manifest exports, maintenance commands and browser tests retain their dependencies."],
+  ["v040-retirement-3","Retirement checks manifests, scripts and current test helpers","Deleted package names and entries, manifest exports, maintenance commands and browser tests retain their dependencies."],
   ["v040-retirement-4","Retirement withholds eligibility when resolution fails","Computed calls and missing live imports withhold retirement approval."],
   ["v040-retirement-5","Retirement resolves JSX and only accepts reviewed external test loads","Directory metadata is not an index import. A JSX import or changed external fixture remains blocked."]
 ]}]
@@ -51,6 +51,57 @@ test('Retirement checks manifests, scripts and current test helpers', () => {
     'packages/app/package.json', 'scripts/build.mjs', 'tests/v040/browser/journey.spec.ts',
   ])
   assert.deepEqual(result.eligible, [])
+
+  const manifest = retired + 'package.json'
+  const main = retired + 'src/index.ts'
+  const feature = retired + 'src/feature.ts'
+  const oldPackage = '@fixture/retired'
+  const packageJson = JSON.stringify({
+    name: oldPackage,
+    main: './src/index.ts',
+    exports: { './feature': './src/feature.ts' },
+  })
+
+  const referenced = testGraph({
+    [entry]: `import '${oldPackage}'\nimport '${oldPackage}/feature'`,
+    [manifest]: packageJson,
+    [main]: 'export const main = 1',
+    [feature]: 'export const feature = 1',
+  })
+  assert.deepEqual(referenced.references.map(item => [item.source, item.target]), [
+    [entry, main], [entry, feature],
+  ])
+  assert.deepEqual(referenced.eligible, [])
+
+  for (const path of ['packages/legacy/', 'packages/old/shim/']) {
+    const result = testGraph({
+      [entry]: `import '${oldPackage}/feature'`,
+      [path + 'package.json']: packageJson,
+      [path + 'src/feature.ts']: 'export const feature = 1',
+    }, [path])
+    assert.deepEqual(result.references.map(item => item.target), [path + 'src/feature.ts'])
+    assert.deepEqual(result.eligible, [])
+  }
+  const noEntry = '@fixture/retired-empty'
+  const unresolved = testGraph({
+    [entry]: `import '${noEntry}'`,
+    [manifest]: JSON.stringify({ name: noEntry }),
+  })
+  assert.deepEqual(unresolved.references, [])
+  assert.deepEqual(unresolved.unresolved, [
+    { source: entry, line: 1, kind: 'package', specifier: noEntry },
+  ])
+  assert.deepEqual(unresolved.eligible, [])
+
+  const idle = testGraph({
+    [entry]: 'export const current = 1',
+    [manifest]: packageJson,
+    [main]: `import '${oldPackage}/feature'\nexport const main = 1`,
+    [feature]: `import '${oldPackage}'\nexport const feature = 1`,
+  })
+  assert.deepEqual(idle.references, [])
+  assert.deepEqual(idle.unresolved, [])
+  assert.deepEqual(idle.eligible, [retired])
 })
 
 test('Retirement withholds eligibility when resolution fails', () => {

@@ -158,7 +158,9 @@ export function auditRetirement({ targets, files, units = defaultUnits, external
     queue.push(path)
   }
 
-  const manifests = new Set([...files.keys()].filter(p => /^(?:packages\/[^/]+\/)?package\.json$/.test(p)))
+  const manifests = new Set([...files.keys()].filter(p =>
+    /^(?:packages\/[^/]+\/)?package\.json$/.test(p) ||
+    (retired(p) && p.endsWith('/package.json'))))
   for (const unit of units) {
     const seeds = [unit.entry, unit.root ? unit.root + 'index' : null,
       ...(unit.additionalFiles ?? []), ...Object.values(unit.subpaths ?? {})].filter(Boolean)
@@ -178,9 +180,21 @@ export function auditRetirement({ targets, files, units = defaultUnits, external
     if (!packages.has(spec)) packages.set(spec, new Set())
     packages.get(spec).add(path)
   }
+  const indexManifest = (root, json) => {
+    if (typeof json.name !== 'string' || !json.name) return
+    known.add(json.name)
+    if (typeof json.main === 'string') {
+      const path = repoRelative(root, json.main)
+      if (path) addPackage(json.name, path)
+    }
+    for (const [key, target] of exportPairs(json.exports)) {
+      const path = repoRelative(root, target)
+      if (path) addPackage(key === '.' ? json.name : json.name + '/' + key.replace(/^\.\//, ''), path)
+    }
+  }
 
   for (const file of manifests) {
-    if (!live(file) || retired(file)) continue
+    if (!live(file) && !retired(file)) continue
     const root = posix.dirname(file) === '.' ? '' : posix.dirname(file)
     const text = files.get(file) ?? ''
     let json
@@ -192,17 +206,8 @@ export function auditRetirement({ targets, files, units = defaultUnits, external
       unresolved.push({ source: file, line: 1, kind: 'manifest' })
       continue
     }
-    if (typeof json.name === 'string' && json.name) {
-      known.add(json.name)
-      if (typeof json.main === 'string') {
-        const path = repoRelative(root, json.main)
-        if (path) addPackage(json.name, path)
-      }
-      for (const [key, target] of exportPairs(json.exports)) {
-        const path = repoRelative(root, target)
-        if (path) addPackage(key === '.' ? json.name : json.name + '/' + key.replace(/^\.\//, ''), path)
-      }
-    }
+    indexManifest(root, json)
+    if (retired(file)) continue
     for (const row of manifestRows(text)) {
       if (row.section === 'main' || row.section === 'exports' || row.section === 'bin') {
         const path = repoRelative(root, row.value)
@@ -327,8 +332,9 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   const tracked = git('ls-files', '-z', '--cached', '--others', '--exclude-standard').split('\0').filter(Boolean)
   for (const file of tracked) {
     if (!existsSync(file) || !lstatSync(file).isFile()) continue
-    const inspectable = live(file) &&
-      (sourcePath(file) || file === 'package.json' || file.endsWith('/package.json'))
+    // Even an archived package can still be imported by its public name.
+    const inspectable = file === 'package.json' || file.endsWith('/package.json') ||
+      (live(file) && sourcePath(file))
     files.set(file, inspectable ? readFileSync(file, 'utf8') : '')
   }
   const result = auditRetirement({ targets, files, external })
