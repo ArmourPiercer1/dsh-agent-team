@@ -71,7 +71,7 @@ function fields(input: unknown, allowed: readonly string[]): Record<string, unkn
   return result
 }
 
-function catalog({ status, inbox, wait }: Operations): Operation[] {
+function catalog({ status, inbox, wait, ask }: Operations): Operation[] {
   const result: Operation[] = []
   if (status) result.push({
     name: 'team_status', description: 'List current Team members and their work states.', parameters: {},
@@ -100,6 +100,25 @@ function catalog({ status, inbox, wait }: Operations): Operation[] {
         throw new Error('invalid wait interval or cursor')
       }
       return wait({ after, timeoutMs, ...(signal ? { abort: signal } : {}) })
+    },
+  })
+  if (ask) result.push({
+    name: 'team_shell_ask',
+    description: 'Ask the user to run a single command in a separate sandbox. Only request paths requiring approval.',
+    parameters: {
+      command: { type: 'string', required: true, description: 'Exact shell command to run once in this workspace.' },
+      read: { type: 'array', items: { type: 'string' }, description: 'Additional read paths.' },
+      write: { type: 'array', items: { type: 'string' }, description: 'Additional write paths.' },
+    },
+    timeoutMs: 610_000,
+    async run(input, signal) {
+      const { command, read = [], write = [] } = fields(input, ['command', 'read', 'write'])
+      const paths = (items: unknown): items is string[] => Array.isArray(items) && items.length <= 512 &&
+        items.every(item => typeof item === 'string' && !!item.trim())
+      if (typeof command !== 'string' || !command.trim() || !paths(read) || !paths(write) || !read.length && !write.length) {
+        throw new Error('invalid shell request')
+      }
+      return ask({ command, read, write }, signal)
     },
   })
   return result
