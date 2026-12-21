@@ -51,7 +51,7 @@ function validatedArgs(values: readonly string[]): readonly string[] {
   if (items.length > MAX_ARGS) fail('too many arguments')
   let bytes = 0
   for (const value of items) {
-    bytes += text(value, MAX_ARG, 'invalid argument').length
+    bytes += Buffer.byteLength(text(value, MAX_ARG, 'invalid argument'), 'utf8')
     if (bytes > MAX_ARG_BYTES) fail('arguments too large')
   }
   return items

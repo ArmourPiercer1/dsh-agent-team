@@ -219,6 +219,7 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
   function release(agent: Agent, lease: Lease): void {
     if (leases.get(agent) !== lease) return
     leases.delete(agent)
+    machines.detach(agent, lease.native)
     const stop = pins.get(lease)
     pins.delete(lease)
     definitions.delete(lease)
@@ -496,7 +497,12 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
         if (!enabled || closed) return next()
         const call: Call = { exec, live: true, lease: leases.get(exec.agent) }
         return dispatch.run(call, async () => {
-          try { return await next() } finally { call.live = false }
+          try {
+            if (exec.name === 'bash' && call.lease?.native.terminal && guard(exec) === undefined) {
+              machines.select(exec.agent, executing('bash').native)
+            }
+            return await next()
+          } finally { call.live = false }
         })
       })
       if (typeof second !== 'function') throw new Error('managed event has no disposer')

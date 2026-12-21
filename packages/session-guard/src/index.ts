@@ -373,7 +373,11 @@ export async function activateGuard(host: Host, deps: GuardActivationDeps, exist
     throw error
   }
   return Object.freeze({
-    id: registration.id, setup: registration.setup, attach: registration.attach, revoke: registration.revoke,
+    id: registration.id, setup: registration.setup, attach: registration.attach,
+    revoke(agent: Agent) {
+      if (entries.get(agent.session.id)?.agent === agent) retire(agent.session.id)
+      else registration.revoke(agent)
+    },
     dispose: close,
     async retire(agent: Agent) {
       if (entries.get(agent.session.id)?.agent === agent) retire(agent.session.id)

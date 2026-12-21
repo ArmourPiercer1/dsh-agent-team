@@ -3,7 +3,8 @@
   ["v040-retired-reads-1","A revoked managed read stops before further filesystem delegation while a replacement session reads normally","Pause real filesystem resolution, revoke the old registration, activate another session and count subsequent filesystem delegations"],
   ["v040-retired-reads-2","resident bash preserves visible output on truncation and exit while its peer survives","Real managed bash clips a long stream, returns both final user markers and code 7 without wrapper data, and retires only the correct session"],
   ["v040-retired-reads-3","Native questions require an available service, a Team Leader and an explicit grant","Without the public question service the preset still starts. Verify native visibility for both roles on real rc31 sessions with and without permission."],
-  ["v040-retired-reads-4","A delayed shell status poll preserves the exit code until retirement","Poll the published terminal after the send went idle and the bridge exited. Retire it and confirm neither another send nor an old exit is exposed."]
+  ["v040-retired-reads-4","A delayed shell status poll preserves the exit code until retirement","Poll the published terminal after the send went idle and the bridge exited. Retire it and confirm neither another send nor an old exit is exposed."],
+  ["v040-retired-reads-5","A terminal publication cannot act on a replacement without a fresh bash dispatch","Replace the native generation then reuse the ID after closing the old handle. Neither stale invocation nor delayed cleanup reaches the replacement."]
 ]}]
 */
 import test from 'node:test'
@@ -249,6 +250,40 @@ test('A delayed shell status poll preserves the exit code until retirement', asy
   }
   assert.deepEqual(published.status(), { kind: 'exited', exitCode: null, signal: null })
   assert.throws(() => published.startSend({ text: 'echo stale', submit: true }))
+})
+
+test('A terminal publication cannot act on a replacement without a fresh bash dispatch', async () => {
+  const owner = {}
+  const lifetime = nativeLifetime(undefined)
+  const create = () => {
+    const session = { async run() { return { kind: 'sent' } }, async close() { return 'stopped' } }
+    const terminal = createResidentBridge(session, {}, { ...readKey, name: 'bash' }, () => true)
+    return { terminal, running: () => terminal.status().kind === 'running', close: () => terminal.close('done') }
+  }
+  const initial = create(), replacement = create()
+  let selected = initial
+  const publish = () => lifetime.publish(owner, 'same-id', () => selected, () => selected)
+  const stale = publish()
+  const check = () => {
+    assert.equal(stale.status().kind, 'exited')
+    assert.throws(() => stale.read({}))
+    assert.throws(() => stale.startSend({ text: 'stale', submit: true }))
+  }
+  try {
+    await initial.close()
+    selected = replacement
+    check()
+    await stale.close()
+    assert.equal(replacement.running(), true)
+    const live = publish()
+    check()
+    await stale.close()
+    assert.equal(live.status().kind, 'running')
+    await live.close()
+    assert.equal(replacement.running(), false)
+  } finally {
+    await Promise.all([initial.close(), replacement.close()])
+  }
 })
 
 function assertNoEnvelope(result) {
