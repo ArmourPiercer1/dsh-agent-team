@@ -1,0 +1,107 @@
+import { createModelRouteGrant, type ModelRoute } from '@dsh-agent-team/dsh-adapter/models'
+import type { Binding, Host, Registration } from '@dsh-agent-team/dsh-adapter'
+import type { Repository } from '@dsh-agent-team/storage'
+import { createPermissions, type ReplaceInput, type RevocationResult } from '@dsh-agent-team/runtime/application/permissions'
+import type { ManagedAgent } from './agents.ts'
+import { permissionSubject } from './membership.ts'
+import { createPermissionLifetime } from './permission-lifetime.ts'
+import { teamBinding, type TeamScope } from './team-policy.ts'
+
+export type SessionGeneration = Readonly<{
+  binding: Binding
+  signal: AbortSignal
+  allowed(): boolean
+}>
+
+type SessionOptions = Readonly<{
+  host: Host
+  scope: TeamScope
+  managed: ManagedAgent
+  registration: Registration
+  repository: Repository
+  routes: readonly ModelRoute[]
+  definitions(active: SessionGeneration): readonly object[]
+  current(): boolean
+}>
+
+// The session is published by DSH with a closed model guard and no working
+// tools. Only after identity and permissions are durable can we admit a call.
+export function createSessionAccess(options: SessionOptions) {
+  const { host, registration, managed, repository, scope } = options
+  const { agent, guard } = managed, { link } = scope
+  const subject = permissionSubject(link.team, link.member)
+  let enabled = false, stopped = false, routeRevision = 0
+  const current = () => !stopped && options.current() && agent.session.id === link.sessionId &&
+    agent.session.header.cwd === scope.workspace && host.agents.get(link.sessionId) === agent
+  const setRoutes = (routes: readonly ModelRoute[]): void => {
+    if (!guard.replace(createModelRouteGrant(agent, ++routeRevision, routes))) throw new Error('model grant unavailable')
+  }
+
+  let active: SessionGeneration | undefined
+  const lifetime = createPermissionLifetime(async (input, live) => {
+    const control = new AbortController()
+    const valid = () => live() && current() && !control.signal.aborted
+    const allowed = (): boolean => {
+      if (!enabled || !valid()) return false
+      const ticket = permissions.admit()
+      return ticket !== null && ticket.generation === input.generation && ticket.revision === input.revision
+    }
+    const stop = async () => {
+      if (active?.signal === control.signal) active = undefined
+      control.abort()
+      await registration.retire(agent)
+    }
+    const binding = teamBinding(scope, input)
+    const generation = { binding, signal: control.signal, allowed }
+    try {
+      if (!valid()) throw new Error('stale activation')
+      registration.attach(agent, () => ({
+        ...binding, current: valid, admit: allowed, teamTools: options.definitions(generation),
+      }))
+      await registration.ready?.(agent)
+      if (!valid()) throw new Error('retired during installation')
+      active = generation
+      return { valid: () => valid() && registration.owns(agent), stop }
+    } catch (error) {
+      await stop()
+      throw error
+    }
+  })
+  const permissions = createPermissions({ repository, runtime: lifetime, actor: link, subject, team: link.team })
+  let pending = false
+  async function apply(change?: ReplaceInput): Promise<RevocationResult> {
+    if (!current()) throw new Error('Team session no longer current')
+    if (pending) return { status: 'busy', subject }
+    pending = true
+    try {
+      if (!enabled) await registration.retire(agent)
+      const result = await (change ? permissions.replace(change) : permissions.recover())
+      if (result.status === 'applied') {
+        if (!current() || !registration.owns(agent)) throw new Error('Team session unavailable')
+        setRoutes(options.routes)
+        enabled = true
+      } else if (result.status === 'paused' && enabled) {
+        enabled = false
+        setRoutes([])
+      }
+      return result
+    } catch (error) {
+      enabled = false
+      await lifetime.dispose()
+      if (!guard.stopped) setRoutes([])
+      throw error
+    } finally {
+      pending = false
+    }
+  }
+  async function stop(): Promise<void> {
+    enabled = false
+    stopped = true
+    const result = await lifetime.dispose()
+    await managed.dispose()
+    if (result.status !== 'ok') throw new Error('Team session did not stop cleanly')
+  }
+  const ready = (): boolean => current() && enabled && permissions.admit() !== null && registration.owns(agent)
+  const generation = () => active?.allowed() ? active : undefined
+  return Object.freeze({ permissions, ready, generation, recover: () => apply(), replace: (change: ReplaceInput) => apply(change), stop })
+}
