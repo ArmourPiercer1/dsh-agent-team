@@ -72,6 +72,8 @@ export function registerCases(cases) {
 export const enabledGroups = () => Object.keys(targets).filter(key => targets[key].enabled)
 const roots = [
   ['tests/v040/baseline/', ['baseline']], ['tests/v040/infra/', ['infra']],
+  // Both products compile these inputs outside the TypeScript module graph.
+  ['packages/runtime/sandbox-provider/launcher/', ['execution', 'packaging']],
   ['packages/runtime/governance/permission-mutation.ts', ['governance', 'control', 'team']],
   ['packages/runtime/src/application/', ['governance', 'control', 'collaboration', 'host', 'team']],
   ['packages/runtime/src/composition/', ['bootstrap', 'storage', 'packaging', 'host', 'team']],

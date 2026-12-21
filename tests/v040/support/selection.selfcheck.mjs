@@ -323,3 +323,15 @@ test('per-tool execution records the actual kernel backend independently of rc31
     targets.execution.enabled = previous
   }
 })
+
+test('both Linux launchers invalidate execution and both installed products', () => {
+  const enabled = Object.keys(targets)
+  for (const source of ['guard.c', 'supervisor.c']) {
+    const path = 'packages/runtime/sandbox-provider/launcher/' + source
+    const selected = selectGroups([path], enabled)
+    assert.equal(selected.full, false)
+    for (const group of ['packaging', 'execution', 'linux', 'guard', 'ordinary', 'team', 'coinstall']) {
+      assert.ok(selected.groups.includes(group), path + ' missing ' + group)
+    }
+  }
+})
