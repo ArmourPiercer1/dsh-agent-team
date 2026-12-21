@@ -1,0 +1,12 @@
+{
+  "node": "R7.1",
+  "actor": "isolation",
+  "base": "6db687d7ed315e2caecc88dcd5ca0751f5e47ca6",
+  "paths": [
+    "tests/v040/isolation/"
+  ],
+  "upstream": {
+    "R6.1": "ee3084dfba8d5ea4d6292c4375c969adbff0f00b",
+    "R6.2": "494ffd3bd549ad699de76668c331899d023cc2d3"
+  }
+}
