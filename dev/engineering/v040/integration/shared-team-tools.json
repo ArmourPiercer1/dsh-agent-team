@@ -1,0 +1,19 @@
+{
+  "node": "shared-team-tools",
+  "actor": "teamtools",
+  "previous": "shared-adapter-build",
+  "paths": [
+    "packages/dsh-adapter/src/launcher.ts",
+    "packages/dsh-adapter/src/preset.ts",
+    "packages/dsh-adapter/src/services.ts",
+    "packages/dsh-adapter/src/team-tools.ts",
+    "packages/dsh-adapter/src/tools.ts",
+    "packages/session-guard/src/index.ts",
+    "packages/session-guard/src/routes.ts",
+    "tests/v040/ordinary/tool-ownership.test.mjs"
+  ],
+  "base": "d8845847681a0e03f4cb7e9bbe6b65b70e0b61ce",
+  "upstream": {
+    "shared-adapter-build": "43f821b4bd4d8ec053da4fac5daa7a3ede223c7b"
+  }
+}
