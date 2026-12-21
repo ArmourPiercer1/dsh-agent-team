@@ -661,6 +661,30 @@
     "receipt": "dev/engineering/v040/deliveries/R7.1.json"
   },
   {
+    "node": "R7.2首",
+    "asOf": "2026-12-22",
+    "paths": [
+      "package.json",
+      "pnpm-lock.yaml",
+      "packages/session-guard/package.json",
+      "dist/",
+      "packages/session-guard/dist/",
+      "packages/session-guard/README.md",
+      "README.md",
+      "AGENTS.md",
+      "docs/INSTALL.md",
+      "docs/INSTALL.en.md",
+      "docs/STATUS.md",
+      "docs/developer/v040-issues.md",
+      "docs/developer/v040-trial.md",
+      "docs/developer/v040-918.md",
+      "tests/v040/release/",
+      "tests/v040/packaging/release.test.mjs"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R7.2首.json",
+    "judge": "independent"
+  },
+  {
     "node": "R7.2",
     "asOf": "2026-12-21",
     "paths": [

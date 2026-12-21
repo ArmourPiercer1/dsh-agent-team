@@ -125,7 +125,8 @@
     ".github/workflows/pr-gate.yml",
     ".github/workflows/ci-required.yml",
     ".github/workflows/candidate-verify.yml",
-    "scripts/v040/maintenance.mjs"
+    "scripts/v040/maintenance.mjs",
+    "scripts/v040/release-version.mjs"
   ],
   "receipt": "dev/engineering/v040/integration/"
 }
