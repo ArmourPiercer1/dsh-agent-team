@@ -1,7 +1,7 @@
 {
   "node": "R6.1",
   "base": "087593aeda25ccbe9fde02d5927f243bf20a1500",
-  "commit": "a2f59698d775b98aff6a3ccb1816dca4b0aa07f7",
+  "commit": "ee3084dfba8d5ea4d6292c4375c969adbff0f00b",
   "paths": [
     "packages/client/src/ui/Board.tsx",
     "packages/client/src/ui/Diagnostics.tsx",
@@ -62,7 +62,8 @@
     "Keep the active Leader tab and filters in place while approving a request, reading a member and returning from a second window.",
     "Test the Officer path for request-specific denial feedback, duplicate decisions, other members, archiving and recovery.",
     "Restart and reopen history and ordinary questions, check external tools, diagnostics, live progress and invalid blueprint input.",
-    "Clear the preview as soon as import starts, hold a real file read open and verify no stale form remains. Check event filter focus before and after arrival, force a round trip and examine all declared test header values."
+    "Clear the preview as soon as import starts, hold a real file read open and verify no stale form remains. Check event filter focus before and after arrival, force a round trip and examine all declared test header values.",
+    "Exercise the offline CLI in child processes and prove complete review histories stay empty after native questions, including after a restart."
   ],
   "upstream": {
     "R5.4": "b91bdf4cbffec8151d004bdd5b5139207e3a2589"
@@ -120,8 +121,8 @@
       },
       "recorded": 300,
       "orphans": 0,
-      "elapsedMs": 2317,
-      "maxRSSKiB": 84032
+      "elapsedMs": 2330,
+      "maxRSSKiB": 84328
     },
     {
       "schema": "v040-terminals-journey-v1",
@@ -158,12 +159,12 @@
       },
       "recorded": 300,
       "orphans": 0,
-      "elapsedMs": 2328,
-      "maxRSSKiB": 84688
+      "elapsedMs": 2313,
+      "maxRSSKiB": 83532
     }
   ],
   "coinstallReplay": {
-    "commit": "a2f59698d775b98aff6a3ccb1816dca4b0aa07f7",
+    "commit": "ee3084dfba8d5ea4d6292c4375c969adbff0f00b",
     "digests": {
       "guard": "d3c4e4ac29008cc489d8c7d87e3ceb237414c37e93e362ea1531d4aaa0f13f62",
       "team": "6954b8bda24e9a70dea4792ee1d7b666fbcca092674df5fccce8a69d26017760"

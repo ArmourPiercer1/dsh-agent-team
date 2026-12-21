@@ -1727,7 +1727,7 @@
     "id": "v040-doctor-1",
     "name": "真实包清单与完整标准输入判定为就绪",
     "assertions": [
-      "Accept the installed manifest and a complete set of successful checks"
+      "The CLI consumes seven observations from standard input, accepts a complete set and reports ready only with a valid manifest"
     ]
   },
   {
@@ -1743,7 +1743,7 @@
     "id": "v040-doctor-2",
     "name": "逐项区分不可用与缺证据并给出中文处置",
     "assertions": [
-      "Differentiate missing observations from failed configuration, sandbox, routing and tool checks"
+      "Distinguish unavailable and missing checks in the report and process exit code"
     ]
   },
   {
@@ -1775,7 +1775,7 @@
     "id": "v040-doctor-4",
     "name": "异常输入和无效状态绝不推断为就绪",
     "assertions": [
-      "Fail closed on invalid status and manifest data"
+      "Invalid status, manifest and malformed or oversized standard input cannot report success"
     ]
   },
   {
@@ -3023,7 +3023,7 @@
     "id": "v040-question-2",
     "name": "A late answer after a restart reaches the restored Leader once, separate from approvals",
     "assertions": [
-      "After one pending receipt a fresh CLI reopens the Leader. A real answer resumes the conversation once without repeating a decision."
+      "After one pending receipt a fresh CLI reopens the Leader. A real answer resumes the conversation once without repeating a decision and leaves a complete, empty approval history."
     ]
   },
   {
