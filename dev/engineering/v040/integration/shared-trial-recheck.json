@@ -1,0 +1,21 @@
+{
+  "node": "shared-trial-recheck",
+  "actor": "reloadgate",
+  "previous": "shared-boot-transfer",
+  "paths": [
+    "scripts/v040/release-version.mjs",
+    "scripts/v040/targets.mjs",
+    "scripts/v040/distribution.mjs",
+    "tests/v040/support/distribution.selfcheck.mjs",
+    "tests/v040/support/release-version.selfcheck.mjs",
+    "tests/v040/support/mainline.selfcheck.mjs",
+    "tests/v040/support/exports.selfcheck.mjs",
+    "scripts/v040/architecture.mjs",
+    "scripts/v040/release-content.mjs",
+    "scripts/v040/build.mjs"
+  ],
+  "base": "fae95148fe4ff9e7b9184fe98a029cf572eb238e",
+  "upstream": {
+    "shared-boot-transfer": "b973b7ba88d67bcbd960f76d2c91d85649eba8b7"
+  }
+}
