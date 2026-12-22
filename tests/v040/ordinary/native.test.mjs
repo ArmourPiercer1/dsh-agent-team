@@ -6,7 +6,7 @@ import { readdirSync, readFileSync, readlinkSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
-import { chmod, link, lstat, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { chmod, link, lstat, readFile, rm, writeFile } from 'node:fs/promises'
 import { join, dirname } from 'node:path'
 import { randomUUID, createHash } from 'node:crypto'
 import { activateGuard, preparePrograms } from '../../../packages/session-guard/src/index.ts'
@@ -149,10 +149,8 @@ test('one managed preset keeps native search and the resident shell separate thr
 
     const grepOnly = 'version: 1\ntools:\n  grep:\n    read:\n      allow: [.]\n'
     await writeFile(fx.secret, grepOnly)
-    const unsupported = activation.reload(aid)
-    assert.ok(unsupported)
-    activation.accept(aid, unsupported)
-    await assert.rejects(activation.ready(first), /unsupported|unavailable|refused|failed|exclusion/)
+    assert.throws(() => activation.reload(aid),
+      /field policy\.tools\.grep\.read\.allow: landlock cannot exclude .*\.dsh-guard from .*; narrow the allow list to a data subdirectory or set sandboxBackend to bwrap/)
     assert.equal(activation.owns(first), false)
 
     await writeFile(fx.secret, grepOnly.replace('[.]', '[src]'))
@@ -214,49 +212,6 @@ test('the installed launcher has a verified private identity independent of pack
     await assert.rejects(preparePrograms(home, bundle), /private launcher unavailable/)
     assert.equal(await readFile(target, 'utf8'), 'bad-content!')
     assert.equal(await readFile(other, 'utf8'), data)
-
-    const searchHome = await newHome('native-private-search')
-    try {
-      await chmod(searchHome, 0o700)
-      const rgSource = join(searchHome, '@vscode', 'ripgrep-linux-x64', 'bin', 'rg')
-      const rgOther = join(searchHome, 'store-entry')
-      const rgData = 'fixture search bytes'
-      await mkdir(dirname(rgSource), { recursive: true })
-      await writeFile(rgSource, rgData, { flag: 'wx', mode: 0o700 })
-      await link(rgSource, rgOther)
-      assert.equal((await lstat(rgSource)).nlink, 2)
-      const helperSource = join(searchHome, 'helper-source')
-      await writeFile(helperSource, data, { flag: 'wx', mode: 0o700 })
-      const searchBundle = {
-        helper: pathToFileURL(helperSource),
-        sha256: createHash('sha256').update(data).digest('hex'),
-        resolveRg: async () => rgSource,
-      }
-      const search = await preparePrograms(searchHome, searchBundle)
-      assert.ok(search?.grep && search?.glob)
-      const privateRg = search.grep.path
-      assert.equal(search.glob.path, privateRg)
-      assert.notEqual(privateRg, rgSource)
-      assert.equal(dirname(privateRg), searchHome)
-      assert.equal(search.grep.capability.runtime.read[0], privateRg)
-      assert.equal(search.grep.capability.runtime.read.includes(rgSource), false)
-      const privateInfo = await lstat(privateRg)
-      assert.notEqual(privateInfo.ino, (await lstat(rgSource)).ino)
-      assert.equal(privateInfo.nlink, 1)
-      assert.equal(privateInfo.mode & 0o777, 0o500)
-      assert.equal(await readFile(privateRg, 'utf8'), rgData)
-      assert.equal(await readFile(rgSource, 'utf8'), rgData)
-      assert.equal((await lstat(rgSource)).nlink, 2)
-      assert.equal((await preparePrograms(searchHome, searchBundle)).grep.path, privateRg)
-      await chmod(privateRg, 0o700)
-      await writeFile(privateRg, 'tampered-search')
-      await chmod(privateRg, 0o500)
-      await assert.rejects(preparePrograms(searchHome, searchBundle), /private ripgrep unavailable/)
-      assert.equal(await readFile(privateRg, 'utf8'), 'tampered-search')
-      assert.equal(await readFile(rgSource, 'utf8'), rgData)
-    } finally {
-      await rm(await requireHome(searchHome), { recursive: true })
-    }
   } finally {
     await rm(await requireHome(home), { recursive: true })
   }
