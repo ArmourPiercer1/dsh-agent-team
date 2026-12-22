@@ -21,6 +21,35 @@ type Web = {
 type Hub = { lookup(peer: Peer): unknown; hasPresence(peer: Peer): boolean }
 type Dispatch = (request: unknown, current: () => boolean) => Promise<unknown>
 const limit = 1024 * 1024
+const BLUEPRINT_CODE = /^[A-Z][A-Z0-9_]{0,63}$/
+const BLUEPRINT_PATH_LIMIT = 200
+const BLUEPRINT_MESSAGE_LIMIT = 400
+
+function boundedText(value: unknown, max: number): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const clean = value.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim()
+  if (!clean) return undefined
+  if (clean.length <= max) return clean
+  let end = max - 1
+  const last = clean.charCodeAt(end - 1)
+  if (last >= 0xd800 && last <= 0xdbff) end -= 1
+  return clean.slice(0, end) + '…'
+}
+
+// Blueprint refusals are actionable author errors. Carry only their stable
+// code, bounded path and bounded message; any other failure stays generic.
+function blueprintFailure(error: unknown): Readonly<{ code: string; path: string; message: string }> | undefined {
+  try {
+    if (!isRecord(error) || error.name !== 'BlueprintError') return undefined
+    const code = typeof error.code === 'string' && BLUEPRINT_CODE.test(error.code) ? error.code : undefined
+    const path = boundedText(error.path, BLUEPRINT_PATH_LIMIT)
+    const message = boundedText(error.message, BLUEPRINT_MESSAGE_LIMIT)
+    if (code === undefined || path === undefined || message === undefined) return undefined
+    return { code, path, message }
+  } catch {
+    return undefined
+  }
+}
 
 async function parse(req: Request): Promise<unknown> {
   const decoder = new TextDecoder('utf-8', { fatal: true })
@@ -89,6 +118,8 @@ export function registerTeamHttp(host: Host, dispatch: Dispatch, ready: () => bo
         send(200, { value })
       } catch (error) {
         if (!current()) return deny()
+        const blueprint = blueprintFailure(error)
+        if (blueprint) return send(409, { error: 'TEAM_BLUEPRINT_INVALID', ...blueprint })
         const code = error instanceof Error ? error.message : ''
         const known = /^(?:TEAM_MODEL|MODEL_)[A-Z_]+$/.test(code) ||
           ['TEAM_LEGACY_HOME', 'TEAM_MEMBERS_CHANGED', 'TEAM_POLICY_UNAVAILABLE', 'TEAM_WORKSPACE_UNAVAILABLE'].includes(code)
