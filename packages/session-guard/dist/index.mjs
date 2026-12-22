@@ -19,6 +19,7 @@ function registerGuardRoutes(host, activation) {
 			return fallback;
 		}
 	};
+	const message = (error) => error instanceof Error ? error.message : String(error);
 	const send = (res, status, value) => {
 		try {
 			res.writeHead(status, {
@@ -110,17 +111,20 @@ function registerGuardRoutes(host, activation) {
 		if (attempt(() => activation.owns(live.agent), false)) {
 			try {
 				await activation.ready?.(live.agent);
-			} catch {
-				return "paused";
+			} catch (error) {
+				return {
+					state: "paused",
+					reason: message(error)
+				};
 			}
 			pending.delete(id);
 			remember(id, live, {
 				everTrusted: true,
 				observation: void 0
 			});
-			return "trusted";
+			return { state: "trusted" };
 		}
-		if (prior?.observation === "needs-review" || prior?.observation === "changed") return prior.observation;
+		if (prior?.observation === "needs-review" || prior?.observation === "changed") return { state: prior.observation };
 		const ticket = pending.get(id);
 		if (ticket) {
 			const state = ticket.action === "reload" ? "changed" : "needs-review";
@@ -128,31 +132,37 @@ function registerGuardRoutes(host, activation) {
 				everTrusted: ticket.action === "reload" ? true : prior?.everTrusted ?? false,
 				observation: state
 			});
-			return state;
+			return { state };
 		}
 		let challenge;
 		try {
 			challenge = activation.begin(id);
-		} catch {
+		} catch (error) {
 			pending.delete(id);
 			remember(id, live, { observation: "paused" });
-			return "paused";
+			return {
+				state: "paused",
+				reason: message(error)
+			};
 		}
 		if (challenge === void 0) {
 			try {
 				await activation.ready?.(live.agent);
-			} catch {
-				return "paused";
+			} catch (error) {
+				return {
+					state: "paused",
+					reason: message(error)
+				};
 			}
 			remember(id, live, {
 				everTrusted: true,
 				observation: void 0
 			});
-			return "trusted";
+			return { state: "trusted" };
 		}
 		const state = prior?.everTrusted === true ? "changed" : "needs-review";
 		remember(id, live, { observation: state });
-		return state;
+		return { state };
 	};
 	const previewFor = async (id, live, peer, res) => {
 		sync(id, live);
@@ -161,21 +171,23 @@ function registerGuardRoutes(host, activation) {
 		let challenge;
 		try {
 			challenge = prior?.everTrusted === true ? activation.reload(id) : activation.begin(id);
-		} catch {
+		} catch (error) {
 			pending.delete(id);
 			remember(id, live, { observation: "paused" });
 			return send(res, 200, {
 				id,
-				outcome: "unavailable"
+				outcome: "unavailable",
+				reason: message(error)
 			});
 		}
 		if (challenge === void 0) {
 			try {
 				await activation.ready?.(live.agent);
-			} catch {
+			} catch (error) {
 				return send(res, 200, {
 					id,
-					outcome: "unavailable"
+					outcome: "unavailable",
+					reason: message(error)
 				});
 			}
 			pending.delete(id);
@@ -235,10 +247,13 @@ function registerGuardRoutes(host, activation) {
 			activation.accept(id, ticket.challenge);
 			await activation.ready?.(live.agent);
 		} catch (error) {
-			const message = error instanceof Error ? error.message : String(error);
-			const outcome = /changed/.test(message) ? "changed" : /expired/.test(message) ? "expired" : "invalid";
+			const reason = message(error);
+			const outcome = /changed/.test(reason) ? "changed" : /expired/.test(reason) ? "expired" : "invalid";
 			remember(id, live, { observation });
-			return send(res, 200, { outcome });
+			return send(res, 200, {
+				outcome,
+				reason
+			});
 		}
 		const digest = ticket.challenge.digest;
 		remember(id, live, {
@@ -318,7 +333,7 @@ function registerGuardRoutes(host, activation) {
 					});
 				}
 				return send(res, 200, {
-					state: await statusFor(id, live),
+					...await statusFor(id, live),
 					id
 				});
 			});
@@ -1671,11 +1686,11 @@ function list$2(value) {
 function text$1(value, limit, reason) {
 	return typeof value === "string" && value.length <= limit && !value.includes("\0") ? value : fail$1(reason);
 }
-function within(parent, child) {
+function within$1(parent, child) {
 	return child === parent || child.startsWith(parent + "/");
 }
-function strictlyWithin(parent, child) {
-	return child !== parent && within(parent, child);
+function strictlyWithin$1(parent, child) {
+	return child !== parent && within$1(parent, child);
 }
 function statOf(path) {
 	try {
@@ -1695,7 +1710,7 @@ function byPath(left, right) {
 	return left.path < right.path ? -1 : left.path > right.path ? 1 : 0;
 }
 function modulePath(path) {
-	return RUNTIME_ROOTS.some((root) => within(root, path)) && MODULE_NAME.test(basename(path));
+	return RUNTIME_ROOTS.some((root) => within$1(root, path)) && MODULE_NAME.test(basename(path));
 }
 function freezeCopy(value) {
 	const copy = structuredClone(value);
@@ -1758,15 +1773,15 @@ function digestOf(path) {
 	}
 }
 function safeData(path) {
-	if (SYSTEM_ROOTS.some((root) => within(root, path)) || BROAD_ROOTS.has(path) || /^\/home\/[^/]+$/.test(path) || within("/root", path)) fail$1("unsafe location");
+	if (SYSTEM_ROOTS.some((root) => within$1(root, path)) || BROAD_ROOTS.has(path) || /^\/home\/[^/]+$/.test(path) || within$1("/root", path)) fail$1("unsafe location");
 }
 function denyProtected(secrets, path, real = path) {
-	if (secrets.some((secret) => within(secret, path) || within(secret, real))) fail$1("protected location");
+	if (secrets.some((secret) => within$1(secret, path) || within$1(secret, real))) fail$1("protected location");
 }
 function protectRegions(region, secrets) {
 	for (const secret of secrets) {
-		if (within(secret, region.root.path)) fail$1("protected location");
-		if (within(region.root.path, secret) && !region.excepts.some((excluded) => within(excluded.path, secret))) fail$1("unprotected secret");
+		if (within$1(secret, region.root.path)) fail$1("protected location");
+		if (within$1(region.root.path, secret) && !region.excepts.some((excluded) => within$1(excluded.path, secret))) fail$1("unprotected secret");
 	}
 }
 function regionRef(state, raw, effect, backend) {
@@ -1777,9 +1792,9 @@ function regionRef(state, raw, effect, backend) {
 	const refs = [];
 	for (const value of except) {
 		const ref = refFor(state, literal(value), "any");
-		if (ref.path === root.path || !within(root.path, ref.path)) fail$1("exclusion outside root");
+		if (ref.path === root.path || !within$1(root.path, ref.path)) fail$1("exclusion outside root");
 		if (effect === "read" && !ref.directory) fail$1("secret mask must be a directory");
-		if (refs.some((prior) => within(prior.path, ref.path) || within(ref.path, prior.path))) fail$1("overlapping exclusion");
+		if (refs.some((prior) => within$1(prior.path, ref.path) || within$1(ref.path, prior.path))) fail$1("overlapping exclusion");
 		if (++state.exceptions > MAX_EXCEPTIONS) fail$1("too many exclusions");
 		refs.push(ref);
 	}
@@ -1808,7 +1823,7 @@ function regionsFor(state, raw, effect, backend, secrets) {
 	return output;
 }
 function exposesMask(region, target) {
-	return within(region.root.path, target) && !region.excepts.some((excluded) => within(excluded.path, target));
+	return within$1(region.root.path, target) && !region.excepts.some((excluded) => within$1(excluded.path, target));
 }
 function verifyTracked(entry) {
 	const { ref } = entry, info = statOf(ref.real);
@@ -1816,7 +1831,7 @@ function verifyTracked(entry) {
 	if (!ref.directory && (!info.isFile() || info.nlink !== 1n || entry.executable && (info.mode & 73n) === 0n)) fail$1("changed target");
 }
 function overlapCheck(left, right, self = false) {
-	for (const a of left) for (const b of right) if ((!self || a !== b) && (within(a.path, b.path) || within(b.path, a.path))) fail$1("overlapping masks");
+	for (const a of left) for (const b of right) if ((!self || a !== b) && (within$1(a.path, b.path) || within$1(b.path, a.path))) fail$1("overlapping masks");
 }
 function adapt(input) {
 	try {
@@ -1850,7 +1865,7 @@ function buildPlan(rawSpec, temporaryScript) {
 	if (digestOf(helper.path) !== expectedDigest) fail$1("helper digest mismatch");
 	const workspace = refFor(state, requirements.context.workspace, "dir"), cwd = refFor(state, spec.cwd, "dir");
 	safeData(workspace.path);
-	if (!within(workspace.path, cwd.path)) fail$1("cwd outside workspace");
+	if (!within$1(workspace.path, cwd.path)) fail$1("cwd outside workspace");
 	denyProtected(secrets, workspace.path, workspace.real);
 	denyProtected(secrets, cwd.path, cwd.real);
 	const executableValues = list$2(spec.executables), executables = /* @__PURE__ */ new Map();
@@ -1913,8 +1928,8 @@ function buildPlan(rawSpec, temporaryScript) {
 	overlapCheck(hidden, hidden, true);
 	overlapCheck(readonlyMasks, readonlyMasks, true);
 	overlapCheck(hidden, readonlyMasks);
-	const hiddenMaskFor = (ref) => hidden.find((mask) => strictlyWithin(mask.path, ref.path));
-	const readonlyMaskFor = (ref) => readonlyMasks.find((mask) => strictlyWithin(mask.path, ref.path));
+	const hiddenMaskFor = (ref) => hidden.find((mask) => strictlyWithin$1(mask.path, ref.path));
+	const readonlyMaskFor = (ref) => readonlyMasks.find((mask) => strictlyWithin$1(mask.path, ref.path));
 	if (!temporary) {
 		if (readRegions.some((region) => hiddenMaskFor(region.root) !== void 0) || writeRegions.some((region) => hiddenMaskFor(region.root) !== void 0 || readonlyMaskFor(region.root) !== void 0)) fail$1("nested grant requires temporary execution");
 	} else {
@@ -1923,16 +1938,16 @@ function buildPlan(rawSpec, temporaryScript) {
 			const hiddenMask = hiddenMaskFor(region.root), readonlyMask = readonlyMaskFor(region.root);
 			if ((hiddenMask !== void 0 || readonlyMask !== void 0) && region.excepts.length !== 0) fail$1("narrow grant has exclusions");
 			if (hiddenMask !== void 0) {
-				if (!readRegions.some((read) => read.excepts.length === 0 && strictlyWithin(hiddenMask.path, read.root.path) && within(read.root.path, region.root.path))) fail$1("write grant lacks approved read scope");
+				if (!readRegions.some((read) => read.excepts.length === 0 && strictlyWithin$1(hiddenMask.path, read.root.path) && within$1(read.root.path, region.root.path))) fail$1("write grant lacks approved read scope");
 			}
 		}
 	}
 	for (const mask of hidden) {
 		for (const region of readRegions) if (exposesMask(region, mask.path)) fail$1("read exclusion leaves grants");
 		for (const region of writeRegions) if (exposesMask(region, mask.path)) fail$1("read exclusion crosses write grant");
-		for (const ref of runtimeEntries) if (within(mask.path, ref.path) || within(mask.path, ref.real)) fail$1("mask hides runtime");
-		for (const ref of executables.values()) if (within(mask.path, ref.path) || within(mask.path, ref.real)) fail$1("mask hides executable");
-		if (within(mask.path, cwd.path) || within(mask.path, helper.path) || within(mask.path, helper.real)) fail$1("mask hides working path");
+		for (const ref of runtimeEntries) if (within$1(mask.path, ref.path) || within$1(mask.path, ref.real)) fail$1("mask hides runtime");
+		for (const ref of executables.values()) if (within$1(mask.path, ref.path) || within$1(mask.path, ref.real)) fail$1("mask hides executable");
+		if (within$1(mask.path, cwd.path) || within$1(mask.path, helper.path) || within$1(mask.path, helper.real)) fail$1("mask hides working path");
 	}
 	for (const mask of readonlyMasks) for (const region of writeRegions) if (exposesMask(region, mask.path)) fail$1("write exclusion conflicts");
 	const read = readRegions.map((region) => region.root), write = writeRegions.map((region) => region.root), execute = [...executables.values()];
@@ -1987,6 +2002,33 @@ function planLaunch(rawSpec) {
 }
 function planTemporary(rawSpec, script) {
 	return buildPlan(rawSpec, text$1(script, MAX_ARG$1, "invalid script"));
+}
+const PROVIDER_BINS = {
+	bwrap: "/usr/bin/bwrap",
+	unshare: "/usr/bin/unshare"
+};
+/**
+* Report whether each namespace provider executable used by plans is present
+* as a trusted executable. This reuses the same reference validation that
+* buildPlan applies to every launch, so configuration can fail before a trust
+* record is written instead of failing when the first process starts.
+*/
+function sandboxAvailability() {
+	const available = (provider) => {
+		try {
+			refFor({
+				tracked: [],
+				exceptions: 0
+			}, PROVIDER_BINS[provider], "exec");
+			return true;
+		} catch {
+			return false;
+		}
+	};
+	return Object.freeze({
+		bwrap: available("bwrap"),
+		unshare: available("unshare")
+	});
 }
 //#endregion
 //#region packages/execution/src/one-shot.ts
@@ -11959,6 +12001,45 @@ function registryByName(registry) {
 	}
 	return byName;
 }
+function within(parent, child) {
+	return child === parent || child.startsWith(parent === "/" ? "/" : parent + "/");
+}
+function strictlyWithin(parent, child) {
+	return child !== parent && within(parent, child);
+}
+function assertRepresentable(backend, snapshot, selected) {
+	for (const tool of snapshot.tools) {
+		if (tool.capability.executor !== "process" && tool.capability.executor !== "terminal") continue;
+		const entry = selected.find((item) => item.capability.key.source === tool.capability.key.source && item.capability.key.owner === tool.capability.key.owner && item.capability.key.name === tool.capability.key.name);
+		const name = entry?.name ?? tool.capability.key.name;
+		if (backend === "landlock") {
+			for (const effect of ["read", "write"]) for (const region of tool[effect]) {
+				if (region.except.length === 0) continue;
+				const denied = entry?.rules[effect]?.deny ?? [];
+				fail(`policy.tools.${name}.${effect}` + (region.except.some((path) => denied.includes(path)) ? ".deny" : ".allow"), `landlock cannot exclude ${[...new Set(region.except)].join(", ")} from ${region.root}; narrow the allow list to a data subdirectory or set sandboxBackend to bwrap`);
+			}
+			continue;
+		}
+		const hidden = [...new Set(tool.read.flatMap((region) => region.except))];
+		const readonly = [...new Set(tool.write.flatMap((region) => region.except))].filter((path) => !hidden.includes(path));
+		const hiddenMaskFor = (root) => hidden.find((mask) => strictlyWithin(mask, root));
+		const readonlyMaskFor = (root) => readonly.find((mask) => strictlyWithin(mask, root));
+		for (const region of tool.read) {
+			const mask = hiddenMaskFor(region.root);
+			if (mask !== void 0) fail(`policy.tools.${name}.read`, `bwrap cannot grant read inside excluded ${mask}; move the read grant outside it or remove the exclusion`);
+		}
+		for (const region of tool.write) {
+			const mask = hiddenMaskFor(region.root) ?? readonlyMaskFor(region.root);
+			if (mask !== void 0) fail(`policy.tools.${name}.write`, `bwrap cannot grant write inside excluded ${mask}; move the write grant outside it or remove the exclusion`);
+		}
+		const exposes = (region, target) => within(region.root, target) && !region.except.some((path) => within(path, target));
+		for (const mask of hidden) {
+			for (const region of tool.read) if (exposes(region, mask)) fail(`policy.tools.${name}.read`, `bwrap read exclusion ${mask} is undone by a wider read grant ${region.root}; remove the overlapping read allow or narrow it`);
+			for (const region of tool.write) if (exposes(region, mask)) fail(`policy.tools.${name}.write`, `bwrap cannot grant write under read-excluded ${mask} at ${region.root}; move the write grant outside the exclusion`);
+		}
+		for (const mask of readonly) for (const region of tool.write) if (exposes(region, mask)) fail(`policy.tools.${name}.write`, `bwrap write exclusion ${mask} is undone by a wider write grant ${region.root}; remove the overlapping write allow or narrow it`);
+	}
+}
 function readConfig(context, registry) {
 	const frozenContext = freezeContext(context);
 	const workspace = frozenContext.workspace;
@@ -12004,6 +12085,7 @@ function readConfig(context, registry) {
 		tools
 	});
 	if (!compiled.ok) fail("policy", "use only supported effects and valid static rules for registered tools");
+	assertRepresentable(backend, compiled.value, selected);
 	return Object.freeze({
 		context: frozenContext,
 		rootId: source.rootId,
@@ -12056,7 +12138,13 @@ function resolve$1(config) {
 	}
 	return result;
 }
-function previewConfig(config) {
+function assertAvailable(config, availability) {
+	const launchTools = config.snapshot.tools.filter((tool) => tool.capability.executor === "process" || tool.capability.executor === "terminal").map((tool) => tool.capability.key.name).toSorted(cmp);
+	if (launchTools.length === 0) return;
+	if (!availability.bwrap) throw new Error(`field policy.tools.${launchTools[0]}: managed process tools (${launchTools.join(", ")}) require an available bwrap executable (/usr/bin/bwrap); install bwrap or remove the process tools`);
+}
+function previewConfig(config, availability) {
+	if (availability !== void 0) assertAvailable(config, availability);
 	const tools = resolve$1(config);
 	const guardDir = config.source.endsWith("/policy.yaml") ? config.source.slice(0, -12) : config.source;
 	const permissions = tools.map(({ name, tool, read, write, execute, web }) => {
@@ -12125,7 +12213,7 @@ function previewConfig(config) {
 }
 //#endregion
 //#region packages/session-guard/src/trust.ts
-function createGuardTrust(home, read, stop, userId) {
+function createGuardTrust(home, read, stop, userId, sandbox) {
 	const store = createTrustStore(home, userId);
 	const maxAgeMs = 3e5;
 	let active;
@@ -12156,7 +12244,7 @@ function createGuardTrust(home, read, stop, userId) {
 		const config = read();
 		if (!config?.context?.subject || config.context.subject.product !== "guard") throw new Error("guard trust requires a guard session");
 		const { context } = config, subject = context.subject;
-		const preview = previewConfig(config);
+		const preview = previewConfig(config, sandbox?.());
 		const binding = Object.freeze({
 			user: userId,
 			workspace: context.workspace,
@@ -12766,7 +12854,7 @@ function makeEntry(host, agent, registration, deps, nextGeneration) {
 		acquired = false;
 		registration.revoke(agent);
 	};
-	const trust = createGuardTrust(deps.home, authoritative, detach, deps.user);
+	const trust = createGuardTrust(deps.home, authoritative, detach, deps.user, deps.sandbox ?? sandboxAvailability);
 	const current = (requireOwnership = true) => {
 		if (closed) return false;
 		try {
@@ -13120,17 +13208,20 @@ function guardClient(load) {
 	function parseStatus(value, id) {
 		if (!isRecord(value) || value.id !== id) return null;
 		const state = value.state;
-		return state === "hidden" || state === "paused" || state === "trusted" || state === "needs-review" || state === "changed" ? {
+		if (state !== "hidden" && state !== "paused" && state !== "trusted" && state !== "needs-review" && state !== "changed") return null;
+		return {
 			state,
-			id
-		} : null;
+			id,
+			...typeof value.reason === "string" && value.reason ? { reason: value.reason } : {}
+		};
 	}
 	function parsePreview(value, id) {
 		if (!isRecord(value) || value.id !== id) return null;
 		const outcome = value.outcome;
 		if (outcome === "trusted" || outcome === "unavailable") return {
 			id,
-			outcome
+			outcome,
+			...typeof value.reason === "string" && value.reason ? { reason: value.reason } : {}
 		};
 		if (outcome !== "preview") return null;
 		const challenge = value.challenge;
@@ -13151,7 +13242,11 @@ function guardClient(load) {
 	}
 	function parseCommit(value) {
 		const outcome = isRecord(value) ? value.outcome : void 0;
-		return outcome === "enabled" || outcome === "reloaded" || outcome === "cancelled" || outcome === "changed" || outcome === "expired" || outcome === "invalid" ? outcome : null;
+		if (outcome !== "enabled" && outcome !== "reloaded" && outcome !== "cancelled" && outcome !== "changed" && outcome !== "expired" && outcome !== "invalid") return null;
+		return {
+			outcome,
+			...isRecord(value) && typeof value.reason === "string" && value.reason ? { reason: value.reason } : {}
+		};
 	}
 	async function request(path, fields, signal) {
 		const body = new URLSearchParams();
@@ -13439,7 +13534,7 @@ function guardClient(load) {
 				if (previewAbort.current !== controller || controller.signal.aborted) return;
 				if (!next) throw new Error("invalid");
 				if (next.outcome === "preview") setPreview(next);
-				else setNotice(next.outcome === "trusted" ? t.trustedNote : t.unavailable);
+				else setNotice(next.outcome === "trusted" ? t.trustedNote : t.unavailable + (next.reason ? " " + next.reason : ""));
 			} catch {
 				if (previewAbort.current === controller && !controller.signal.aborted) {
 					setPreview(null);
@@ -13497,13 +13592,19 @@ function guardClient(load) {
 			const ticket = pending.current;
 			if (!ticket || ticket.id !== id) return;
 			pending.current = null;
-			let outcome = null;
+			let outcome = null, reason = "";
 			try {
 				const text = (ticket.frame.contentDocument?.body?.textContent ?? "").trim();
-				if (text) outcome = parseCommit(JSON.parse(text));
+				if (text) {
+					const parsed = parseCommit(JSON.parse(text));
+					if (parsed) {
+						outcome = parsed.outcome;
+						reason = parsed.reason ?? "";
+					}
+				}
 			} catch {}
 			setSubmitting(false);
-			setNotice(outcome ? commitText[outcome] : t.commitError);
+			setNotice(outcome ? commitText[outcome] + (outcome === "invalid" && reason ? " — " + reason : "") : t.commitError);
 		}
 		if (!id) return null;
 		const shownStatus = status && status.id === id ? status : null;
@@ -13546,7 +13647,7 @@ function guardClient(load) {
 			role: "note",
 			"aria-label": t.setupTitle,
 			style: css.guide
-		}, h("div", { style: css.guideTitle }, t.setupTitle), h("div", { style: css.guideText }, t.setupIntro, h("code", { style: css.guidePath }, POLICY_PATH), t.setupIntroAfter), h("div", { style: css.guideText }, t.setupHow), h("div", { style: css.templateNote }, t.templateNote), h("pre", {
+		}, h("div", { style: css.guideTitle }, t.setupTitle), h("div", { style: css.guideText }, t.setupIntro, h("code", { style: css.guidePath }, POLICY_PATH), t.setupIntroAfter), shownStatus?.reason ? h("div", { style: css.guideText }, shownStatus.reason) : null, h("div", { style: css.guideText }, t.setupHow), h("div", { style: css.templateNote }, t.templateNote), h("pre", {
 			style: css.pre,
 			tabIndex: 0,
 			"aria-label": t.templateLabel

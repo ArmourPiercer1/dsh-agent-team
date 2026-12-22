@@ -16,14 +16,17 @@ window.__ModuleLoader__.load({ id: "dsh-session-guard", factory: function guardC
             if (!isRecord(value) || value.id !== id)
                 return null;
             const state = value.state;
-            return state === 'hidden' || state === 'paused' || state === 'trusted' || state === 'needs-review' || state === 'changed' ? { state, id } : null;
+            if (state !== 'hidden' && state !== 'paused' && state !== 'trusted' && state !== 'needs-review' && state !== 'changed')
+                return null;
+            return { state, id, ...(typeof value.reason === 'string' && value.reason ? { reason: value.reason } : {}) };
         }
         function parsePreview(value, id) {
             if (!isRecord(value) || value.id !== id)
                 return null;
             const outcome = value.outcome;
-            if (outcome === 'trusted' || outcome === 'unavailable')
-                return { id, outcome };
+            if (outcome === 'trusted' || outcome === 'unavailable') {
+                return { id, outcome, ...(typeof value.reason === 'string' && value.reason ? { reason: value.reason } : {}) };
+            }
             if (outcome !== 'preview')
                 return null;
             const challenge = value.challenge;
@@ -39,7 +42,9 @@ window.__ModuleLoader__.load({ id: "dsh-session-guard", factory: function guardC
         }
         function parseCommit(value) {
             const outcome = isRecord(value) ? value.outcome : undefined;
-            return outcome === 'enabled' || outcome === 'reloaded' || outcome === 'cancelled' || outcome === 'changed' || outcome === 'expired' || outcome === 'invalid' ? outcome : null;
+            if (outcome !== 'enabled' && outcome !== 'reloaded' && outcome !== 'cancelled' && outcome !== 'changed' && outcome !== 'expired' && outcome !== 'invalid')
+                return null;
+            return { outcome, ...(isRecord(value) && typeof value.reason === 'string' && value.reason ? { reason: value.reason } : {}) };
         }
         async function request(path, fields, signal) {
             const body = new URLSearchParams();
@@ -151,7 +156,7 @@ window.__ModuleLoader__.load({ id: "dsh-session-guard", factory: function guardC
                     if (next.outcome === 'preview')
                         setPreview(next);
                     else
-                        setNotice(next.outcome === 'trusted' ? t.trustedNote : t.unavailable);
+                        setNotice(next.outcome === 'trusted' ? t.trustedNote : t.unavailable + (next.reason ? ' ' + next.reason : ''));
                 }
                 catch {
                     if (previewAbort.current === controller && !controller.signal.aborted) {
@@ -210,15 +215,20 @@ window.__ModuleLoader__.load({ id: "dsh-session-guard", factory: function guardC
                 if (!ticket || ticket.id !== id)
                     return;
                 pending.current = null;
-                let outcome = null;
+                let outcome = null, reason = '';
                 try {
                     const text = (ticket.frame.contentDocument?.body?.textContent ?? '').trim();
-                    if (text)
-                        outcome = parseCommit(JSON.parse(text));
+                    if (text) {
+                        const parsed = parseCommit(JSON.parse(text));
+                        if (parsed) {
+                            outcome = parsed.outcome;
+                            reason = parsed.reason ?? '';
+                        }
+                    }
                 }
                 catch { }
                 setSubmitting(false);
-                setNotice(outcome ? commitText[outcome] : t.commitError);
+                setNotice(outcome ? commitText[outcome] + (outcome === 'invalid' && reason ? ' — ' + reason : '') : t.commitError);
             }
             if (!id)
                 return null;
@@ -228,7 +238,7 @@ window.__ModuleLoader__.load({ id: "dsh-session-guard", factory: function guardC
             const showSetup = visible && shownStatus?.state === 'paused';
             const isReload = activePreview?.action === 'reload', message = submitting ? t.confirming : notice;
             const button = (label, onClick, disabled = false) => h('button', { type: 'button', disabled, onClick, style: disabled ? { ...css.button, opacity: 0.55, cursor: 'default' } : css.button }, label);
-            return h('section', { hidden: !visible, 'aria-label': t.title, 'aria-busy': reviewing || submitting, style: visible ? css.section : css.hidden }, h('iframe', { ref: (node) => { frameRef.current = node; }, name: frameName, title: t.frame, hidden: true, tabIndex: -1, style: css.hidden, onLoad: onFrameLoad }), visible ? h('span', { style: css.title }, t.title) : null, visible && shownStatus ? h('span', { style: css.muted }, stateText[shownStatus.state]) : null, visible ? button(reviewing ? t.reviewing : shownStatus?.state === 'trusted' ? t.change : t.review, () => { void review(); }, reviewing || submitting) : null, visible && message ? h('div', { role: 'status', 'aria-live': 'polite', style: css.notice }, message) : null, showSetup ? h('div', { role: 'note', 'aria-label': t.setupTitle, style: css.guide }, h('div', { style: css.guideTitle }, t.setupTitle), h('div', { style: css.guideText }, t.setupIntro, h('code', { style: css.guidePath }, POLICY_PATH), t.setupIntroAfter), h('div', { style: css.guideText }, t.setupHow), h('div', { style: css.templateNote }, t.templateNote), h('pre', { style: css.pre, tabIndex: 0, 'aria-label': t.templateLabel }, h('code', null, POLICY_TEMPLATE))) : null, visible && activePreview ? h('div', { style: css.panel }, activePreview.preview ? h('pre', { style: css.pre, tabIndex: 0, 'aria-label': t.preview }, activePreview.preview) : null, activePreview.digest ? h('div', { style: css.mono }, t.digest + activePreview.digest) : null, isReload && activePreview.previous ? h('div', { style: css.mono }, t.previous + activePreview.previous) : null, h('div', { style: css.actions }, button(isReload ? t.reload : t.confirm, event => submit(event, isReload ? 'reload' : 'enable'), submitting), button(t.cancel, event => submit(event, 'cancel'), submitting))) : null);
+            return h('section', { hidden: !visible, 'aria-label': t.title, 'aria-busy': reviewing || submitting, style: visible ? css.section : css.hidden }, h('iframe', { ref: (node) => { frameRef.current = node; }, name: frameName, title: t.frame, hidden: true, tabIndex: -1, style: css.hidden, onLoad: onFrameLoad }), visible ? h('span', { style: css.title }, t.title) : null, visible && shownStatus ? h('span', { style: css.muted }, stateText[shownStatus.state]) : null, visible ? button(reviewing ? t.reviewing : shownStatus?.state === 'trusted' ? t.change : t.review, () => { void review(); }, reviewing || submitting) : null, visible && message ? h('div', { role: 'status', 'aria-live': 'polite', style: css.notice }, message) : null, showSetup ? h('div', { role: 'note', 'aria-label': t.setupTitle, style: css.guide }, h('div', { style: css.guideTitle }, t.setupTitle), h('div', { style: css.guideText }, t.setupIntro, h('code', { style: css.guidePath }, POLICY_PATH), t.setupIntroAfter), shownStatus?.reason ? h('div', { style: css.guideText }, shownStatus.reason) : null, h('div', { style: css.guideText }, t.setupHow), h('div', { style: css.templateNote }, t.templateNote), h('pre', { style: css.pre, tabIndex: 0, 'aria-label': t.templateLabel }, h('code', null, POLICY_TEMPLATE))) : null, visible && activePreview ? h('div', { style: css.panel }, activePreview.preview ? h('pre', { style: css.pre, tabIndex: 0, 'aria-label': t.preview }, activePreview.preview) : null, activePreview.digest ? h('div', { style: css.mono }, t.digest + activePreview.digest) : null, isReload && activePreview.previous ? h('div', { style: css.mono }, t.previous + activePreview.previous) : null, h('div', { style: css.actions }, button(isReload ? t.reload : t.confirm, event => submit(event, isReload ? 'reload' : 'enable'), submitting), button(t.cancel, event => submit(event, 'cancel'), submitting))) : null);
         }
         return { inject: ['slots'], apply(ctx) {
                 const name = 'conversation.input.dock';

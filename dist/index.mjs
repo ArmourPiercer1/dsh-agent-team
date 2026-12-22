@@ -1961,6 +1961,35 @@ function parseTeamStartOptions(options) {
 //#endregion
 //#region packages/runtime/src/composition/team-http.ts
 const limit$1 = 1048576;
+const BLUEPRINT_CODE = /^[A-Z][A-Z0-9_]{0,63}$/;
+const BLUEPRINT_PATH_LIMIT = 200;
+const BLUEPRINT_MESSAGE_LIMIT = 400;
+function boundedText(value, max) {
+	if (typeof value !== "string") return void 0;
+	const clean = value.replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
+	if (!clean) return void 0;
+	if (clean.length <= max) return clean;
+	let end = max - 1;
+	const last = clean.charCodeAt(end - 1);
+	if (last >= 55296 && last <= 56319) end -= 1;
+	return clean.slice(0, end) + "…";
+}
+function blueprintFailure(error) {
+	try {
+		if (!isRecord$4(error) || error.name !== "BlueprintError") return void 0;
+		const code = typeof error.code === "string" && BLUEPRINT_CODE.test(error.code) ? error.code : void 0;
+		const path = boundedText(error.path, BLUEPRINT_PATH_LIMIT);
+		const message = boundedText(error.message, BLUEPRINT_MESSAGE_LIMIT);
+		if (code === void 0 || path === void 0 || message === void 0) return void 0;
+		return {
+			code,
+			path,
+			message
+		};
+	} catch {
+		return;
+	}
+}
 async function parse$3(req) {
 	const decoder = new TextDecoder("utf-8", { fatal: true });
 	let text = "", size = 0;
@@ -2030,6 +2059,11 @@ function registerTeamHttp(host, dispatch, ready) {
 				send(200, { value });
 			} catch (error) {
 				if (!current()) return deny();
+				const blueprint = blueprintFailure(error);
+				if (blueprint) return send(409, {
+					error: "TEAM_BLUEPRINT_INVALID",
+					...blueprint
+				});
 				const code = error instanceof Error ? error.message : "";
 				send(409, { error: /^(?:TEAM_MODEL|MODEL_)[A-Z_]+$/.test(code) || [
 					"TEAM_LEGACY_HOME",
@@ -4506,6 +4540,22 @@ function leaderCeiling(blueprint, capability, workspace) {
 	const hasSubtree = LANES$1.some((lane) => lanes[lane].length > 0);
 	if (!hasSubtree && exact.size === 0) return {};
 	for (const lane of LANES$1) lanes[lane] = [...new Set(lanes[lane])];
+	const subtree = {
+		deny: [...lanes.deny],
+		ask: [...lanes.ask],
+		allow: [...lanes.allow]
+	};
+	for (const [path, effect] of exact) {
+		let baseline = null;
+		for (const lane of LANES$1) if (subtree[lane].some((base) => coversPath(base, path))) {
+			baseline = lane;
+			break;
+		}
+		if (baseline === null) {
+			if (effect !== "deny" && !hasSubtree) return null;
+		} else if (RANK[effect] < RANK[baseline]) lanes[effect].push(path);
+	}
+	for (const lane of LANES$1) lanes[lane] = [...new Set(lanes[lane])];
 	let compiled;
 	try {
 		compiled = compilePaths({
@@ -4516,16 +4566,6 @@ function leaderCeiling(blueprint, capability, workspace) {
 		}, root);
 	} catch {
 		return null;
-	}
-	for (const [path, effect] of exact) {
-		let baseline = null;
-		for (const lane of LANES$1) if (lanes[lane].some((base) => coversPath(base, path))) {
-			baseline = lane;
-			break;
-		}
-		if (baseline === null) {
-			if (effect !== "deny") return null;
-		} else if (RANK[effect] < RANK[baseline]) return null;
 	}
 	if (!hasSubtree) return {};
 	const rules = {};
@@ -12154,6 +12194,148 @@ function decode5(raw) {
 	};
 }
 //#endregion
+//#region packages/domain/blueprint/src/permissions.ts
+const ROOT = "@WORKSPACE@";
+const POLICY = "$.member.capabilities.permissions";
+const LANES = [
+	"allow",
+	"ask",
+	"deny"
+];
+const GOVERNED_TOOLS = new Set(PERMISSION_TOOLS);
+function resolvePath(value, path, workspace) {
+	const raw = text$10(value, path);
+	let input = raw;
+	if (raw === ROOT) input = workspace;
+	else if (raw.startsWith(ROOT + "/")) input = (workspace === "/" ? "" : workspace) + raw.slice(11);
+	try {
+		return canonicalPath(input, workspace);
+	} catch {
+		invalid$5(path, "must resolve to a canonical path");
+	}
+}
+const ABSOLUTE_LOCATOR = /^(?:[A-Za-z]:)?[\\/]/;
+const IO_AXES = ["read", "write"];
+const PATH_RULES = [
+	"allow",
+	"ask",
+	"deny"
+];
+function locatorNamespace(locator) {
+	return ABSOLUTE_LOCATOR.test(locator) ? "absolute" : "workspace";
+}
+function canonicalLocator(value, path, workspace) {
+	if (workspace !== void 0) return resolvePath(value, path, workspace);
+	const raw = text$10(value, path);
+	if (locatorNamespace(raw) === "absolute") return resolvePath(raw, path, "/");
+	const virtual = resolvePath(raw, path, "/");
+	return virtual === "/" ? ROOT : ROOT + virtual;
+}
+function normalizeIoPaths(io, path, workspace) {
+	const normalized = { ...io };
+	for (const axis of IO_AXES) {
+		const lane = io[axis];
+		if (lane === null || typeof lane !== "object" || Array.isArray(lane)) continue;
+		const copy = { ...lane };
+		for (const rule of PATH_RULES) {
+			const values = copy[rule];
+			if (!Array.isArray(values)) continue;
+			copy[rule] = values.map((value, index) => typeof value === "string" ? canonicalLocator(value, `${path}.${axis}.${rule}[${index}]`, workspace) : value);
+		}
+		normalized[axis] = copy;
+	}
+	return normalized;
+}
+function matching(policy, tool) {
+	const result = {
+		allow: [],
+		ask: [],
+		deny: []
+	};
+	for (const lane of LANES) policy[lane].forEach((rule, index) => {
+		if (rule.tool === tool) result[lane].push({
+			field: `${POLICY}.${lane}[${index}].resource`,
+			resource: rule.resource
+		});
+	});
+	return result;
+}
+function resourcePath(rule, workspace) {
+	const resource = rule.resource;
+	if (resource.kind === "any") return "/";
+	if (resource.kind === "exact") invalid$5(`${rule.field}.kind`, "exact resource cannot be represented without widening to a subtree");
+	return resolvePath(resource.path, `${rule.field}.path`, workspace);
+}
+function anyVerdict(rules) {
+	for (const lane of [
+		"deny",
+		"ask",
+		"allow"
+	]) if (rules[lane].some((rule) => rule.resource.kind === "any")) return lane;
+}
+function wholeVerdict(rules, fallback) {
+	for (const lane of LANES) for (const rule of rules[lane]) if (rule.resource.kind !== "any") invalid$5(`${rule.field}.kind`, "resource-targeted permission cannot be represented for this tool shape");
+	return anyVerdict(rules) ?? fallback;
+}
+function wholePath(verdict) {
+	return verdict === "allow" ? {
+		allow: ["/"],
+		default: "deny"
+	} : { default: verdict };
+}
+function wholeRules(effects, verdict) {
+	return {
+		...effects.includes("read") ? { read: wholePath(verdict) } : {},
+		...effects.includes("write") ? { write: wholePath(verdict) } : {},
+		...effects.includes("execute") ? { execute: verdict } : {},
+		...effects.includes("web") ? { web: verdict } : {}
+	};
+}
+function fileRules(rules, fallback, workspace) {
+	const lists = {
+		allow: [],
+		ask: [],
+		deny: []
+	};
+	for (const lane of LANES) for (const rule of rules[lane]) {
+		const entry = resourcePath(rule, workspace);
+		if (!lists[lane].includes(entry)) lists[lane].push(entry);
+	}
+	return {
+		paths: {
+			allow: lists.allow,
+			ask: lists.ask,
+			deny: lists.deny,
+			default: fallback
+		},
+		hasAllow: lists.allow.length > 0,
+		hasAsk: lists.ask.length > 0
+	};
+}
+function memberPermissions(member, capability, workspace) {
+	const capabilities = record$8(member, "$.member")["capabilities"];
+	if (capabilities === void 0) return void 0;
+	const policyValue = record$8(capabilities, "$.member.capabilities")["permissions"];
+	if (policyValue === void 0) return void 0;
+	const policy = record$8(policyValue, POLICY);
+	if (!GOVERNED_TOOLS.has(capability.key.name)) return void 0;
+	const rules = matching(policy, capability.key.name);
+	const file = capability.effects.includes("read") || capability.effects.includes("write");
+	if (capability.executor === "terminal" || capability.executor === "web" || !file) return wholeRules(capability.effects, wholeVerdict(rules, policy.default));
+	if (capability.effects.includes("web")) {
+		for (const lane of LANES) for (const rule of rules[lane]) if (rule.resource.kind !== "any") invalid$5(`${rule.field}.kind`, "resource-targeted permission cannot constrain web access for this tool shape");
+	}
+	const { paths, hasAllow, hasAsk } = fileRules(rules, policy.default, workspace);
+	const whole = anyVerdict(rules);
+	const launch = whole === "deny" || whole === "ask" ? whole : hasAllow ? "allow" : hasAsk ? "ask" : policy.default;
+	return {
+		...capability.effects.includes("read") ? { read: paths } : {},
+		...capability.effects.includes("write") ? { write: paths } : {},
+		...capability.effects.includes("execute") ? { execute: launch } : {},
+		...capability.effects.includes("web") ? { web: whole ?? policy.default } : {}
+	};
+}
+//#endregion
 //#region packages/domain/blueprint/src/version6.ts
 const SCHEMA_VERSION = 6;
 const SANDBOX_BACKENDS = ["landlock", "bwrap"];
@@ -12327,9 +12509,72 @@ function checkSandboxPaths(lanes, backend) {
 	const activeRead = activeLane(read);
 	return backend === "landlock" ? checkLandlock(activeRead, activeWrite) : checkBwrap(activeRead, activeWrite);
 }
-function intersectEffective(ceilingIo, bindingIo, restrictions, axis) {
-	let lane = intersectPathRuleSets(toPathRuleSet(ceilingIo[axis]), toPathRuleSet(bindingIo[axis]));
-	for (const restriction of restrictions) lane = intersectPathRuleSets(lane, toPathRuleSet(restriction.io[axis]));
+const LOCATOR_RULES = [
+	"allow",
+	"ask",
+	"deny"
+];
+function sourceLaneNamespace(io, path, axis, workspace) {
+	if (workspace !== void 0) return void 0;
+	let expected;
+	const lane = io[axis];
+	if (!isObjectRecord(lane)) return void 0;
+	for (const rule of LOCATOR_RULES) {
+		const values = lane[rule];
+		if (!isUnknownArray(values)) continue;
+		for (const [index, value] of values.entries()) {
+			if (typeof value !== "string") continue;
+			const namespace = locatorNamespace(value);
+			if (expected === void 0) expected = namespace;
+			else if (namespace !== expected) invalid$5(`${path}.${axis}.${rule}[${String(index)}]`, "cannot mix absolute and workspace-relative (@WORKSPACE@ or relative) locators in one lane; use one locator namespace so coverage can be compared", "MALFORMED_DTO");
+		}
+	}
+	return expected;
+}
+function assertLaneWithin(innerIo, outerIo, innerIoPath, outerIoPath, limitLabel, violationCode, workspace) {
+	const inner = normalizeIoPaths(innerIo, innerIoPath, workspace);
+	const outer = normalizeIoPaths(outerIo, outerIoPath, workspace);
+	for (const axis of AXES) {
+		const innerNamespace = sourceLaneNamespace(innerIo, innerIoPath, axis, workspace);
+		const outerNamespace = sourceLaneNamespace(outerIo, outerIoPath, axis, workspace);
+		const innerLane = inner[axis];
+		const outerLane = outer[axis];
+		if (!isObjectRecord(innerLane)) invalid$5(`${innerIoPath}.${axis}`, "tool restriction io must declare its read and write lanes", "INVALID_IO_BLOCK");
+		if (!isObjectRecord(outerLane)) invalid$5(`${outerIoPath}.${axis}`, "the limiting io declaration is missing a read or write lane", "INVALID_IO_BLOCK");
+		if (workspace === void 0 && innerNamespace !== void 0 && outerNamespace !== void 0 && innerNamespace !== outerNamespace) continue;
+		if (!laneWithinLane(toPathRuleSet(innerLane), toPathRuleSet(outerLane))) invalid$5(`${innerIoPath}.${axis}`, `tool restriction ${axis} lane exceeds the ${limitLabel}; restrictions may only narrow it, including deny exceptions and ask/allow precedence`, violationCode);
+	}
+	if (networkLevel$1(innerIo, innerIoPath) > networkLevel$1(outerIo, outerIoPath)) invalid$5(`${innerIoPath}.network`, `tool restriction network lane exceeds the ${limitLabel}; restrictions may only narrow network access`, violationCode);
+}
+function networkLevel$1(io, ioPath) {
+	const network = record$8(io["network"], `${ioPath}.network`);
+	const mode = oneOf$2(network["mode"], `${ioPath}.network.mode`, NETWORK_MODES);
+	if (mode === "restricted") invalid$5(`${ioPath}.network.mode`, "Network destination filtering is unsupported in v7 tool restrictions", "UNSUPPORTED_NETWORK_FILTERING");
+	if (mode === "allow") return 2;
+	return oneOf$2(network["default"], `${ioPath}.network.default`, ["deny", "ask"]) === "deny" ? 0 : 1;
+}
+function validateRestrictionBounds(ceilings, bindings, workspace) {
+	for (const [ceilingIndex, ceiling] of ceilings.entries()) {
+		const ceilingIoPath = `$.memberIoCeilings[${String(ceilingIndex)}].io`;
+		for (const restriction of ceiling.toolRestrictions) {
+			const innerIoPath = `${restriction.path}.io`;
+			assertLaneWithin(restriction.io, ceiling.io, innerIoPath, ceilingIoPath, "memberIoCeilings limit", "RESTRICTION_EXCEEDS_MEMBER_CEILING", workspace);
+			const bindingIndex = bindings.findIndex((binding) => binding.owner === restriction.owner && binding.name === restriction.name);
+			const binding = bindingIndex < 0 ? void 0 : bindings[bindingIndex];
+			if (binding !== void 0) assertLaneWithin(restriction.io, binding.io, innerIoPath, `$.toolBindings[${String(bindingIndex)}].io`, "declared tool binding", "RESTRICTION_EXCEEDS_TOOL_BINDING", workspace);
+		}
+	}
+}
+function intersectEffective(sources, axis) {
+	const first = sources[0];
+	if (first === void 0) return {
+		mode: "all",
+		allow: [],
+		ask: [],
+		deny: []
+	};
+	let lane = toPathRuleSet(first.io[axis]);
+	for (const source of sources.slice(1)) lane = intersectPathRuleSets(lane, toPathRuleSet(source.io[axis]));
 	return lane;
 }
 function* possibleGrants(paths) {
@@ -12352,13 +12597,14 @@ function* possibleGrants(paths) {
 		}
 	}
 }
-function validateProcessPolicies(core) {
+function validateProcessPolicies(core, workspace) {
 	const input = record$8(core, "$");
 	const rawBackend = input["sandboxBackend"];
 	const backend = rawBackend === void 0 ? "landlock" : oneOf$2(rawBackend, "$.sandboxBackend", SANDBOX_BACKENDS);
 	const ceilings = readCeilings(input);
 	if (ceilings.length === 0) return;
 	const bindings = readBindings(input);
+	validateRestrictionBounds(ceilings, bindings, workspace);
 	if (bindings.length === 0) return;
 	const members = readMembers(input);
 	for (const [ceilingIndex, ceiling] of ceilings.entries()) {
@@ -12368,7 +12614,7 @@ function validateProcessPolicies(core) {
 			if (binding.execution.executionBoundary !== "confined-subprocess" || binding.authorization === "deny") continue;
 			if (memberDeniesBinding(member.raw, binding)) continue;
 			const restrictions = ceiling.toolRestrictions.filter((restriction) => restriction.owner === binding.owner && restriction.name === binding.name);
-			const sources = [
+			const rawSources = [
 				{
 					path: `$.memberIoCeilings[${String(ceilingIndex)}].io`,
 					io: ceiling.io
@@ -12382,16 +12628,29 @@ function validateProcessPolicies(core) {
 					io: restriction.io
 				}))
 			];
+			let pairMixed = false;
+			if (workspace === void 0) for (const axis of AXES) {
+				const namespaces = /* @__PURE__ */ new Set();
+				for (const source of rawSources) {
+					const namespace = sourceLaneNamespace(source.io, source.path, axis, workspace);
+					if (namespace !== void 0) namespaces.add(namespace);
+				}
+				if (namespaces.size > 1) pairMixed = true;
+			}
+			const sources = rawSources.map((source) => ({
+				path: source.path,
+				io: normalizeIoPaths(source.io, source.path, workspace)
+			}));
 			const refuse = (path, reason) => {
 				invalid$5(path, `${backend} ${reason} (${path})`, "MALFORMED_DTO");
 			};
 			for (const source of sources) if (oneOf$2(record$8(source.io["network"], `${source.path}.network`)["mode"], `${source.path}.network.mode`, NETWORK_MODES) === "restricted") refuse(`${source.path}.network`, "cannot enforce destination filters. Use a supported network mode.");
 			const effective = {
-				read: intersectEffective(ceiling.io, binding.io, restrictions, "read"),
-				write: intersectEffective(ceiling.io, binding.io, restrictions, "write")
+				read: intersectEffective(sources, "read"),
+				write: intersectEffective(sources, "write")
 			};
 			for (const axis of AXES) if (effective[axis].mode === "all") refuse(`$.toolBindings[${String(bindingIndex)}].io.${axis}.mode`, "requires a bounded path list on the member or the binding.");
-			for (const paths of possibleGrants(effective)) {
+			if (!pairMixed) for (const paths of possibleGrants(effective)) {
 				const result = checkSandboxPaths(paths, backend);
 				if (result.ok) continue;
 				for (const source of sources) {
@@ -12537,21 +12796,9 @@ function collectBindings(core) {
 	}
 	return byCoordinate;
 }
-function assertWithin(innerIo, outerIo, innerIoPath, outerIoPath, limitLabel, violationCode) {
-	for (const axis of ["read", "write"]) {
-		const innerLane = innerIo[axis];
-		const outerLane = outerIo[axis];
-		if (!isPlainRecord(innerLane)) invalid$5(`${innerIoPath}.${axis}`, "tool restriction io must declare its read and write lanes", INVALID_IO_CODE);
-		if (!isPlainRecord(outerLane)) invalid$5(`${outerIoPath}.${axis}`, "the limiting io declaration is missing a read or write lane", INVALID_IO_CODE);
-		if (!laneWithinLane(toPathRuleSet(innerLane), toPathRuleSet(outerLane))) invalid$5(`${innerIoPath}.${axis}`, `tool restriction ${axis} lane exceeds the ${limitLabel}; restrictions may only narrow it, including deny exceptions and ask/allow precedence`, violationCode);
-	}
-	if (networkLevel(innerIo, innerIoPath) > networkLevel(outerIo, outerIoPath)) invalid$5(`${innerIoPath}.network`, `tool restriction network lane exceeds the ${limitLabel}; restrictions may only narrow network access`, violationCode);
-}
-function parseCeilingRestrictions(rawRestrictions, ceiling, ceilingIndex, bindings) {
-	const basePath = `$.memberIoCeilings[${ceilingIndex}]`;
-	const restrictionsPath = `${basePath}.toolRestrictions`;
+function parseCeilingRestrictions(rawRestrictions, ceilingIndex, bindings) {
+	const restrictionsPath = `${`$.memberIoCeilings[${ceilingIndex}]`}.toolRestrictions`;
 	const rawItems = list$3(rawRestrictions, restrictionsPath);
-	const ceilingIo = requireIo(ceiling["io"], `${basePath}.io`);
 	const seen = /* @__PURE__ */ new Set();
 	const result = [];
 	for (const [index, rawItem] of rawItems.entries()) {
@@ -12565,13 +12812,9 @@ function parseCeilingRestrictions(rawRestrictions, ceiling, ceilingIndex, bindin
 		const matches = bindings.get(key);
 		if (matches === void 0 || matches.length === 0) invalid$5(`${itemPath}.name`, `tool restriction does not match a declared toolBindings owner/name pair; v7 restrictions cannot introduce tools or change ownership`, "UNKNOWN_TOOL_BINDING");
 		if (matches.length > 1) invalid$5(`${itemPath}.name`, `tool restriction matches more than one declared toolBindings entry; the binding source/ownership is ambiguous`, "AMBIGUOUS_TOOL_BINDING");
-		const binding = matches[0];
-		if (binding === void 0) invalid$5(`${itemPath}.name`, `tool restriction has no usable tool binding`, "UNKNOWN_TOOL_BINDING");
+		if (matches[0] === void 0) invalid$5(`${itemPath}.name`, `tool restriction has no usable tool binding`, "UNKNOWN_TOOL_BINDING");
 		const io = ioBlock(item["io"], `${itemPath}.io`);
 		networkLevel(io, `${itemPath}.io`);
-		assertWithin(io, ceilingIo, `${itemPath}.io`, `${basePath}.io`, `memberIoCeilings limit`, "RESTRICTION_EXCEEDS_MEMBER_CEILING");
-		const bindingIoPath = `$.toolBindings[${binding.index}].io`;
-		assertWithin(io, requireIo(binding.value["io"], bindingIoPath), `${itemPath}.io`, bindingIoPath, `declared tool binding`, "RESTRICTION_EXCEEDS_TOOL_BINDING");
 		result.push({
 			owner,
 			name,
@@ -12646,7 +12889,7 @@ function decode7(raw) {
 		for (const [index, rawRestrictions] of extracted.byIndex.entries()) {
 			const ceilingRaw = normalizedCeilings[index];
 			if (index < 0 || index >= normalizedCeilings.length || !isPlainRecord(ceilingRaw)) invalid$5(`$.memberIoCeilings[${index}]`, "normalized member ceiling is missing for declared toolRestrictions", INVALID_PROJECTION_CODE);
-			restrictionsByIndex.set(index, parseCeilingRestrictions(rawRestrictions, ceilingRaw, index, bindings));
+			restrictionsByIndex.set(index, parseCeilingRestrictions(rawRestrictions, index, bindings));
 		}
 	}
 	const data = attachRestrictions({
@@ -12855,114 +13098,6 @@ function decodeBlueprint(source) {
 	});
 }
 //#endregion
-//#region packages/domain/blueprint/src/permissions.ts
-const ROOT = "@WORKSPACE@";
-const POLICY = "$.member.capabilities.permissions";
-const LANES = [
-	"allow",
-	"ask",
-	"deny"
-];
-function resolvePath(value, path, workspace) {
-	const raw = text$10(value, path);
-	let input = raw;
-	if (raw === ROOT) input = workspace;
-	else if (raw.startsWith(ROOT + "/")) input = (workspace === "/" ? "" : workspace) + raw.slice(11);
-	try {
-		return canonicalPath(input, workspace);
-	} catch {
-		invalid$5(path, "must resolve to a canonical path");
-	}
-}
-function matching(policy, tool) {
-	const result = {
-		allow: [],
-		ask: [],
-		deny: []
-	};
-	for (const lane of LANES) policy[lane].forEach((rule, index) => {
-		if (rule.tool === tool) result[lane].push({
-			field: `${POLICY}.${lane}[${index}].resource`,
-			resource: rule.resource
-		});
-	});
-	return result;
-}
-function resourcePath(rule, workspace) {
-	const resource = rule.resource;
-	if (resource.kind === "any") return "/";
-	if (resource.kind === "exact") invalid$5(`${rule.field}.kind`, "exact resource cannot be represented without widening to a subtree");
-	return resolvePath(resource.path, `${rule.field}.path`, workspace);
-}
-function anyVerdict(rules) {
-	for (const lane of [
-		"deny",
-		"ask",
-		"allow"
-	]) if (rules[lane].some((rule) => rule.resource.kind === "any")) return lane;
-}
-function wholeVerdict(rules, fallback) {
-	for (const lane of LANES) for (const rule of rules[lane]) if (rule.resource.kind !== "any") invalid$5(`${rule.field}.kind`, "resource-targeted permission cannot be represented for this tool shape");
-	return anyVerdict(rules) ?? fallback;
-}
-function wholePath(verdict) {
-	return verdict === "allow" ? {
-		allow: ["/"],
-		default: "deny"
-	} : { default: verdict };
-}
-function wholeRules(effects, verdict) {
-	return {
-		...effects.includes("read") ? { read: wholePath(verdict) } : {},
-		...effects.includes("write") ? { write: wholePath(verdict) } : {},
-		...effects.includes("execute") ? { execute: verdict } : {},
-		...effects.includes("web") ? { web: verdict } : {}
-	};
-}
-function fileRules(rules, fallback, workspace) {
-	const lists = {
-		allow: [],
-		ask: [],
-		deny: []
-	};
-	for (const lane of LANES) for (const rule of rules[lane]) {
-		const entry = resourcePath(rule, workspace);
-		if (!lists[lane].includes(entry)) lists[lane].push(entry);
-	}
-	return {
-		paths: {
-			allow: lists.allow,
-			ask: lists.ask,
-			deny: lists.deny,
-			default: fallback
-		},
-		hasAllow: lists.allow.length > 0,
-		hasAsk: lists.ask.length > 0
-	};
-}
-function memberPermissions(member, capability, workspace) {
-	const capabilities = record$8(member, "$.member")["capabilities"];
-	if (capabilities === void 0) return void 0;
-	const policyValue = record$8(capabilities, "$.member.capabilities")["permissions"];
-	if (policyValue === void 0) return void 0;
-	const policy = record$8(policyValue, POLICY);
-	const rules = matching(policy, capability.key.name);
-	const file = capability.effects.includes("read") || capability.effects.includes("write");
-	if (capability.executor === "terminal" || capability.executor === "web" || !file) return wholeRules(capability.effects, wholeVerdict(rules, policy.default));
-	if (capability.effects.includes("web")) {
-		for (const lane of LANES) for (const rule of rules[lane]) if (rule.resource.kind !== "any") invalid$5(`${rule.field}.kind`, "resource-targeted permission cannot constrain web access for this tool shape");
-	}
-	const { paths, hasAllow, hasAsk } = fileRules(rules, policy.default, workspace);
-	const whole = anyVerdict(rules);
-	const launch = whole === "deny" || whole === "ask" ? whole : hasAllow ? "allow" : hasAsk ? "ask" : policy.default;
-	return {
-		...capability.effects.includes("read") ? { read: paths } : {},
-		...capability.effects.includes("write") ? { write: paths } : {},
-		...capability.effects.includes("execute") ? { execute: launch } : {},
-		...capability.effects.includes("web") ? { web: whole ?? policy.default } : {}
-	};
-}
-//#endregion
 //#region packages/domain/blueprint/src/mapping.ts
 function pathList(value, path, workspace) {
 	const paths = list$3(value, path).map((item, index) => resolvePath(item, `${path}[${index}]`, workspace));
@@ -13089,7 +13224,7 @@ function memberPolicy(doc, templateId, context, registry, deployment) {
 	}
 	const rawBindings = doc.data["toolBindings"];
 	const bindings = rawBindings === void 0 ? [] : list$3(rawBindings, "$.toolBindings");
-	if (doc.version === 4 || doc.version === 5) validateProcessPolicies(doc.data);
+	if (doc.version >= 4) validateProcessPolicies(doc.data, workspace);
 	const tools = [], capabilities = [], seen = /* @__PURE__ */ new Set();
 	for (const [index, item] of bindings.entries()) {
 		const path = `$.toolBindings[${index}]`, binding = record$8(item, path);
@@ -17225,7 +17360,7 @@ function recordedDecisions(tx, subject, leader, requester, now) {
 		if (!sameLink$1(item.payload.actor, requester) || item.payload.requester !== requester.member || seen.has(item.id)) corrupt();
 		seen.add(item.id);
 		if (item.status === "pending" && item.payload.deadline > now) unverified = true;
-		if (item.status === "denied" || item.status === "approved" || item.status === "consumed") resolved.push(describe(tx, item));
+		if (item.status === "denied" || item.status === "approved" || item.status === "consumed" || item.status === "expired") resolved.push(describe(tx, item));
 	}
 	return {
 		resolved,
@@ -17309,7 +17444,7 @@ function createApprovalQueries(options) {
 			seen.add(item.id);
 			if (!access(item, admitted)) continue;
 			if (item.status !== "pending") {
-				if (item.status === "approved" || item.status === "consumed" || item.status === "denied") resolved?.(item);
+				if (item.status === "approved" || item.status === "consumed" || item.status === "denied" || item.status === "expired") resolved?.(item);
 				continue;
 			}
 			if (state === void 0) state = loadLive(tx, admitted);
@@ -17505,7 +17640,7 @@ function allowed(config, caller, action, requester) {
 	if (action === "request" || action === "consume" || action === "withdraw") {
 		if (!own) return false;
 	} else if (action === "wait" || DECISIONS.has(action)) {
-		if (caller.role !== "leader" && !((action === "approve" || action === "deny") && config.officer && sameLink$1(caller, config.officer))) return false;
+		if (caller.role !== "leader" && !((action === "approve" || action === "deny") && config.officer && sameLink$1(caller, config.officer)) && !(action === "expire" && own)) return false;
 	} else if (caller.role !== "leader" && !own) return false;
 	try {
 		return config.authorize(caller, action, requester) === true;
@@ -17860,7 +17995,7 @@ function shellAccess(active, generation, installation) {
 		authorize(caller, op, member) {
 			if (member !== link.member || generation.signal.aborted) return false;
 			if (sameLink$1(caller, leader) || reviewer && sameLink$1(caller, reviewer)) return op === "approve" || op === "deny";
-			return sameLink$1(caller, link) && (op === "request" || op === "consume" || op === "withdraw");
+			return sameLink$1(caller, link) && (op === "request" || op === "consume" || op === "withdraw" || op === "expire");
 		}
 	});
 	const review = authority(() => false);
@@ -17901,6 +18036,12 @@ function shellAccess(active, generation, installation) {
 		lookup,
 		withdraw(id) {
 			return review.decide(MEMBER, "withdraw", id, context.revision);
+		},
+		expire(id) {
+			if (!live()) return null;
+			const found = lookup(id);
+			if (!found || found.item.status !== "pending" || signals.clock.now() < found.item.payload.deadline) return null;
+			return review.decide(MEMBER, "expire", id, context.revision);
 		},
 		decide(id, revision, decision, reviewer, note) {
 			if (!live() || revision !== context.revision) return null;
@@ -23316,7 +23457,10 @@ async function waitForDecision({ signals }, review, id, deadline, signal) {
 	}
 	const found = review.lookup(id);
 	if (!signal.aborted && review.live() && signals.clock.now() < deadline && found?.item.status === "approved") return found;
-	if (found?.item.status === "pending") review.withdraw(id);
+	if (found?.item.status === "pending") {
+		if (review.live() && signals.clock.now() >= deadline) review.expire(id);
+		else review.withdraw(id);
+	}
 	return null;
 }
 async function askShell(active, installation, input, cancellation) {

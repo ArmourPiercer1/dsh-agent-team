@@ -35,7 +35,57 @@ var teamUi = (function(exports, react) {
 		TEAM_MODEL_REQUIRED: "请先在 DSH 里选择一个默认模型。",
 		TEAM_MODEL_PROVIDER_UNAVAILABLE: "请先在 DSH 中配置蓝图要求的模型服务。"
 	};
-	const reason = (e) => e instanceof Error && errors[e.message] || "暂时无法完成操作，请刷新后重试。";
+	const BLUEPRINT_CODE = /^[A-Z][A-Z0-9_]{0,63}$/;
+	const BLUEPRINT_PATH_LIMIT = 200;
+	const BLUEPRINT_MESSAGE_LIMIT = 400;
+	const REASON_LIMIT = 600;
+	function bounded(value, max) {
+		if (typeof value !== "string") return void 0;
+		const clean = value.replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
+		if (!clean) return void 0;
+		if (clean.length <= max) return clean;
+		let end = max - 1;
+		const last = clean.charCodeAt(end - 1);
+		if (last >= 55296 && last <= 56319) end -= 1;
+		return clean.slice(0, end) + "…";
+	}
+	var RequestError = class extends Error {
+		code;
+		path;
+		detail;
+		constructor(error, blueprint) {
+			super(error);
+			this.name = "RequestError";
+			this.code = blueprint?.code;
+			this.path = blueprint?.path;
+			this.detail = blueprint?.message;
+		}
+	};
+	function blueprintDetail(reply) {
+		try {
+			if (typeof reply !== "object" || reply === null || Array.isArray(reply)) return void 0;
+			const fields = reply;
+			if (fields["error"] !== "TEAM_BLUEPRINT_INVALID") return void 0;
+			const code = typeof fields["code"] === "string" && BLUEPRINT_CODE.test(fields["code"]) ? fields["code"] : void 0;
+			const path = bounded(fields["path"], BLUEPRINT_PATH_LIMIT);
+			const message = bounded(fields["message"], BLUEPRINT_MESSAGE_LIMIT);
+			if (code === void 0 || path === void 0 || message === void 0) return void 0;
+			return {
+				code,
+				path,
+				message
+			};
+		} catch {
+			return;
+		}
+	}
+	const reason = (e) => {
+		if (e instanceof RequestError && e.code && e.path && e.detail) {
+			const detail = e.detail.includes(e.path) ? e.detail : `${e.path}: ${e.detail}`;
+			return bounded(`蓝图核对失败（${e.code}）：${detail}`, REASON_LIMIT) ?? "暂时无法完成操作，请刷新后重试。";
+		}
+		return e instanceof Error && errors[e.message] || "暂时无法完成操作，请刷新后重试。";
+	};
 	async function rpc(action, data, signal) {
 		const res = await fetch("/dsh-agent-team/v040", {
 			method: "POST",
@@ -48,7 +98,11 @@ var teamUi = (function(exports, react) {
 		});
 		if (res.status === 401 || res.status === 403) throw new Error("TEAM_OWNER_REQUIRED");
 		const reply = await res.json();
-		if (!res.ok || !Object.hasOwn(reply, "value")) throw new Error(reply.error);
+		if (!res.ok || !Object.hasOwn(reply, "value")) {
+			const blueprint = blueprintDetail(reply);
+			if (blueprint) throw new RequestError("TEAM_BLUEPRINT_INVALID", blueprint);
+			throw new Error(reply.error);
+		}
 		return reply.value;
 	}
 	function toolNames(tools) {
