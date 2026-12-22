@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
-import { appendFile, chmod, lstat, rm, unlink } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { readFile, appendFile, chmod, lstat, rm, unlink } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { buildProduct, copyBuild, verifyClosure } from '../../../scripts/v040/build.mjs'
@@ -16,6 +18,14 @@ test('a Guard archive binds the native launcher separately from its JS inputs', 
     await rm(parent, { recursive: true })
   })
   build = await buildProduct('guard', parent)
+  const lock = await readFile(new URL('../../../dev/engineering/v040/targets/native.json', import.meta.url))
+  assert.equal(build.environment.launcher.linkDigest, createHash('sha256').update(lock).digest('hex'))
+  const helper = join(build.root, 'dist/dsh-tool-guard')
+  const readelf = option => execFileSync('/usr/bin/readelf', [option, helper], {
+    env: { LC_ALL: 'C' }, encoding: 'utf8',
+  })
+  assert.match(readelf('--notes'), /x86 ISA needed: x86-64-baseline$/m)
+  assert.doesNotMatch(readelf('--program-headers'), /INTERP|Requesting program interpreter/)
   assert(Object.isFrozen(build.nativeInputs))
   assert.deepEqual(build.nativeInputs, [
     'packages/runtime/sandbox-provider/launcher/guard.c',

@@ -2,7 +2,7 @@ import { verifyReleaseTree } from './release-content.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { readFileSync, realpathSync } from 'node:fs'
+import { linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { chmod, lstat, mkdir, mkdtemp, readFile, readdir, realpath, writeFile } from 'node:fs/promises'
 import { createRequire, isBuiltin } from 'node:module'
 import { dirname, join, posix, relative, resolve } from 'node:path'
@@ -268,7 +268,7 @@ function fingerprint(product, inputs, nativeInputs) {
   return Object.freeze({
     launcher: nativeInputs.length ? {
       source: sha(json(nativeInputs.map(path => [path, digest(path)]))),
-      compiler: digest(nativeCompiler), version: run(nativeCompiler, ['-dumpfullversion']),
+      linkDigest, compiler: digest(nativeCompiler), version: run(nativeCompiler, ['-dumpfullversion']),
     } : null,
     product, source: sha(json([...inputs, manifest].map(path => [path, digest(path)]))),
     commit: run('git', ['rev-parse', 'HEAD']),
@@ -287,20 +287,83 @@ function assertLinuxBundlePlatform() {
     'unsupported Linux bundle platform: expected linux x64, got ' + process.platform + '/' + process.arch)
 }
 
+// Ubuntu builds some amd64 packages twice under the same version. Even
+// -march=x86-64 cannot undo the CPU requirements of an amd64v3 libc.a.
+// Use only the reviewed baseline objects, regardless of the runner variant.
+const linkInputs = JSON.parse(readFileSync(new URL('../../dev/engineering/v040/targets/native.json', import.meta.url)))
+const linkDigest = sha(json(linkInputs))
+
+function readOptional(path) {
+  try { return readFileSync(path) } catch (error) {
+    if (error.code !== 'ENOENT') throw error
+  }
+}
+
+function verifiedDeb({ url, sha256 }, scratch) {
+  const cache = resolve('.artifacts/v040/native', sha256 + '.deb')
+  const found = readOptional(cache)
+  const bytes = found ?? execFileSync('/usr/bin/curl', [
+    '--disable', '-fsSL', '--proto', '=https', '--max-filesize', '4194304',
+    '--retry', '2', '--max-time', '60', url,
+  ], { maxBuffer: 4 << 20, timeout: 130000 })
+  assert.equal(sha(bytes), sha256, 'native package digest mismatch: ' + url)
+  const staged = join(scratch, sha256 + '.deb')
+  writeFileSync(staged, bytes, { flag: 'wx' })
+  if (!found) {
+    mkdirSync(dirname(cache), { recursive: true })
+    try { linkSync(staged, cache) } catch (error) {
+      // A competing build may have won the race. A different filesystem
+      // simply cannot share the cache. Neither case changes our input.
+      if (!['EEXIST', 'EXDEV'].includes(error.code)) throw error
+    }
+  }
+  return staged
+}
+
+function prepareLinkInputs(scratch) {
+  const libs = join(scratch, 'lib')
+  mkdirSync(libs)
+  for (const pkg of linkInputs) {
+    const paths = Object.entries(pkg.files)
+    const unpacked = join(scratch, pkg.sha256)
+    const local = paths.every(([name, hash]) => {
+      const bytes = readOptional('/' + name)
+      return bytes && sha(bytes) === hash
+    })
+    if (!local) {
+      const deb = verifiedDeb(pkg, scratch)
+      execFileSync('/usr/bin/dpkg-deb', ['--extract', deb, unpacked], { timeout: 30000 })
+    }
+    for (const [name, hash] of paths) {
+      const bytes = readFileSync(join(local ? '/' : unpacked, name))
+      assert.equal(sha(bytes), hash, 'native object digest mismatch: ' + name)
+      writeFileSync(join(libs, posix.basename(name)), bytes, { flag: 'wx' })
+    }
+  }
+  return libs
+}
+
 function compileLinuxBundle(output, scratch) {
   assertLinuxBundlePlatform()
   const sources = nativeSources.map(source => resolve(source))
   for (const source of sources) {
     assert.equal(realpathSync(source), source, 'indirect native source ' + relative('.', source))
   }
-  execFileSync(nativeCompiler, [
-    '-static', '-std=gnu11', '-Os', '-Wall', '-Wextra', '-Werror',
-    '-Wl,--build-id=none', '-s', ...sources, '-o', output, '-lutil',
-  ], {
-    cwd: resolve('.'),
-    env: { PATH: '/usr/bin:/bin', LANG: 'C', LC_ALL: 'C', HOME: scratch, TMPDIR: scratch },
-    encoding: 'utf8',
-  })
+  const temp = mkdtempSync(join(scratch, 'link-'))
+  try {
+    const libs = prepareLinkInputs(temp)
+    execFileSync(nativeCompiler, [
+      '-march=x86-64', '-mtune=generic', '-B' + libs + '/', '-L' + libs,
+      '-static', '-std=gnu11', '-Os', '-Wall', '-Wextra', '-Werror',
+      '-Wl,--build-id=none', '-s', ...sources, '-o', output, '-lutil',
+    ], {
+      cwd: resolve('.'),
+      env: { PATH: '/usr/bin:/bin', LANG: 'C', LC_ALL: 'C', HOME: scratch, TMPDIR: scratch },
+      encoding: 'utf8',
+    })
+  } finally {
+    rmSync(temp, { recursive: true, force: true })
+  }
 }
 
 function linuxBundleBinding(nativeDigest) {
