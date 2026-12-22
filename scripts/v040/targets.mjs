@@ -329,6 +329,7 @@ export function verifyEntrypoints(read, exists = existsSync, publication = {}) {
     guard: JSON.parse(read('packages/session-guard/package.json')).version,
     formal: exists('dev/engineering/v040/deliveries/R7.2.json'),
     repair: exists('dev/engineering/v040/deliveries/R7.3.json'),
+    retrial: exists('dev/engineering/v040/deliveries/R7.4.json'),
     trial: exists('dev/engineering/v040/deliveries/R7.2首.json'),
     tag: publication.tag, mainline: publication.cutover,
   })
