@@ -5862,6 +5862,22 @@
     ]
   },
   {
+    "group": "packaging",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R7.3",
+    "variant": "legacy-reload",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-reload-legacy",
+    "name": "The cached rc31 Team export forwards to the current entry",
+    "assertions": [
+      "The archive contains the exact reload entry and rejects extra code even when both exports still match."
+    ]
+  },
+  {
     "group": "team",
     "product": "team",
     "host": "rc31",

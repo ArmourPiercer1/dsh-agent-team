@@ -1,0 +1,165 @@
+{
+  "node": "R7.3",
+  "base": "44ec0c37ebd8d25217198d18ec64be2fef81ff6e",
+  "commit": "c7a982be90bd109d0daa255dfd5a0a6fd0979c8c",
+  "paths": [
+    "README.md",
+    "dist/client.js",
+    "dist/index.mjs",
+    "docs/INSTALL.en.md",
+    "docs/INSTALL.md",
+    "docs/STATUS.md",
+    "docs/developer/v040-trial.md",
+    "package.json",
+    "packages/client/composition-shim/index.js",
+    "packages/client/src/ui/gateway.ts",
+    "packages/runtime/src/composition/team-http.ts",
+    "packages/runtime/src/composition/team.ts",
+    "packages/session-guard/package.json",
+    "packages/storage/src/index.ts",
+    "packages/storage/src/location.ts",
+    "tests/v040/packaging/release.test.mjs",
+    "tests/v040/release/reload.mjs",
+    "tests/v040/support/audit-coinstall.mjs",
+    "tests/v040/support/team-web.mjs"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash:judge-repair1119",
+  "operations": [
+    "Load the current Team from a cached rc.1 entry and keep legacy-only home data untouched with only a recovery notice.",
+    "Rebuild and install the pinned Git and package distributions. Recheck coexistence in both orders on clean profiles, rejecting stale evidence."
+  ],
+  "upstream": {
+    "R7.2首": "eca229e077af7e5bf5eb198ba7b3d217580090d2"
+  },
+  "actor": "repairpack",
+  "start": "5385bb31ed7162982b74c1ffa3c9fc3f64355d31",
+  "branch": "codex/v040-repairpack",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node tests/v040/packaging/install-rc31.mjs --host rc31 --verify-git",
+      "node --test --test-timeout=150000 --test-reporter=tap tests/v040/packaging/coinstall.test.mjs",
+      "node tests/v040/release/reload.mjs",
+      "pnpm peers check",
+      "pnpm v040 check integration",
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "420 integration cases and 96 selfchecks passed. Verified 6 installs on 4 profiles, two additional Chromium replays with byte comparisons in opposite installation orders and 4 rejected stale judgments."
+  },
+  "version": "0.4.0-alpha.4",
+  "authors": [
+    "codex:/root",
+    "repairpack"
+  ],
+  "judgment": {
+    "role": "independent",
+    "reviewer": "opencode-go/deepseek-v4.1-flash:judge-repair1119",
+    "commit": "c7a982be90bd109d0daa255dfd5a0a6fd0979c8c",
+    "verdict": "pass",
+    "digests": {
+      "team": "26472baa02841be2f5718f29a198aac721e032a0aeeced761fa51e49db836400",
+      "guard": "f77d4edad536fa4e7fcda30d47acd90add951aff92485b1c80af041a640770b3"
+    },
+    "rerun": "node tests/v040/packaging/install-rc31.mjs --host rc31 --verify-git && node --test --test-timeout=150000 --test-reporter=tap tests/v040/packaging/coinstall.test.mjs && node tests/v040/release/reload.mjs",
+    "evidence": {
+      "attempt": "trial-replay-2e6eec7e-3221-4767-bcb8-e7ac817c5276",
+      "host": "Linux x64 rc31",
+      "statementSha256": "be6521e67aa35f3f069f6b7a89a5576ae766a2d97b27e5e43a8602f9aa8406c1",
+      "statement": {
+        "schema": "v040-release-judgment.v1",
+        "challenge": "6d5a359e3c9b3391794fc6540c823d4c9b43d6866bdebfb78590bc884a3c10e6",
+        "commit": "c7a982be90bd109d0daa255dfd5a0a6fd0979c8c",
+        "digests": {
+          "team": "26472baa02841be2f5718f29a198aac721e032a0aeeced761fa51e49db836400",
+          "guard": "f77d4edad536fa4e7fcda30d47acd90add951aff92485b1c80af041a640770b3"
+        },
+        "authors": [
+          "codex:/root",
+          "repairpack"
+        ],
+        "verifier": "isolated-linux-rc31:trial-replay-2e6eec7e-3221-4767-bcb8-e7ac817c5276",
+        "commands": [
+          "node tests/v040/packaging/install-rc31.mjs --host rc31 --verify-git",
+          "node --test --test-timeout=150000 --test-reporter=tap tests/v040/packaging/coinstall.test.mjs",
+          "node tests/v040/release/reload.mjs"
+        ],
+        "evidence": {
+          "digest": "cb9bdc595c54e34c624c0168ed04309d1de164653381c1af0de52b9d5aa781b0",
+          "files": [
+            {
+              "path": "builds.json",
+              "digest": "02dc0851bfb19b19b79394467e74a16c394e36b134791d159d0137be9366268a"
+            },
+            {
+              "path": "install.log",
+              "digest": "fbae734beb0cfc88b33023893c76eb768668f348afb61d44117d18972c457373"
+            },
+            {
+              "path": "coinstall.tap",
+              "digest": "fa9f55eb716ec90e75cc8bca99cff4b82625b608c1fc5580d5dcada8806858fc"
+            },
+            {
+              "path": "reload.log",
+              "digest": "26f574fd283e9c58fca8dd50a5a93e037848f885a6875b5d34f911701b59dbf2"
+            }
+          ]
+        },
+        "verdict": "pass"
+      },
+      "installed": {
+        "installs": 6,
+        "profiles": 4,
+        "team": "26472baa02841be2f5718f29a198aac721e032a0aeeced761fa51e49db836400",
+        "guard": "f77d4edad536fa4e7fcda30d47acd90add951aff92485b1c80af041a640770b3",
+        "git": "c7a982be90bd109d0daa255dfd5a0a6fd0979c8c",
+        "content": "a40793b9be14769bd15f188a9495f3ec7761d4c887d20bb0e2407097ab95548e"
+      },
+      "tapSha256": "fa9f55eb716ec90e75cc8bca99cff4b82625b608c1fc5580d5dcada8806858fc",
+      "tap": "TAP version 13\n# Subtest: both formal packages coexist in either activation order and one-sided unload leaves the other usable\nok 1 - both formal packages coexist in either activation order and one-sided unload leaves the other usable\n  ---\n  duration_ms: 3631.890482\n  type: 'test'\n  ...\n# guard SHA-256 f77d4edad536fa4e7fcda30d47acd90add951aff92485b1c80af041a640770b3\n# team SHA-256 26472baa02841be2f5718f29a198aac721e032a0aeeced761fa51e49db836400\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 3928.722313\n",
+      "negative": 4,
+      "probes": [
+        {
+          "order": [
+            "team",
+            "guard"
+          ],
+          "files": {
+            "team/package.json": "3c631ffdda0d03f496332a5cda1f53cfc9ef566dafa2885c5d2014b38e8ec959",
+            "team/dist/client.js": "a6399a9c248420af867f8e18a22f8316fc6f6429f70e5f238de620697a16d0e6",
+            "team/dist/index.mjs": "2e26e922b9ffc524ec6d9c8e6311a9e566a56f352dd40e2028996fd3dc1a757c",
+            "team/dist/cordis.patch.yml": "025b6f16caffd786aedaebfbfa9bfffc8b65fc7dfff5305b788f2c13bc1f4441",
+            "team/dist/dsh-tool-guard": "9c748cfd2a538b60e5e94bdbab111973dbabcb72a5790cb3905f38e92f8d1a9c",
+            "team/packages/client/composition-shim/index.js": "933e191bc0b2b44aa32430d1dc65d1a25e369e27f87c1d0dfe31731f09c1cb81",
+            "guard/package.json": "6c0a15d91eef4155ceb1e48d1ed0e9c232976e723fa5ed188fbb4c3d6ed45b85",
+            "guard/dist/client.js": "e6d88ad13798db8a613248ffdeed3271e3e983ea05f70cf290519d2cad70a7d1",
+            "guard/dist/index.mjs": "7be9c8b1c63bc4e908a7eeb5fe4958ec61133c7dc9d3d03958d705d9cb2faf97",
+            "guard/dist/cordis.patch.yml": "c6dfdb09f20699ef59439c8a7050ba4385d3a3235aeae65a362708785de4100e",
+            "guard/dist/dsh-tool-guard": "9c748cfd2a538b60e5e94bdbab111973dbabcb72a5790cb3905f38e92f8d1a9c"
+          }
+        },
+        {
+          "order": [
+            "guard",
+            "team"
+          ],
+          "files": {
+            "guard/package.json": "6c0a15d91eef4155ceb1e48d1ed0e9c232976e723fa5ed188fbb4c3d6ed45b85",
+            "guard/dist/client.js": "e6d88ad13798db8a613248ffdeed3271e3e983ea05f70cf290519d2cad70a7d1",
+            "guard/dist/index.mjs": "7be9c8b1c63bc4e908a7eeb5fe4958ec61133c7dc9d3d03958d705d9cb2faf97",
+            "guard/dist/cordis.patch.yml": "c6dfdb09f20699ef59439c8a7050ba4385d3a3235aeae65a362708785de4100e",
+            "guard/dist/dsh-tool-guard": "9c748cfd2a538b60e5e94bdbab111973dbabcb72a5790cb3905f38e92f8d1a9c",
+            "team/package.json": "3c631ffdda0d03f496332a5cda1f53cfc9ef566dafa2885c5d2014b38e8ec959",
+            "team/dist/client.js": "a6399a9c248420af867f8e18a22f8316fc6f6429f70e5f238de620697a16d0e6",
+            "team/dist/index.mjs": "2e26e922b9ffc524ec6d9c8e6311a9e566a56f352dd40e2028996fd3dc1a757c",
+            "team/dist/cordis.patch.yml": "025b6f16caffd786aedaebfbfa9bfffc8b65fc7dfff5305b788f2c13bc1f4441",
+            "team/dist/dsh-tool-guard": "9c748cfd2a538b60e5e94bdbab111973dbabcb72a5790cb3905f38e92f8d1a9c",
+            "team/packages/client/composition-shim/index.js": "933e191bc0b2b44aa32430d1dc65d1a25e369e27f87c1d0dfe31731f09c1cb81"
+          }
+        }
+      ],
+      "before": "4bceeef328448e74d67d8c450e612ccd82f1120b",
+      "after": "4bceeef328448e74d67d8c450e612ccd82f1120b"
+    }
+  }
+}
