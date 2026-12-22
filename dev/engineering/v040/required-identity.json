@@ -2613,6 +2613,38 @@
     ]
   },
   {
+    "group": "browser",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "shared-standalone",
+    "variant": "separate-install",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-install-guard-solo",
+    "name": "Guard alone opens restricted sessions without Team controls",
+    "assertions": [
+      "A fresh Guard-only profile displays its policy setup with no Team button, tab, Team request or model turn."
+    ]
+  },
+  {
+    "group": "browser",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "shared-standalone",
+    "variant": "separate-install",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-install-team-solo",
+    "name": "Team alone lacks restricted-session entry and opens New Team",
+    "assertions": [
+      "A Team-only profile offers the new-team flow without a Guard preset, panel or Guard status request."
+    ]
+  },
+  {
     "group": "journeys",
     "product": "team",
     "host": "rc31",
