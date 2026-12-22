@@ -226,6 +226,9 @@ per-template tool bindings) — author it as a team-wide fact, not a Worker-only
   mutation envelope. Closed operation tokens: `assign-task create-member send-message
   report-progress request-control resolve-control archive-member restore-member
   dispose-member`. A member entry narrows the team envelope; it never widens it.
+  Every template that needs Team actions — including the LeaderTemplate — must have
+  a `memberEnvelopes` entry: a template with no entry intersects to no actions,
+  so its Leader or Member gets no Team tools at all.
   Exec tokens `bash` / `pwsh` live in the same fields and gate the §3 leader shell
   exception. Other slugs parse but are inert.
 - `policyStates[]` — `{id, description, fields}`. `fields` may only name
@@ -342,6 +345,10 @@ teamEnvelope:
     - restore-member
   deny: []
 memberEnvelopes:
+  - templateId: leader
+    envelope:
+      allow: [assign-task, create-member, send-message, resolve-control, archive-member, restore-member]
+      deny: []
   - templateId: worker
     envelope:
       allow: [send-message, report-progress, request-control]
