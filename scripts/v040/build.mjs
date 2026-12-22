@@ -1,4 +1,4 @@
-import { verifyReleaseTree } from './release-content.mjs'
+import { forwarder, reloadEntry, verifyReleaseTree } from './release-content.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -203,6 +203,10 @@ async function inspectClosure(root, product, assets = []) {
   const manifest = JSON.parse(source('package.json'))
   const { name } = target(product)
   assert.equal(manifest.name, name)
+  if (product === 'team' && manifest.files?.includes(reloadEntry)) {
+    assert.deepEqual(manifest.files, ['dist', reloadEntry])
+    assert.equal(source(reloadEntry), forwarder, 'unexpected rc.1 reload entry')
+  }
   const client = await clientFor(product)
   const exports = { '.': './dist/index.mjs', './package.json': './package.json' }
   if (client !== null) {
@@ -434,6 +438,10 @@ async function compile(product, root) {
       await writeFile(join(root, 'dist/client.js'), client.code)
       inputs.push(...client.inputs)
       inputs.sort()
+    }
+    if (product === 'team' && manifest.files?.includes(reloadEntry)) {
+      await mkdir(join(root, dirname(reloadEntry)), { recursive: true })
+      await writeFile(join(root, reloadEntry), forwarder)
     }
     const rows = [{ insert: [{ id: manifest.name, name: manifest.name }] }]
     await writeFile(join(root, 'package.json'), json(manifest))

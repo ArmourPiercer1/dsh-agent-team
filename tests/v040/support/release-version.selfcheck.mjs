@@ -4,6 +4,7 @@ import { releaseVersion } from '../../../scripts/v040/release-version.mjs'
 
 const DEV = '0.4.0-alpha.0'
 const TRIAL = '0.4.0-alpha.3'
+const PATCH = '0.4.0-alpha.4'
 const FORMAL = '0.4.0'
 const MAINTENANCE = ['0.4.1', '0.4.2']
 
@@ -43,7 +44,7 @@ test('0.4.0-alpha.0 is usable only as an unpublished development manifest', () =
     rejects(label, DEV, options)
 })
 
-test('0.4.0-alpha.3 builds before delivery and tags only after trial delivery', () => {
+test('0.4.0-alpha.3 remains buildable but cannot be retagged', () => {
   accepts('build and checks before delivery', TRIAL)
   for (const [label, options] of [
     ['matching trial tag before delivery', { tag: `v${TRIAL}` }],
@@ -53,13 +54,24 @@ test('0.4.0-alpha.3 builds before delivery and tags only after trial delivery', 
     rejects(label, TRIAL, options)
 
   accepts('build and checks after trial delivery', TRIAL, { trial: true })
-  accepts('matching trial tag after delivery', TRIAL, { trial: true, tag: `v${TRIAL}` })
+  rejects('original tag on the new release line', TRIAL, { trial: true, tag: `v${TRIAL}` })
   for (const [label, options] of [
     ['formal tag on trial version', { trial: true, tag: `v${FORMAL}` }],
     ['different trial tag', { trial: true, tag: 'v0.4.0-alpha.2' }],
     ['mainline after trial delivery', { trial: true, mainline: true }],
   ])
     rejects(label, TRIAL, options)
+})
+
+test('the next trial requires its own delivery and cannot reuse the original approval', () => {
+  rejects('build before first trial', PATCH)
+  accepts('prepare the repair', PATCH, { trial: true })
+  rejects('original trial evidence only', PATCH, { trial: true, tag: `v${PATCH}` })
+  rejects('cannot switch back', TRIAL, { trial: true, repair: true })
+  rejects('cannot skip the repair', FORMAL, { trial: true })
+  accepts('verified repair', PATCH, { trial: true, repair: true, tag: `v${PATCH}` })
+  rejects('wrong tag', PATCH, { trial: true, repair: true, tag: `v${TRIAL}` })
+  rejects('no cutover', PATCH, { trial: true, repair: true, mainline: true })
 })
 
 test('0.4.0 requires trial delivery and gates release actions on formal delivery', () => {
@@ -70,35 +82,35 @@ test('0.4.0 requires trial delivery and gates release actions on formal delivery
   ])
     rejects(label, FORMAL, options)
 
-  accepts('build and checks after trial delivery', FORMAL, { trial: true })
+  accepts('build and checks after trial delivery', FORMAL, { trial: true, repair: true })
   for (const [label, options] of [
-    ['formal tag before formal delivery', { trial: true, tag: `v${FORMAL}` }],
-    ['mainline before formal delivery', { trial: true, mainline: true }],
-    ['trial tag on formal version', { trial: true, tag: `v${TRIAL}` }],
+    ['formal tag before formal delivery', { trial: true, repair: true, tag: `v${FORMAL}` }],
+    ['mainline before formal delivery', { trial: true, repair: true, mainline: true }],
+    ['trial tag on formal version', { trial: true, repair: true, tag: `v${TRIAL}` }],
   ])
     rejects(label, FORMAL, options)
 
   for (const [label, options] of [
-    ['build, checks and formal acceptance', { trial: true, formal: true }],
-    ['formal tag', { trial: true, formal: true, tag: `v${FORMAL}` }],
-    ['first mainline switch', { trial: true, formal: true, mainline: true }],
+    ['build, checks and formal acceptance', { trial: true, repair: true, formal: true }],
+    ['formal tag', { trial: true, repair: true, formal: true, tag: `v${FORMAL}` }],
+    ['first mainline switch', { trial: true, repair: true, formal: true, mainline: true }],
     [
       'formal tag and mainline switch together',
-      { trial: true, formal: true, tag: `v${FORMAL}`, mainline: true },
+      { trial: true, repair: true, formal: true, tag: `v${FORMAL}`, mainline: true },
     ],
   ])
     accepts(label, FORMAL, options)
-  rejects('mismatched formal tag', FORMAL, { trial: true, formal: true, tag: `v${TRIAL}` })
+  rejects('mismatched formal tag', FORMAL, { trial: true, repair: true, formal: true, tag: `v${TRIAL}` })
 })
 
 test('0.4.1 and later maintenance versions allow only normal development checks', () => {
   for (const team of MAINTENANCE) {
     rejects(`${team} before a formal release`, team)
-    accepts(`${team} development checks after v0.4.0 delivery`, team, { trial: true, formal: true })
+    accepts(`${team} development checks after v0.4.0 delivery`, team, { trial: true, repair: true, formal: true })
     for (const [label, options] of [
-      ['reusing v0.4.0 tag after delivery', { trial: true, formal: true, tag: `v${FORMAL}` }],
-      ['tagging the maintenance version', { trial: true, formal: true, tag: `v${team}` }],
-      ['first mainline switch after delivery', { trial: true, formal: true, mainline: true }],
+      ['reusing v0.4.0 tag after delivery', { trial: true, repair: true, formal: true, tag: `v${FORMAL}` }],
+      ['tagging the maintenance version', { trial: true, repair: true, formal: true, tag: `v${team}` }],
+      ['first mainline switch after delivery', { trial: true, repair: true, formal: true, mainline: true }],
       ['formal record without trial record', { formal: true }],
     ])
       rejects(`${team}: ${label}`, team, options)
@@ -107,6 +119,6 @@ test('0.4.1 and later maintenance versions allow only normal development checks'
 
 test('an early release cannot be recast as a later maintenance version', () => {
   for (const v of ['0.4.0-alpha.2', '0.4.0-alpha.4', '0.3.9', '0.4.01', '', '0.4.1+', '0.4']) {
-    rejects('invalid maintenance version ' + v, v, { trial: true, formal: true })
+    rejects('invalid maintenance version ' + v, v, { trial: true, repair: true, formal: true })
   }
 })

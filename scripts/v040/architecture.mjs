@@ -4,12 +4,13 @@ import { existsSync } from 'node:fs'
 import { checkBoundaries } from './boundaries.mjs'
 import { source, git } from './trees.mjs'
 
+import { reloadEntry } from './release-content.mjs'
 import { units } from './targets.mjs'
 
-// These two bundled outputs are independently reproduced from source.
+// The bundles and exact rc.1 reload forwarder are independently reproduced from source.
 // No other JS in the package (including a neighbour in dist/) is exempt.
 export const isProductSource = file => file.startsWith('packages/') && /\.[cm]?[jt]sx?$/.test(file) &&
-  file !== 'packages/session-guard/dist/client.js' && file !== 'packages/session-guard/dist/index.mjs'
+  file !== reloadEntry && file !== 'packages/session-guard/dist/client.js' && file !== 'packages/session-guard/dist/index.mjs'
 
 export function inspect(sha, dirty = []) {
   const added = git('diff', '--no-renames', '--name-only', '-z', '--diff-filter=ACMRT', 'v0.3.6', sha ?? 'HEAD', '--', 'packages')

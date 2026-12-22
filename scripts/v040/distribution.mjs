@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { buildProduct } from './build.mjs'
-import { verifyReleaseTree } from './release-content.mjs'
-import { trialVersion, formalVersion, devVersion } from './release-version.mjs'
+import { reloadEntry, verifyReleaseTree } from './release-content.mjs'
+import { originalTrial, trialVersion, formalVersion, devVersion } from './release-version.mjs'
 import { checkIndependentVerdict } from './schedule.mjs'
 
 // Delivery is a one-off requirement for the cutover, the release and its tag.
@@ -17,13 +17,15 @@ export function deliveryForRelease(ledger, version) {
     if (trial && id === 'R7.2') continue
     assert(ledger.receipts[id], 'unfinished delivery ' + id)
   }
-  const required = trial ? ['R5.4', 'R7.2首'] : ['R5.4', 'R7.2首', 'R7.2']
+  const required = ['R5.4', 'R7.2首', 'R7.3']
+  if (!trial) required.push('R7.2')
+  const versions = { 'R7.2首': originalTrial, 'R7.3': trialVersion, 'R7.2': formalVersion }
   const seen = new Set()
   for (const node of required) {
     const item = ledger.receipts[node]
     assert(item, 'missing independent delivery')
     assert.equal(item.node, node)
-    if (node !== 'R5.4') assert.equal(item.version, node === 'R7.2首' ? trialVersion : formalVersion)
+    if (node !== 'R5.4') assert.equal(item.version, versions[node])
     checkIndependentVerdict(item.judgment, item.authors)
     assert(!seen.has(item.commit), 'candidate must be verified separately from initial delivery')
     seen.add(item.commit)
@@ -41,7 +43,7 @@ export function checkReleaseResult(receipt, commit, proof) {
   assert.deepEqual(proof.digests, receipt.judgment.digests, 'release package digests changed')
 }
 
-const packaged = path => /^(?:packages\/session-guard\/)?dist(?:\/|$)/.test(path)
+const packaged = path => path === reloadEntry || /^(?:packages\/session-guard\/)?dist(?:\/|$)/.test(path)
 const manifest = path => path === 'package.json' || path === 'packages/session-guard/package.json'
 
 // A release needs to be built before its acceptance receipt can exist.
