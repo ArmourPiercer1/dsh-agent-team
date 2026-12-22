@@ -20781,10 +20781,11 @@ function runtimeFiles(files) {
 		read: [...read].sort()
 	};
 }
-function searchProgram(path, loader, loaderNames, name) {
+function searchProgram(path, loader, loaderNames, name, invokedAs) {
 	return {
 		path,
 		loader,
+		...invokedAs !== void 0 && invokedAs !== path ? { invokedAs } : {},
 		capability: {
 			key: {
 				source: "native",
@@ -20829,13 +20830,20 @@ async function installedPrograms(assets, bundle = typeof __DSH_LINUX_BUNDLE__ ==
 	};
 	let grep;
 	let glob;
+	let rg;
 	try {
-		const rg = assets.canonical(await bundle.resolveRg());
-		if (rg.endsWith("/@vscode/ripgrep-linux-x64/bin/rg")) {
-			grep = searchProgram(rg, files.loader, files.loaderNames, "grep");
-			glob = searchProgram(rg, files.loader, files.loaderNames, "glob");
-		}
+		const invokedAs = await bundle.resolveRg();
+		const canonical = assets.canonical(invokedAs);
+		if (canonical.endsWith("/@vscode/ripgrep-linux-x64/bin/rg")) rg = {
+			canonical,
+			invokedAs
+		};
 	} catch {}
+	if (rg !== void 0) {
+		const search = assets.prepareSearch(rg.canonical);
+		grep = searchProgram(search, files.loader, files.loaderNames, "grep", rg.invokedAs);
+		glob = searchProgram(search, files.loader, files.loaderNames, "glob", rg.invokedAs);
+	}
 	return Object.freeze({
 		helper,
 		helperSha256: bundle.sha256,
@@ -20961,11 +20969,11 @@ function globArguments(args) {
 	if (controls.length && (controls.length !== 2 || controls[0] !== "--" || !controls[1]?.trim())) invalid$1();
 	return Object.freeze(first < 0 || args.indexOf("--") >= 0 && first > args.indexOf("--") ? ["--no-config", ...args] : args);
 }
-function createSearchBridge(session, context, key, current, program, workspace) {
-	if (typeof current !== "function" || typeof program !== "string" || program.length === 0 || program.includes("\0") || typeof workspace !== "string" || workspace.length === 0 || workspace.includes("\0")) throw new Error("invalid guarded native grep configuration");
+function createSearchBridge(session, context, key, current, program, workspace, invokedAs = program) {
+	if (typeof current !== "function" || typeof program !== "string" || program.length === 0 || program.includes("\0") || typeof invokedAs !== "string" || invokedAs.length === 0 || invokedAs.includes("\0") || typeof workspace !== "string" || workspace.length === 0 || workspace.includes("\0")) throw new Error("invalid guarded native grep configuration");
 	function parseArgs(value) {
 		const raw = list(value);
-		if (!raw || raw.length < 2 || raw[0] !== program) invalid$1();
+		if (!raw || raw.length < 2 || raw[0] !== program && raw[0] !== invokedAs) invalid$1();
 		const args = [];
 		let bytes = 0;
 		for (const item of raw.slice(1)) {
@@ -21665,7 +21673,7 @@ function nativeLifetime(programs) {
 		const bridgeFor = (name) => {
 			if (!selected.includes(name)) return void 0;
 			const program = programs?.[name];
-			return program === void 0 ? void 0 : createSearchBridge(session, context, program.capability.key, active, program.path, context.workspace);
+			return program === void 0 ? void 0 : createSearchBridge(session, context, program.capability.key, active, program.path, context.workspace, program.invokedAs);
 		};
 		const search = bridgeFor("grep");
 		const glob = bridgeFor("glob");
@@ -22557,17 +22565,20 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 }
 //#endregion
 //#region packages/dsh-adapter/src/launcher.ts
+const MAX_ASSET_BYTES = 16777216;
+const MAX_SEARCH_BYTES = 33554432;
 function preparePrograms(home, bundle) {
-	function prepare(source, sha256) {
+	function privateHome() {
 		const dir = lstatSync(home);
 		const uid = process.geteuid?.();
 		if (uid === void 0 || !dir.isDirectory() || dir.uid !== uid || dir.mode & 63 || realpathSync(home) !== home) throw new Error("private DSH home required");
-		const asset = lstatSync(source);
-		if (!asset.isFile() || asset.size > 16777216 || !/^[0-9a-f]{64}$/.test(sha256)) throw new Error("invalid sandbox launcher asset");
-		const bytes = readFileSync(source);
-		const matches = (data) => createHash("sha256").update(data).digest("hex") === sha256;
-		if (!matches(bytes)) throw new Error("sandbox launcher asset mismatch");
-		const target = resolve(home, ".dsh-v040-launcher-" + sha256);
+		return uid;
+	}
+	function digest(data) {
+		return createHash("sha256").update(data).digest("hex");
+	}
+	function publish(prefix, label, bytes, uid, sha256) {
+		const target = resolve(home, "." + prefix + sha256);
 		try {
 			writeFileSync(target, bytes, {
 				flag: "wx",
@@ -22577,12 +22588,29 @@ function preparePrograms(home, bundle) {
 			if (error.code !== "EEXIST") throw error;
 		}
 		const file = lstatSync(target);
-		if (!file.isFile() || file.uid !== uid || file.nlink !== 1 || (file.mode & 4095) !== 320 || file.size !== bytes.length || !matches(readFileSync(target))) throw new Error("private launcher unavailable");
+		if (!file.isFile() || file.uid !== uid || file.nlink !== 1 || (file.mode & 4095) !== 320 || file.size !== bytes.length || digest(readFileSync(target)) !== sha256) throw new Error("private " + label + " unavailable");
 		return target;
+	}
+	function prepare(source, sha256) {
+		const uid = privateHome();
+		const asset = lstatSync(source);
+		if (!asset.isFile() || asset.size > MAX_ASSET_BYTES || !/^[0-9a-f]{64}$/.test(sha256)) throw new Error("invalid sandbox launcher asset");
+		const bytes = readFileSync(source);
+		if (digest(bytes) !== sha256) throw new Error("sandbox launcher asset mismatch");
+		return publish("dsh-v040-launcher-", "launcher", bytes, uid, sha256);
+	}
+	function prepareSearch(source) {
+		const uid = privateHome();
+		const asset = lstatSync(source);
+		if (!asset.isFile() || asset.size > MAX_SEARCH_BYTES) throw new Error("invalid ripgrep asset");
+		const bytes = readFileSync(source);
+		if (bytes.length !== asset.size) throw new Error("invalid ripgrep asset");
+		return publish("dsh-v040-ripgrep-", "ripgrep", bytes, uid, digest(bytes));
 	}
 	return installedPrograms({
 		canonical: (path) => realpathSync(path),
-		prepare
+		prepare,
+		prepareSearch
 	}, bundle);
 }
 //#endregion

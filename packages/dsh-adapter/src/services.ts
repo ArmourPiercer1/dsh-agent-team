@@ -85,6 +85,9 @@ export type Program = Readonly<{
   capability: Capability
   path: string
   loader: string
+  // The host names the packaged executable when it requests a search process.
+  // That name may differ from the verified private path we execute.
+  invokedAs?: string
 }>
 export type Installation = Readonly<{
   helper: string
@@ -101,6 +104,7 @@ declare const __DSH_LINUX_BUNDLE__: Bundle | undefined
 type ProgramFiles = Readonly<{
   canonical(path: string): string
   prepare(source: URL, sha256: string): string
+  prepareSearch(source: string): string
 }>
 
 // A narrow Linux x64 runtime profile. Only grant the named loader and libraries,
@@ -124,9 +128,11 @@ function searchProgram(
   loader: string,
   loaderNames: readonly string[],
   name: 'grep' | 'glob',
+  invokedAs?: string,
 ): Program {
   return {
     path, loader,
+    ...(invokedAs !== undefined && invokedAs !== path ? { invokedAs } : {}),
     capability: {
       key: { source: 'native', owner: 'dsh.fs-search', name },
       service: 'search', executor: 'process', effects: ['read', 'execute'],
@@ -152,14 +158,22 @@ export async function installedPrograms(
   }
   let grep: Program | undefined
   let glob: Program | undefined
+  let rg: { canonical: string; invokedAs: string } | undefined
   try {
-    const rg = assets.canonical(await bundle.resolveRg())
-    if (rg.endsWith('/@vscode/ripgrep-linux-x64/bin/rg')) {
-      grep = searchProgram(rg, files.loader, files.loaderNames, 'grep')
-      glob = searchProgram(rg, files.loader, files.loaderNames, 'glob')
-    }
+    const invokedAs = await bundle.resolveRg()
+    const canonical = assets.canonical(invokedAs)
+    if (canonical.endsWith('/@vscode/ripgrep-linux-x64/bin/rg')) rg = { canonical, invokedAs }
   } catch {
     // The host may omit fs-search. A configuration naming grep or glob then fails.
+  }
+  if (rg !== undefined) {
+    // A package-managed ripgrep may be a hard link. The sandbox requires a
+    // private single-link executable, so publish one inside DSH_HOME and use
+    // its verified path for both search tools. Integrity failures must not be
+    // confused with an absent search package.
+    const search = assets.prepareSearch(rg.canonical)
+    grep = searchProgram(search, files.loader, files.loaderNames, 'grep', rg.invokedAs)
+    glob = searchProgram(search, files.loader, files.loaderNames, 'glob', rg.invokedAs)
   }
   return Object.freeze({
     helper, helperSha256: bundle.sha256, bash,
@@ -321,16 +335,18 @@ export function createSearchBridge(
   current: () => boolean,
   program: string,
   workspace: string,
+  invokedAs = program,
 ): Readonly<{ spawn(spec: unknown): Handle }> {
   if (typeof current !== 'function' ||
       typeof program !== 'string' || program.length === 0 || program.includes('\0') ||
+      typeof invokedAs !== 'string' || invokedAs.length === 0 || invokedAs.includes('\0') ||
       typeof workspace !== 'string' || workspace.length === 0 || workspace.includes('\0')) {
     throw new Error('invalid guarded native grep configuration')
   }
 
   function parseArgs(value: unknown): readonly string[] {
     const raw = list(value)
-    if (!raw || raw.length < 2 || raw[0] !== program) invalid()
+    if (!raw || raw.length < 2 || (raw[0] !== program && raw[0] !== invokedAs)) invalid()
     const args: string[] = []
     let bytes = 0
     for (const item of raw.slice(1)) {

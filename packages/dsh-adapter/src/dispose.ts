@@ -596,7 +596,8 @@ export function nativeLifetime(programs: Installation | undefined) {
       const program = programs?.[name]
       return program === undefined
         ? undefined
-        : createSearchBridge(session, context, program.capability.key, active, program.path, context.workspace)
+        : createSearchBridge(session, context, program.capability.key, active, program.path,
+            context.workspace, program.invokedAs)
     }
     const search = bridgeFor('grep')
     const glob = bridgeFor('glob')
