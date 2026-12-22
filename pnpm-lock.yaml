@@ -191,6 +191,13 @@ importers:
         version: 22.20.1
 
   packages/session-guard:
+    dependencies:
+      '@deepseek-ai/dsh-home-paths':
+        specifier: 0.3.0-rc.1
+        version: 0.3.0-rc.1(@deepseek-ai/cordis@4.2.1)
+      '@deepseek-ai/dsh-tool-fs-search':
+        specifier: 0.3.0-rc.1
+        version: 0.3.0-rc.1(b10954eb26ccf867caac39136b1739b4)
     devDependencies:
       '@dsh-agent-team/dsh-adapter':
         specifier: workspace:*

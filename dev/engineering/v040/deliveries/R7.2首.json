@@ -1,0 +1,133 @@
+{
+  "node": "R7.2首",
+  "base": "486882c7545d32b542872d4a65fdfd3ae3346e5f",
+  "commit": "eca229e077af7e5bf5eb198ba7b3d217580090d2",
+  "paths": [
+    "README.md",
+    "dist/client.js",
+    "dist/cordis.patch.yml",
+    "dist/dsh-tool-guard",
+    "dist/index.mjs",
+    "docs/INSTALL.en.md",
+    "docs/INSTALL.md",
+    "docs/STATUS.md",
+    "docs/developer/v040-issues.md",
+    "docs/developer/v040-trial.md",
+    "package.json",
+    "packages/session-guard/dist/client.js",
+    "packages/session-guard/dist/cordis.patch.yml",
+    "packages/session-guard/dist/dsh-tool-guard",
+    "packages/session-guard/dist/index.mjs",
+    "packages/session-guard/package.json",
+    "pnpm-lock.yaml",
+    "tests/v040/release/guard.spec.ts"
+  ],
+  "verifier": "codex:/root/trial_judge · fresh Linux x64 rc31 CLI install, Git content and co-installation",
+  "operations": [
+    "Build Team and Session Guard in a clean checkout at the named implementation commit and compare shipped Git bytes and executable modes.",
+    "Install the products separately and jointly in both orders on rc31. Test visibility, routing, disposal and reactivation.",
+    "Verify the fresh independent statement against the bound commit, both archive hashes and raw evidence. Recheck the merged candidate before creating a tag."
+  ],
+  "upstream": {
+    "R7.1": "712e1d57d3a63c042372651fc3003f7d42335ff5"
+  },
+  "actor": "trialpack",
+  "start": "a9236f539bcc31e67ddd62f37d314d1fc8b3e73b",
+  "branch": "codex/v040-trialpack",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm peers check",
+      "pnpm build --verify-git",
+      "node tests/v040/packaging/install-rc31.mjs --host rc31 --verify-git",
+      "node --test --test-timeout=150000 --test-reporter=tap tests/v040/packaging/coinstall.test.mjs",
+      "pnpm v040 check packaging",
+      "pnpm v040 check coinstall --host rc31",
+      "pnpm v040 check isolation --host rc31",
+      "pnpm v040 check browser --host rc31",
+      "pnpm v040 check integration",
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "Passed packaging 5, coinstall 1, isolation 4, browser 7, integration 417 and 94 support checks. Independent CLI evidence covered four profiles and six installs. Separate CLI and routing replays returned the same two product digests. No migration or mainline change."
+  },
+  "version": "0.4.0-alpha.3",
+  "authors": [
+    "codex:/root",
+    "trialpack"
+  ],
+  "judgment": {
+    "role": "independent",
+    "reviewer": "codex:/root/trial_judge",
+    "verdict": "pass",
+    "commit": "eca229e077af7e5bf5eb198ba7b3d217580090d2",
+    "digests": {
+      "team": "c03940cf679de9daf45330513a9836cb24b89ea31f4c229f85c650fab3c3a4f7",
+      "guard": "1994ecbe4d86fcf476657bce9db5a4d8102949c1a4c41e33cb7949e4712b229f"
+    },
+    "rerun": "TEAM_TEST_HOST=rc31 node tests/v040/packaging/install-rc31.mjs --host rc31 --verify-git && TEAM_TEST_HOST=rc31 node --test --test-timeout=150000 --test-reporter=tap tests/v040/packaging/coinstall.test.mjs",
+    "evidence": {
+      "host": "bb6cdc38265d7e445b9ae6e18ff025cc918a9b87",
+      "statementSha256": "3d436816de8deb854584f1c9e0ff11e875fba7de63f9393b216690f004f905d1",
+      "statement": {
+        "schema": "v040-release-judgment.v1",
+        "challenge": "a9fcb2ef1d9b33c6478ceabb97d6a296f82b24145b5b796b9a93857f12f3d56a",
+        "commit": "eca229e077af7e5bf5eb198ba7b3d217580090d2",
+        "digests": {
+          "team": "c03940cf679de9daf45330513a9836cb24b89ea31f4c229f85c650fab3c3a4f7",
+          "guard": "1994ecbe4d86fcf476657bce9db5a4d8102949c1a4c41e33cb7949e4712b229f"
+        },
+        "authors": [
+          "codex:/root",
+          "trialpack"
+        ],
+        "verifier": "codex:/root/trial_judge",
+        "commands": [
+          "node tests/v040/packaging/install-rc31.mjs --host rc31 --verify-git",
+          "node --test --test-timeout=150000 --test-reporter=tap tests/v040/packaging/coinstall.test.mjs"
+        ],
+        "evidence": {
+          "digest": "ad0859e245f6e23df800d2096f7243b78c629e5c1780f084ca1d42c9f6d30ca1",
+          "files": [
+            {
+              "path": "builds.json",
+              "digest": "646d9afa830865d896d21f1d2d89213b99e31a8447d15fa4e7385169c5e0a31e"
+            },
+            {
+              "path": "install.log",
+              "digest": "8a144eae5abbfe4d5dac351f9e22a22c823a05022fed633aea2afc7a63537c43"
+            },
+            {
+              "path": "coinstall.tap",
+              "digest": "dfadd09f5cdbf75944f8ba98fddf75842a1908ce60901ae2eca523637f92d91b"
+            }
+          ]
+        },
+        "verdict": "pass"
+      },
+      "installed": {
+        "installs": 6,
+        "profiles": 4,
+        "team": "c03940cf679de9daf45330513a9836cb24b89ea31f4c229f85c650fab3c3a4f7",
+        "guard": "1994ecbe4d86fcf476657bce9db5a4d8102949c1a4c41e33cb7949e4712b229f",
+        "git": "eca229e077af7e5bf5eb198ba7b3d217580090d2",
+        "content": "c76fa62ed4a85e045d29e025e6924a675aeca23c58f0c575537bdf0a993851cf"
+      },
+      "tapSha256": "dfadd09f5cdbf75944f8ba98fddf75842a1908ce60901ae2eca523637f92d91b",
+      "tap": "TAP version 13\n# Subtest: both formal packages coexist in either activation order and one-sided unload leaves the other usable\nok 1 - both formal packages coexist in either activation order and one-sided unload leaves the other usable\n  ---\n  duration_ms: 3272.731626\n  type: 'test'\n  ...\n# guard SHA-256 1994ecbe4d86fcf476657bce9db5a4d8102949c1a4c41e33cb7949e4712b229f\n# team SHA-256 c03940cf679de9daf45330513a9836cb24b89ea31f4c229f85c650fab3c3a4f7\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 3619.635673\n"
+    }
+  },
+  "supplementaryReplay": {
+    "commit": "eca229e077af7e5bf5eb198ba7b3d217580090d2",
+    "rawTap": {
+      "cli": "cdd6bc5b48b464a3da01dd0836e0c3c9aeabd8103c3ecb4cc71c724408003027",
+      "coinstall": "e312b0452f24fe960e72a72988667fb70c5d2368b9f8c2ffa29bddd115638646",
+      "routes": "6477795ff6f21f3227c48ac7409ab352f4caebc65a8edcc385f262c65571c946"
+    },
+    "tests": [
+      1,
+      2,
+      6
+    ]
+  }
+}

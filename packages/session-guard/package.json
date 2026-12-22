@@ -1,6 +1,6 @@
 {
   "name": "dsh-session-guard",
-  "version": "0.4.0-alpha.0",
+  "version": "0.4.0-alpha.3",
   "private": true,
   "description": "Workspace access controls for restricted DSH sessions.",
   "type": "module",
@@ -11,11 +11,19 @@
   "dsh": {
     "bundle": {
       "patch": "./dist/cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
     }
   },
   "exports": {
     ".": "./dist/index.mjs",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./client": "./dist/client.js"
   },
   "files": [
     "dist"
@@ -25,5 +33,17 @@
     "@dsh-agent-team/execution": "workspace:*",
     "@dsh-agent-team/dsh-adapter": "workspace:*",
     "yaml": "2.9.0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-home-paths": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-tool-fs-search": "0.3.0-rc.1"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-home-paths": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-tool-fs-search": {
+      "optional": true
+    }
   }
 }
