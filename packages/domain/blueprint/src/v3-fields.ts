@@ -10,7 +10,7 @@ const REQUIREMENT_NAME_PATTERN = /^[a-z][a-z0-9._-]{0,127}$/;
 const ENVELOPE_OPERATION_PATTERN = /^[a-z][a-z0-9._-]{0,127}$/;
 const TEMPLATE_ID_PATTERN = /^[a-z][a-z0-9-]{0,63}$/;
 
-const PERMISSION_TOOLS = ['read', 'read_image', 'write', 'edit', 'lsp', 'bash', 'pwsh'] as const;
+export const PERMISSION_TOOLS = ['read', 'read_image', 'write', 'edit', 'lsp', 'bash', 'pwsh'] as const;
 const REQUIREMENT_TYPES = ['persona', 'model', 'tool', 'skill', 'mcpServer', 'contextPolicy'] as const;
 const PERMISSION_DEFAULTS = ['ask', 'deny'] as const;
 const PERMISSION_RESOURCE_KINDS = ['exact', 'subtree', 'any'] as const;

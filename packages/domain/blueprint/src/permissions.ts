@@ -2,11 +2,13 @@ import { canonicalPath } from '@dsh-agent-team/policy'
 import type { Capability, PathRule, Rules, Verdict } from '@dsh-agent-team/policy'
 import { invalid, record, text } from './fields.ts'
 import type { Obj } from './fields.ts'
+import { PERMISSION_TOOLS } from './v3-fields.ts'
 import type { PermissionPolicyData, PermissionResourceData } from './v3-fields.ts'
 
 const ROOT = '@WORKSPACE@'
 const POLICY = '$.member.capabilities.permissions'
 const LANES = ['allow', 'ask', 'deny'] as const
+const GOVERNED_TOOLS: ReadonlySet<string> = new Set(PERMISSION_TOOLS)
 type Lane = (typeof LANES)[number]
 type Scoped = Readonly<{ field: string; resource: PermissionResourceData }>
 type LaneRules = Readonly<Record<Lane, readonly Scoped[]>>
@@ -75,6 +77,11 @@ export function memberPermissions(member: Obj, capability: Capability, workspace
   const policyValue = record(capabilities, '$.member.capabilities')['permissions']
   if (policyValue === undefined) return undefined
   const policy = record(policyValue, POLICY) as PermissionPolicyData
+  // capabilities.permissions addresses only the closed permission tool vocabulary.
+  // Other tools (grep, glob, web, MCP, host extensions) are governed by their
+  // own bindings, I/O ceilings, restrictions and network lanes instead of being
+  // rejected by permissions.default.
+  if (!GOVERNED_TOOLS.has(capability.key.name)) return undefined
   const rules = matching(policy, capability.key.name)
   const file = capability.effects.includes('read') || capability.effects.includes('write')
   if (capability.executor === 'terminal' || capability.executor === 'web' || !file)
