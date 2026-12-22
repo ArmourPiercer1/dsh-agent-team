@@ -1,0 +1,12 @@
+{
+  "node": "shared-alpha5-grant",
+  "actor": "alpha5lead",
+  "previous": "shared-trial-recheck",
+  "paths": [
+    "dev/engineering/v040/targets/operational-handoff.json"
+  ],
+  "base": "81cd7b0daf7ca56fa07bfcf7d6e660a3a62af7c6",
+  "upstream": {
+    "shared-trial-recheck": "dfa426b5312bd817dcd8e7024db0014c365fb1ef"
+  }
+}
