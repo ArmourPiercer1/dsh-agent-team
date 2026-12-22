@@ -1,7 +1,7 @@
 {
-  "basis": "394d64efc967ca206809f168575ed77d4fb0a874",
-  "proposal": "a53cd70371da336c6be6da198e5a7fb5cde2eeba",
-  "from": "eb954f0c8cbb5289f65617db226bfd30ebce5c94",
-  "priorReceipt": "7ececc32806fe448b820f54746ec55bd466bb091",
-  "reviewSha256": "5e1534ed21fad0a4d8227ed7c20502a05b91148771dd7857b62586284b9a196f"
+  "basis": "81cd7b0daf7ca56fa07bfcf7d6e660a3a62af7c6",
+  "proposal": "6f8591aa266a11a281eede0cc3504a685b07e309",
+  "from": "a53cd70371da336c6be6da198e5a7fb5cde2eeba",
+  "priorReceipt": "fae95148fe4ff9e7b9184fe98a029cf572eb238e",
+  "reviewSha256": "0a3b16db589cf8a549d76c92d25a0e595784b24a7d953ac2da18fe9e7cf18f7a"
 }
