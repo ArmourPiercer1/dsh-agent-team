@@ -11,7 +11,7 @@
 
 ## 安装前
 
-本分支用于 v0.4.0 重构。试用 `v0.4.0-alpha.4` 前请查看[发布状态](docs/STATUS.md)和[四个小任务](docs/developer/v040-trial.md)。准备 Linux x64、DSH 0.3.0-rc.1 和独立的空环境，按[安装说明](docs/INSTALL.md)选择产品。
+本分支用于 v0.4.0 重构。试用 `v0.4.0-alpha.5` 前请查看[发布状态](docs/STATUS.md)和[四个小任务](docs/developer/v040-trial.md)。准备 Linux x64、DSH 0.3.0-rc.1 和独立的空环境，按[安装说明](docs/INSTALL.md)选择产品。
 
 **旧版团队与会话不迁移。** 保留原版本与原数据，停止旧实例后再启动新环境。不要共用数据目录。切回时先停新版，再用旧版打开原目录。
 

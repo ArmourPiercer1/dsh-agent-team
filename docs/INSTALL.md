@@ -18,9 +18,9 @@
 
 ## 从试用标签安装
 
-在[远端标签](https://github.com/ArmourPiercer1/dsh-agent-team/tags)中看到 `v0.4.0-alpha.4` 后，即可从该标签安装。使用已安装的 rc.1 命令行，令 `DSH_CLI` 指向它的 JavaScript 入口，`DSH_HOME` 指向单独的空目录。以下步骤不需要开发依赖或本地编译。
+在[远端标签](https://github.com/ArmourPiercer1/dsh-agent-team/tags)中看到 `v0.4.0-alpha.5` 后，即可从该标签安装。使用已安装的 rc.1 命令行，令 `DSH_CLI` 指向它的 JavaScript 入口，`DSH_HOME` 指向单独的空目录。以下步骤不需要开发依赖或本地编译。
 
-优先从[预发布附件](https://github.com/ArmourPiercer1/dsh-agent-team/releases/tag/v0.4.0-alpha.4)下载对应的 `.tgz` 和 `SHA256SUMS`，在下载目录运行 `sha256sum --check --ignore-missing SHA256SUMS`，确认所选文件显示 OK。保留安装包，在试用实例的插件页输入它的绝对路径。也可以在新终端中将 `ARCHIVE` 设为安装包绝对路径，运行下面的命令。请记下打印的目录，后续在同一终端启动 Web，重启时继续使用这个目录。
+优先从[预发布附件](https://github.com/ArmourPiercer1/dsh-agent-team/releases/tag/v0.4.0-alpha.5)下载对应的 `.tgz` 和 `SHA256SUMS`，在下载目录运行 `sha256sum --check --ignore-missing SHA256SUMS`，确认所选文件显示 OK。保留安装包，在试用实例的插件页输入它的绝对路径。也可以在新终端中将 `ARCHIVE` 设为安装包绝对路径，运行下面的命令。请记下打印的目录，后续在同一终端启动 Web，重启时继续使用这个目录。
 
 ```sh
 trial_home=$(mktemp -d) && export DSH_HOME="$trial_home"
@@ -28,18 +28,18 @@ printf '%s\n' "${trial_home:?}"
 DSH_HOME="${trial_home:?}" node "${DSH_CLI:?}" plugin --profile web add --offline --ignore-scripts "${ARCHIVE:?}"
 ```
 
-只用团队功能时，在 DSH 插件页添加 `github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.4`，或者用命令行安装。
+只用团队功能时，在 DSH 插件页添加 `github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.5`，或者用命令行安装。
 
 ```sh
 DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --ignore-scripts \
-  'github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.4'
+  'github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.5'
 ```
 
 需要限制普通会话时，单独安装 Session Guard。仓库根目录对应 Team。以下命令从同一标签提取 Session Guard 的清单和已构建文件。请在临时目录中运行。
 
 ```sh
 set -eu
-tag=v0.4.0-alpha.4
+tag=v0.4.0-alpha.5
 cache=$(mktemp -d)
 git -C "$cache" init -q
 git -C "$cache" fetch --depth=1 https://github.com/ArmourPiercer1/dsh-agent-team.git "refs/tags/$tag:refs/tags/$tag"
@@ -76,4 +76,4 @@ DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --offline 
 pnpm dsh plugin --profile web remove dsh-agent-team
 ```
 
-alpha.4 能在旧入口被缓存时加载新版。只检测到旧版团队数据时，普通工作区仍可用，点击“新建团队”会显示换目录的提示，旧任务不会接续。看到旧版、未知、混合或初始化中断的提示时，保留原目录，换用新的空目录重新安装。不要尝试清空、改名、降级或合并原数据。切回时先停新版并确认任务已结束，再用旧版打开它自己的原环境。两边的新写入互不相通。
+alpha.5 沿用旧入口兼容与旧目录保护，能在旧入口被缓存时加载新版。只检测到旧版团队数据时，普通工作区仍可用，点击“新建团队”会显示换目录的提示，旧任务不会接续。看到旧版、未知、混合或初始化中断的提示时，保留原目录，换用新的空目录重新安装。不要尝试清空、改名、降级或合并原数据。切回时先停新版并确认任务已结束，再用旧版打开它自己的原环境。两边的新写入互不相通。
