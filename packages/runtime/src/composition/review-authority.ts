@@ -131,7 +131,8 @@ function allowed(
   } else if (action === 'wait' || DECISIONS.has(action)) {
     if (
       caller.role !== 'leader' &&
-      !((action === 'approve' || action === 'deny') && config.officer && sameLink(caller, config.officer))
+      !((action === 'approve' || action === 'deny') && config.officer && sameLink(caller, config.officer)) &&
+      !(action === 'expire' && own)
     )
       return false
   } else if (caller.role !== 'leader' && !own) return false

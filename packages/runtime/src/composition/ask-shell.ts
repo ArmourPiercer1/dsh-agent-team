@@ -44,7 +44,10 @@ async function waitForDecision(
   const found = review.lookup(id)
   if (!signal.aborted && review.live() && signals.clock.now() < deadline && found?.item.status === 'approved')
     return found
-  if (found?.item.status === 'pending') review.withdraw(id)
+  if (found?.item.status === 'pending') {
+    if (review.live() && signals.clock.now() >= deadline) review.expire(id)
+    else review.withdraw(id)
+  }
   return null
 }
 

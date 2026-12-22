@@ -179,7 +179,12 @@ export function recordedDecisions(tx: Tx, subject: string, leader: Link, request
       corrupt()
     seen.add(item.id)
     if (item.status === 'pending' && item.payload.deadline > now) unverified = true
-    if (item.status === 'denied' || item.status === 'approved' || item.status === 'consumed') {
+    if (
+      item.status === 'denied' ||
+      item.status === 'approved' ||
+      item.status === 'consumed' ||
+      item.status === 'expired'
+    ) {
       resolved.push(describe(tx, item))
     }
   }
@@ -299,7 +304,12 @@ export function createApprovalQueries(options: ApprovalQueryOptions): ApprovalQu
       seen.add(item.id)
       if (!access(item, admitted)) continue
       if (item.status !== 'pending') {
-        if (item.status === 'approved' || item.status === 'consumed' || item.status === 'denied')
+        if (
+          item.status === 'approved' ||
+          item.status === 'consumed' ||
+          item.status === 'denied' ||
+          item.status === 'expired'
+        )
           resolved?.(item)
         continue
       }

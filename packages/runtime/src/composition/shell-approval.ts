@@ -96,7 +96,10 @@ export function shellAccess(
         if (member !== link.member || generation.signal.aborted) return false
         if (sameLink(caller, leader) || (reviewer && sameLink(caller, reviewer)))
           return op === 'approve' || op === 'deny'
-        return sameLink(caller, link) && (op === 'request' || op === 'consume' || op === 'withdraw')
+        return (
+          sameLink(caller, link) &&
+          (op === 'request' || op === 'consume' || op === 'withdraw' || op === 'expire')
+        )
       },
     })
   const review = authority(() => false)
@@ -131,6 +134,17 @@ export function shellAccess(
     lookup,
     withdraw(id: string) {
       return review.decide(MEMBER, 'withdraw', id, context.revision)
+    },
+    expire(id: string) {
+      if (!live()) return null
+      const found = lookup(id)
+      if (
+        !found ||
+        found.item.status !== 'pending' ||
+        signals.clock.now() < found.item.payload.deadline
+      )
+        return null
+      return review.decide(MEMBER, 'expire', id, context.revision)
     },
     decide(id: string, revision: number, decision: 'approve' | 'deny', reviewer?: Link, note?: string) {
       if (!live() || revision !== context.revision) return null
