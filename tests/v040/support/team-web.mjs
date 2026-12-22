@@ -61,6 +61,9 @@ function cliEnvironment(home) {
 }
 
 async function prepareProfileHome(home) {
+  // An installed Web bundle must resolve within its own profile. Prevent
+  // Node self-references from climbing to the checkout's package.json.
+  await writeFile(join(home, 'package.json'), '{"name":"isolated-web-profile","private":true}', { flag: 'wx' })
   const folders = ['.agents', 'tmp', '.config', '.cache', '.local/share', '.local/state', 'run', '.npm', 'launcher']
   for (const folder of folders) await mkdir(join(home, folder), { recursive: true, mode: 0o700 })
   await writeFile(join(home, '.npmrc'), 'offline=true\nignore-scripts=true\naudit=false\nfund=false\nupdate-notifier=false\n', {
@@ -79,11 +82,11 @@ function runCli(cli, home, args) {
   }
 }
 
-async function installPackage(cli, home, archive, name) {
+async function installPackage(cli, home, archive, name, entry = './dist/index.mjs') {
   runCli(cli, home, ['plugin', '--profile', 'web', 'add', '--offline', '--ignore-scripts', archive])
   const manifest = JSON.parse(await readFile(join(home, 'profiles', 'web', 'node_modules', name, 'package.json'), 'utf8'))
   assert.equal(manifest.name, name)
-  assert.equal(manifest.exports?.['.'], './dist/index.mjs')
+  assert.equal(manifest.exports?.['.'], entry)
 }
 
 function launchEnvironment(home, receiver) {
@@ -96,10 +99,12 @@ function launchEnvironment(home, receiver) {
   }
 }
 
-async function launch(cli, home, cwd, receiver) {
+async function launch(cli, home, cwd, receiver, installing = false) {
+  const env = launchEnvironment(home, receiver)
+  if (installing) Object.assign(env, cliEnvironment(home))
   const child = spawn(process.execPath, [
     cli, '--profile', 'web', '--host', '127.0.0.1', '--port', '0', '--no-open',
-  ], { cwd, stdio: ['ignore', 'pipe', 'pipe'], env: launchEnvironment(home, receiver) })
+  ], { cwd, stdio: ['ignore', 'pipe', 'pipe'], env })
   let output = ''
   const append = chunk => { output = (output + chunk).slice(-131072) }
   child.stdout.setEncoding('utf8').on('data', append)
@@ -222,7 +227,7 @@ async function reenterWorkspace(page, workspace) {
   await composer.waitFor({ state: 'visible' })
 }
 
-export async function withTeamWeb({ prepare = async () => {}, respond, exercise, options, team = true, guard = false } = {}) {
+export async function withTeamWeb({ prepare = async () => {}, respond, exercise, options, team = true, guard = false, previousTeam } = {}) {
   assert.equal(typeof prepare, 'function', 'prepare must be a function')
   assert.equal(typeof respond, 'function', 'respond is required')
   assert.equal(typeof exercise, 'function', 'exercise is required')
@@ -251,7 +256,11 @@ export async function withTeamWeb({ prepare = async () => {}, respond, exercise,
     homes.push(workspace)
     await prepareProfileHome(home)
     await prepare(workspace)
-    if (built) await installPackage(cli, home, built.archive, PACKAGE)
+    if (previousTeam) {
+      assert(built && !guard)
+      const { archive, entry } = await previousTeam(home)
+      await installPackage(cli, home, archive, PACKAGE, entry)
+    } else if (built) await installPackage(cli, home, built.archive, PACKAGE)
     if (guardBuilt) await installPackage(cli, home, guardBuilt.archive, GUARD_PACKAGE)
     if (options !== undefined) {
       // Exercise owner configuration through the public profile overlay.
@@ -289,7 +298,7 @@ export async function withTeamWeb({ prepare = async () => {}, respond, exercise,
       await enter(nextPage)
       return nextPage
     }
-    app = await launch(cli, home, join(home, 'launcher'), receiver)
+    app = await launch(cli, home, join(home, 'launcher'), receiver, Boolean(previousTeam))
     await openBrowser(app.url, nextPage => addWorkspace(nextPage, workspace))
     const restart = async () => {
       await closeBrowser(context)
@@ -302,7 +311,7 @@ export async function withTeamWeb({ prepare = async () => {}, respond, exercise,
       const nextPage = await openBrowser(app.url, nextPage => reenterWorkspace(nextPage, workspace))
       return { page: nextPage, context }
     }
-    result = await exercise({ context, page, workspace, restart })
+    result = await exercise({ context, page, workspace, restart, archive: built?.archive })
     if (modelError) throw Error(modelError)
     if (pageErrors) throw Error('browser page error')
   } catch (error) {

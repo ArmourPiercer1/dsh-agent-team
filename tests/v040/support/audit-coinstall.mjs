@@ -134,11 +134,19 @@ export async function auditCoInstall(input, trustedIdentity) {
   assert.equal(child.signal, null, 'coinstall test terminated by signal')
   assert.equal(child.code, 0, 'coinstall test exited with ' + child.code)
   verifyTap(child.stdout.toString('utf8'), digests)
+  // Reinstall in an already-running rc.1 Web host, then boot the same profile again.
+  const reload = 'tests/v040/release/reload.mjs'
+  const web = await runProbe(root, [reload])
+  files.push(await put(out, 'reload.log', web.stdout))
+  assert.equal(web.signal, null, 'reload terminated by signal')
+  assert.equal(web.code, 0, 'reload failed. Reproduce with node ' + reload)
+  assert.equal(web.stdout.toString('utf8').trim().split('\n').at(-1),
+    'rc31 hot reload and cold restart passed for ' + digests.team, 'reload tested a different package')
   assert.equal(git(...status), '', 'candidate checkout changed during audit')
   assert.equal(git('rev-parse', 'HEAD'), commit, 'HEAD changed during audit')
   const statement = {
     schema: RELEASE_JUDGMENT_SCHEMA, challenge, commit, digests, authors: [...authors], verifier,
-    commands: ['node ' + installation.join(' '), COMMAND], evidence: { digest: evidenceDigest(files), files }, verdict: 'pass',
+    commands: ['node ' + installation.join(' '), COMMAND, 'node ' + reload], evidence: { digest: evidenceDigest(files), files }, verdict: 'pass',
   }
   verifyReleaseJudgment(statement, { challenge, commit, digests }, out)
   await put(out, 'judgment.json', JSON.stringify(statement, null, 2) + '\n')

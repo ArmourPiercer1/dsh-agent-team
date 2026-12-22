@@ -1303,9 +1303,17 @@ function inside$2(parent, child) {
 	const rel = relative(parent, child);
 	return rel === "" || rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
 }
+var LegacyTeamDataError = class extends Error {};
 function assertNoLegacy(home) {
 	if (optionalLstat(join(home, "storages"))?.isSymbolicLink()) stop$1("legacy storage parent is a symlink");
-	for (const item of legacyPaths) if (optionalLstat(join(home, item)) !== void 0) stop$1(`legacy Team data is present: ${item}`);
+	for (const item of legacyPaths) {
+		const legacy = optionalLstat(join(home, item));
+		if (legacy !== void 0) {
+			const message = `legacy Team data is present: ${item}`;
+			if (legacy.isSymbolicLink() || optionalLstat(join(home, domainName)) !== void 0) stop$1(message);
+			throw new LegacyTeamDataError(message);
+		}
+	}
 }
 function readEntries(directory, complete) {
 	const names = readdirSync(directory).sort();
@@ -1948,6 +1956,97 @@ function parseTeamStartOptions(options) {
 		value: void 0,
 		surface,
 		mcpServers
+	};
+}
+//#endregion
+//#region packages/runtime/src/composition/team-http.ts
+const limit$1 = 1048576;
+async function parse$3(req) {
+	const decoder = new TextDecoder("utf-8", { fatal: true });
+	let text = "", size = 0;
+	for await (const part of req) {
+		const bytes = typeof part === "string" ? new TextEncoder().encode(part) : part;
+		size += bytes.byteLength;
+		if (size > limit$1) throw new Error("request too large");
+		text += decoder.decode(bytes, { stream: true });
+	}
+	return JSON.parse(text + decoder.decode());
+}
+function human(hub, peer) {
+	try {
+		return peer?.principal?.kind === "owner" && peer.interactions === "answer" && peer.signal?.aborted === false && !!hub.lookup(peer) && hub.hasPresence(peer) === true;
+	} catch {
+		return false;
+	}
+}
+function available(web) {
+	return isRecord$4(web) && typeof web.register === "function" && typeof web.getOrigin === "function";
+}
+function present$2(hub) {
+	return isRecord$4(hub) && typeof hub.lookup === "function" && typeof hub.hasPresence === "function";
+}
+function registerTeamHttp(host, dispatch, ready) {
+	const server = Reflect.get(host, "webServer");
+	if (server == null) return;
+	if (!available(server)) throw new Error("invalid Team web service");
+	let closed = false;
+	const release = server.register({
+		kind: "exact",
+		path: "/dsh-agent-team/v040",
+		auth: "required",
+		async handler(req, res, peer) {
+			const send = (status, content) => {
+				if (res.destroyed) return;
+				const body = JSON.stringify(content);
+				res.writeHead(status, {
+					"content-type": "application/json; charset=utf-8",
+					"cache-control": "no-store",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "DENY"
+				});
+				res.end(body);
+			};
+			const current = () => {
+				try {
+					if (closed || res.destroyed || !ready()) return false;
+					const hub = Reflect.get(host, "deviceHub");
+					return present$2(hub) && human(hub, peer);
+				} catch {
+					return false;
+				}
+			};
+			const deny = () => send(403, { error: "TEAM_OWNER_REQUIRED" });
+			try {
+				if (!current() || req.method !== "POST" || req.headers["sec-fetch-site"] !== "same-origin" || !req.headers.origin || req.headers.origin !== server.getOrigin() || req.headers["content-type"] !== "application/json") return deny();
+				let request;
+				try {
+					request = await parse$3(req);
+				} catch {
+					return current() ? send(400, { error: "TEAM_REQUEST_INVALID" }) : deny();
+				}
+				if (!current()) return deny();
+				const value = await dispatch(request, current);
+				if (!current()) return deny();
+				send(200, { value });
+			} catch (error) {
+				if (!current()) return deny();
+				const code = error instanceof Error ? error.message : "";
+				send(409, { error: /^(?:TEAM_MODEL|MODEL_)[A-Z_]+$/.test(code) || [
+					"TEAM_LEGACY_HOME",
+					"TEAM_MEMBERS_CHANGED",
+					"TEAM_POLICY_UNAVAILABLE",
+					"TEAM_WORKSPACE_UNAVAILABLE"
+				].includes(code) ? code : "TEAM_ACTION_UNAVAILABLE" });
+			}
+		}
+	});
+	if (typeof release !== "function") {
+		closed = true;
+		throw new Error("Team web route cannot be released");
+	}
+	return async () => {
+		closed = true;
+		await release();
 	};
 }
 //#endregion
@@ -10851,7 +10950,7 @@ function parseDocument(source, options = {}) {
 	}
 	return doc;
 }
-function parse$3(src, reviver, options) {
+function parse$2(src, reviver, options) {
 	let _reviver = void 0;
 	if (typeof reviver === "function") _reviver = reviver;
 	else if (options === void 0 && reviver && typeof reviver === "object") options = reviver;
@@ -10906,7 +11005,7 @@ var browser_default = /* @__PURE__ */ __exportAll({
 	isPair: () => isPair,
 	isScalar: () => isScalar$1,
 	isSeq: () => isSeq,
-	parse: () => parse$3,
+	parse: () => parse$2,
 	parseAllDocuments: () => parseAllDocuments,
 	parseDocument: () => parseDocument,
 	stringify: () => stringify,
@@ -11892,7 +11991,7 @@ function templateIdsOf(data) {
 	});
 	return ids;
 }
-function present$2(root, key) {
+function present$1(root, key) {
 	return Object.hasOwn(root, key) && root[key] !== void 0;
 }
 function cloneValue$1(value) {
@@ -11910,8 +12009,8 @@ function decode4(raw) {
 	const version = root["schemaVersion"];
 	if (typeof version !== "number" || !Number.isInteger(version)) invalid$5("$.schemaVersion", "a v4 blueprint document requires an integer schemaVersion", "SCHEMA_VERSION_UNSUPPORTED");
 	if (version !== 4) invalid$5("$.schemaVersion", "the v4 grammar accepts only schemaVersion 4", "SCHEMA_VERSION_MISMATCH");
-	const hasBindings = present$2(root, "toolBindings");
-	const hasCeilings = present$2(root, "memberIoCeilings");
+	const hasBindings = present$1(root, "toolBindings");
+	const hasCeilings = present$1(root, "memberIoCeilings");
 	const rest = { ...root };
 	delete rest["toolBindings"];
 	delete rest["memberIoCeilings"];
@@ -13820,7 +13919,7 @@ function isSignal$1(value) {
 	const signal = value;
 	return typeof signal.aborted === "boolean" && typeof signal.addEventListener === "function" && typeof signal.removeEventListener === "function";
 }
-function parse$2(input, mode) {
+function parse$1(input, mode) {
 	if (typeof input !== "object" || input === null) invalid$4("request");
 	if (mode !== "sync" && mode !== "async") invalid$4("mode");
 	const named = input.member, byId = input.id;
@@ -13932,7 +14031,7 @@ async function launchWithSignal(launch, request, signal) {
 	}
 }
 async function execute(deps, input, mode) {
-	const request = parse$2(input, mode), { work, signal } = deps;
+	const request = parse$1(input, mode), { work, signal } = deps;
 	if (signal.aborted) return ack(request.work, "cancelled");
 	const initial = work.get();
 	if (signal.aborted) return ack(request.work, "cancelled");
@@ -18049,7 +18148,7 @@ const valid$1 = (stat, directory) => directory ? stat.isDirectory() : regular(st
 function versionOf(stat) {
 	return createHash("sha256").update(`${stat.dev}\0${stat.ino}\0${stat.mode}\0${stat.nlink}\0${stat.size}\0${stat.mtimeNs}\0${stat.ctimeNs}`).digest("hex");
 }
-function parse$1(path) {
+function parse(path) {
 	if (typeof path !== "string" || path.length < 2 || path.length > 4096 || path[0] !== "/" || path.includes("\0") || path.includes("\\") || path.includes("@WORKSPACE@") || /^[A-Za-z][A-Za-z0-9+.-]*:/.test(path)) fail$4();
 	const parts = path.slice(1).split("/");
 	if (parts.some((part) => !part || part === "." || part === ".." || part.trim() !== part)) fail$4();
@@ -18214,7 +18313,7 @@ function publishNewFile(path, data, validate) {
 	let parentFd, tempFd, temp, published = false, confirmed = false;
 	let finalVersion;
 	try {
-		const parts = parse$1(path), name = parts[parts.length - 1];
+		const parts = parse(path), name = parts[parts.length - 1];
 		if (!name) fail$4();
 		const parents = parts.slice(0, -1), chain = openChain(parents), parent = chain.fd;
 		parentFd = parent;
@@ -18273,7 +18372,7 @@ function publishExistingFile(path, data, validate, expectedVersion) {
 	let attempted = false, changed = false, failed = false;
 	let finalVersion;
 	try {
-		const parts = parse$1(path), name = parts[parts.length - 1];
+		const parts = parse(path), name = parts[parts.length - 1];
 		if (!name) fail$4();
 		const parents = parts.slice(0, -1), chain = openChain(parents), parent = chain.fd;
 		parentFd = parent;
@@ -18384,7 +18483,7 @@ function readBound(path, validate, versioned) {
 	let parentFd, fileFd, output, version, failed = false;
 	try {
 		if (typeof validate !== "function") fail$4();
-		const parts = parse$1(path), name = parts[parts.length - 1];
+		const parts = parse(path), name = parts[parts.length - 1];
 		if (!name) fail$4();
 		const parents = parts.slice(0, -1);
 		if (validate() !== true) fail$4();
@@ -21705,7 +21804,7 @@ function refuse() {
 function refuseWeb() {
 	throw new Error(WEB_DENIED);
 }
-function present$1(value) {
+function present(value) {
 	return typeof value === "object" && value !== null || typeof value === "function";
 }
 function record$4(value) {
@@ -21778,7 +21877,7 @@ const READ$1 = "read";
 function hostWebOf(ctx) {
 	try {
 		const value = ctx.web;
-		if (!present$1(value)) return void 0;
+		if (!present(value)) return void 0;
 		const methods = value;
 		if (typeof methods.search !== "function" || typeof methods.fetch !== "function" || typeof methods.searchReady !== "function" || typeof methods.fetchReady !== "function") return void 0;
 		return value;
@@ -21867,7 +21966,7 @@ function presetBinding(ctx, id, product, current) {
 		if (!foreign && !same) return false;
 		if (same && old?.state.active && current() === old) return false;
 		const fs = ctx.agentPresets.serviceFor(agent, "fs"), binding = ctx.agentPresets.serviceFor(agent, BINDING);
-		if (!present$1(fs) || !present$1(binding) || old && (fs === old.fs || binding === old.binding)) return false;
+		if (!present(fs) || !present(binding) || old && (fs === old.fs || binding === old.binding)) return false;
 		const next = binding;
 		if (next.fs !== fs || !Number.isSafeInteger(next.generation) || !Object.isFrozen(binding) || !Object.isFrozen(fs)) return false;
 		const owns = next.owns;
@@ -21927,7 +22026,7 @@ const ASK = "ask_user_question";
 const READ = "read";
 const WEB = "web";
 function thenable(value) {
-	return present$1(value) && typeof value.then === "function";
+	return present(value) && typeof value.then === "function";
 }
 function quiet(value) {
 	try {
@@ -22004,7 +22103,7 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 			const native = /* @__PURE__ */ new Map();
 			for (const name of lease.authorizedWeb) {
 				const tool = ctx.tools.get(name, agent);
-				if (!present$1(tool)) return;
+				if (!present(tool)) return;
 				native.set(name, tool);
 			}
 			definitions.set(lease, native);
@@ -22016,7 +22115,7 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 		try {
 			const gen = lease.generation;
 			if (authorizeWeb === void 0 || gen.web === void 0 || !state.active || gen.state !== state || closed) return false;
-			if (exec.name !== name || exec.host || !present$1(exec.definition) || definitions.get(lease)?.get(name) !== exec.definition) return false;
+			if (exec.name !== name || exec.host || !present(exec.definition) || definitions.get(lease)?.get(name) !== exec.definition) return false;
 			if (!validLease(lease.agent, lease) || !lease.authorizedWeb.includes(name) || !webAllowed(lease.binding, name)) return false;
 			if (ctx.agentPresets.serviceFor(lease.agent, WEB) !== gen.web || ctx.tools.get(name, lease.agent) !== exec.definition) return false;
 			return hostWebOf(ctx) !== void 0;
@@ -22091,7 +22190,7 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 		if (!enabled || closed) return void 0;
 		try {
 			const agent = exec.agent;
-			if (!present$1(agent)) return DENIED;
+			if (!present(agent)) return DENIED;
 			const webName = isWebName(exec.name) ? exec.name : void 0, lease = leases.get(agent);
 			if (lease) {
 				if (!validLease(agent, lease)) {
@@ -22103,7 +22202,7 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 				if (exec.name === ASK && ctx.questionsReady !== true) return DENIED;
 				if (exec.name === ASK || exec.name === "write" || exec.name === "edit" || exec.name === "grep" || exec.name === "glob" || exec.name === "bash") return !exec.host && lease.pinned.includes(exec.name) && exec.definition === installed.get(exec.name) ? void 0 : "managed program refused";
 				if (exec.name === READ) return lease.readVisible && !exec.host ? void 0 : DENIED;
-				if (product === "team" && !exec.host && present$1(exec.definition) && (lease.team.definitions.get(exec.name) === exec.definition || lease.team.accepts(exec.name, exec.definition))) return void 0;
+				if (product === "team" && !exec.host && present(exec.definition) && (lease.team.definitions.get(exec.name) === exec.definition || lease.team.accepts(exec.name, exec.definition))) return void 0;
 				return "managed tool not enabled";
 			}
 			const state = states.get(agent);
@@ -22116,8 +22215,8 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 			try {
 				const fs = ctx.agentPresets.serviceFor(agent, "fs"), binding = ctx.agentPresets.serviceFor(agent, BINDING);
 				const web = authorizeWeb === void 0 ? void 0 : ctx.agentPresets.serviceFor(agent, WEB);
-				const fsOwner = present$1(fs) ? owners.get(fs) : void 0, bindOwner = present$1(binding) ? owners.get(binding) : void 0;
-				const webOwner = present$1(web) ? owners.get(web) : void 0;
+				const fsOwner = present(fs) ? owners.get(fs) : void 0, bindOwner = present(binding) ? owners.get(binding) : void 0;
+				const webOwner = present(web) ? owners.get(web) : void 0;
 				if (fsOwner !== void 0 || bindOwner !== void 0 || webOwner !== void 0) return webName === void 0 ? "managed read requires a live binding" : WEB_DENIED;
 				return;
 			} catch {
@@ -22129,7 +22228,7 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 	}
 	function restrictVisibility(agent, allow) {
 		const tools = agent.ctx.tools;
-		if (!present$1(tools)) return void 0;
+		if (!present(tools)) return void 0;
 		const restrict = tools.restrict;
 		if (typeof restrict !== "function") return void 0;
 		const released = Reflect.apply(restrict, tools, [{ allow }]);
@@ -22181,7 +22280,7 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 				webTools = /* @__PURE__ */ new Map();
 				for (const name of allowedWeb) {
 					const tool = ctx.tools.get(name, agent);
-					if (!present$1(tool)) refuseWeb();
+					if (!present(tool)) refuseWeb();
 					webTools.set(name, tool);
 				}
 			}
@@ -22295,7 +22394,7 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 				const frame = dispatch.getStore();
 				if (frame === void 0 || !frame.live) refuseWeb();
 				const exec = frame.exec;
-				if (!present$1(exec.agent)) refuseWeb();
+				if (!present(exec.agent)) refuseWeb();
 				const lease = leases.get(exec.agent);
 				if (lease === void 0 || lease !== frame.lease || lease.generation !== current || !webCall(lease, state, exec, name)) refuseWeb();
 				const target = hostWebOf(ctx);
@@ -22361,7 +22460,7 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 	}
 	function install(value, defs) {
 		if (closed || native !== void 0) throw new Error("managed reader already installed");
-		if (!present$1(value)) refuse();
+		if (!present(value)) refuse();
 		if (authorizeWeb && !hostWebOf(ctx)) refuseWeb();
 		let first, second, stepped;
 		try {
@@ -23476,96 +23575,6 @@ function teamCommands(space, inspect) {
 			}
 		}
 	]);
-}
-//#endregion
-//#region packages/runtime/src/composition/team-http.ts
-const limit$1 = 1048576;
-async function parse(req) {
-	const decoder = new TextDecoder("utf-8", { fatal: true });
-	let text = "", size = 0;
-	for await (const part of req) {
-		const bytes = typeof part === "string" ? new TextEncoder().encode(part) : part;
-		size += bytes.byteLength;
-		if (size > limit$1) throw new Error("request too large");
-		text += decoder.decode(bytes, { stream: true });
-	}
-	return JSON.parse(text + decoder.decode());
-}
-function human(hub, peer) {
-	try {
-		return peer?.principal?.kind === "owner" && peer.interactions === "answer" && peer.signal?.aborted === false && !!hub.lookup(peer) && hub.hasPresence(peer) === true;
-	} catch {
-		return false;
-	}
-}
-function available(web) {
-	return isRecord$4(web) && typeof web.register === "function" && typeof web.getOrigin === "function";
-}
-function present(hub) {
-	return isRecord$4(hub) && typeof hub.lookup === "function" && typeof hub.hasPresence === "function";
-}
-function registerTeamHttp(host, dispatch, ready) {
-	const server = Reflect.get(host, "webServer");
-	if (server == null) return;
-	if (!available(server)) throw new Error("invalid Team web service");
-	let closed = false;
-	const release = server.register({
-		kind: "exact",
-		path: "/dsh-agent-team/v040",
-		auth: "required",
-		async handler(req, res, peer) {
-			const send = (status, content) => {
-				if (res.destroyed) return;
-				const body = JSON.stringify(content);
-				res.writeHead(status, {
-					"content-type": "application/json; charset=utf-8",
-					"cache-control": "no-store",
-					"x-content-type-options": "nosniff",
-					"x-frame-options": "DENY"
-				});
-				res.end(body);
-			};
-			const current = () => {
-				try {
-					if (closed || res.destroyed || !ready()) return false;
-					const hub = Reflect.get(host, "deviceHub");
-					return present(hub) && human(hub, peer);
-				} catch {
-					return false;
-				}
-			};
-			const deny = () => send(403, { error: "TEAM_OWNER_REQUIRED" });
-			try {
-				if (!current() || req.method !== "POST" || req.headers["sec-fetch-site"] !== "same-origin" || !req.headers.origin || req.headers.origin !== server.getOrigin() || req.headers["content-type"] !== "application/json") return deny();
-				let request;
-				try {
-					request = await parse(req);
-				} catch {
-					return current() ? send(400, { error: "TEAM_REQUEST_INVALID" }) : deny();
-				}
-				if (!current()) return deny();
-				const value = await dispatch(request, current);
-				if (!current()) return deny();
-				send(200, { value });
-			} catch (error) {
-				if (!current()) return deny();
-				const code = error instanceof Error ? error.message : "";
-				send(409, { error: /^(?:TEAM_MODEL|MODEL_)[A-Z_]+$/.test(code) || [
-					"TEAM_MEMBERS_CHANGED",
-					"TEAM_POLICY_UNAVAILABLE",
-					"TEAM_WORKSPACE_UNAVAILABLE"
-				].includes(code) ? code : "TEAM_ACTION_UNAVAILABLE" });
-			}
-		}
-	});
-	if (typeof release !== "function") {
-		closed = true;
-		throw new Error("Team web route cannot be released");
-	}
-	return async () => {
-		closed = true;
-		await release();
-	};
 }
 //#endregion
 //#region packages/runtime/src/composition/permission-changes.ts
@@ -27676,6 +27685,15 @@ function lifecycleOnly(ctx, options) {
 		return false;
 	}
 }
+async function showLegacyNotice(ctx) {
+	const effect = Reflect.get(ctx, "effect");
+	const stage = (release) => {
+		Reflect.apply(effect, ctx, [() => release]);
+	};
+	await whenAvailable(ctx, stage, ["webServer", "deviceHub"], (scope) => registerTeamHttp(scope, async () => {
+		throw new Error("TEAM_LEGACY_HOME");
+	}, () => true));
+}
 function apply(ctx, options) {
 	if (lifecycleOnly(ctx, options)) {
 		installLifecycleOnly(ctx);
@@ -27683,6 +27701,11 @@ function apply(ctx, options) {
 	}
 	return startTeam(ctx, options).ready.then((snapshot) => {
 		if (snapshot.state === "ready") return;
+		const error = snapshot.startupError;
+		if (snapshot.state === "failed" && snapshot.stage === "start-storage" && snapshot.releaseError === void 0 && isTeamCompositionError(error) && error.code === "TEAM_STORAGE_FAILED" && error.cause instanceof LegacyTeamDataError) {
+			console.warn("dsh-agent-team: 检测到旧版团队数据。Team 已暂停。请保留原目录，使用独立的空 DSH_HOME 试用新版。");
+			return showLegacyNotice(ctx);
+		}
 		throw snapshot.releaseError ?? snapshot.startupError ?? /* @__PURE__ */ new Error("Team startup was cancelled");
 	});
 }

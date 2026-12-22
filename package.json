@@ -1,6 +1,6 @@
 {
   "name": "dsh-agent-team",
-  "version": "0.4.0-alpha.3",
+  "version": "0.4.0-alpha.4",
   "private": true,
   "description": "Team sessions and controlled tools for DSH.",
   "type": "module",
@@ -26,7 +26,8 @@
     "./client": "./dist/client.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "packages/client/composition-shim/index.js"
   ],
   "packageManager": "pnpm@11.7.0",
   "scripts": {

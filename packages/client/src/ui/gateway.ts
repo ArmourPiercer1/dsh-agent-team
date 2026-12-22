@@ -2,6 +2,7 @@ import type { Requests, Role } from '@dsh-agent-team/contracts'
 export type { Folder, Target, ToolInfo, Role, Preview, Detail, Review, EventItem, Team, Right, MemberRights, PermissionEdit } from '@dsh-agent-team/contracts'
 
 const errors: Record<string, string> = {
+  TEAM_LEGACY_HOME: '检测到旧版团队数据，Team 已暂停。请保留原目录，用独立的空 DSH_HOME 启动新版，或用原版本打开旧团队。',
   TEAM_MEMBERS_CHANGED: '团队成员或可用名额已变化，请刷新后重试。',
   TEAM_OWNER_REQUIRED: '请用有权管理团队的设备重新连接。',
   TEAM_POLICY_UNAVAILABLE: '蓝图需要当前环境无法提供的工具或权限，请核对配置。',
