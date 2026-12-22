@@ -18,20 +18,28 @@ Use Linux x64 and DSH 0.3.0-rc.1. Other versions have different [host capabiliti
 
 ## Install from a trial tag
 
-Use these steps once `v0.4.0-alpha.3` appears in the [remote tags](https://github.com/ArmourPiercer1/dsh-agent-team/tags). Set `DSH_CLI` to the JavaScript entry point of your installed rc.1 CLI. Use a separate empty directory for `DSH_HOME`. You can install either product without development dependencies or a local build.
+Use these steps once `v0.4.0-alpha.4` appears in the [remote tags](https://github.com/ArmourPiercer1/dsh-agent-team/tags). Set `DSH_CLI` to the JavaScript entry point of your installed rc.1 CLI. Use a separate empty directory for `DSH_HOME`. You can install either product without development dependencies or a local build.
 
-For Team, add `github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.3` on the DSH plugin page or run the following command.
+For a smaller download, get the product's `.tgz` and `SHA256SUMS` from the [prerelease](https://github.com/ArmourPiercer1/dsh-agent-team/releases/tag/v0.4.0-alpha.4). Run `sha256sum --check --ignore-missing SHA256SUMS` in the download directory. Check that your chosen file reports OK. Keep the archive and enter its absolute path on the trial instance's plugin page. Alternatively, in a fresh terminal set `ARCHIVE` to that path and use the commands below. Save the printed directory and use it for subsequent Web starts.
+
+```sh
+trial_home=$(mktemp -d) && export DSH_HOME="$trial_home"
+printf '%s\n' "${trial_home:?}"
+DSH_HOME="${trial_home:?}" node "${DSH_CLI:?}" plugin --profile web add --offline --ignore-scripts "${ARCHIVE:?}"
+```
+
+For Team, add `github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.4` on the DSH plugin page or run the following command.
 
 ```sh
 DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --ignore-scripts \
-  'github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.3'
+  'github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.4'
 ```
 
 For an ordinary restricted session, install Session Guard separately. The repository root installs Team. These commands extract the Guard manifest and compiled files from the same tag. Run them in a temporary directory.
 
 ```sh
 set -eu
-tag=v0.4.0-alpha.3
+tag=v0.4.0-alpha.4
 cache=$(mktemp -d)
 git -C "$cache" init -q
 git -C "$cache" fetch --depth=1 https://github.com/ArmourPiercer1/dsh-agent-team.git "refs/tags/$tag:refs/tags/$tag"
@@ -62,4 +70,10 @@ Start the web profile with the same `DSH_HOME`. Check that the selected products
 
 ## Resolve a directory mismatch or switch back
 
-If DSH reports older, unknown, mixed or partially initialized data, keep the directory intact. Install in a new empty directory. Avoid clearing, renaming, downgrading or merging data. Before switching back, stop the new instance and verify its tasks have stopped. Open the original environment only with the original version. Each version keeps its own changes.
+If the plugin page reports a missing `composition-shim/index.js` or a restart fails with `TEAM_STORAGE_FAILED` after replacing an old version, stop DSH first. For Web instances launched from the DSH repository, use the original terminal, checkout and data directory to remove just Team. Keep `storages/team_domain.json` intact and restart DSH as usual.
+
+```sh
+pnpm dsh plugin --profile web remove dsh-agent-team
+```
+
+Alpha.4 forwards the previous entry when DSH has cached it. In a legacy-only Team home, ordinary workspaces remain available. New Team explains how to switch directories. No old task resumes. If DSH reports older, unknown, mixed or partially initialized data, keep the directory intact. Install in a new empty directory. Avoid clearing, renaming, downgrading or merging data. Before switching back, stop the new instance and verify its tasks have stopped. Open the original environment only with the original version. Each version keeps its own changes.

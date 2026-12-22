@@ -91,7 +91,7 @@ export function registerTeamHttp(host: Host, dispatch: Dispatch, ready: () => bo
         if (!current()) return deny()
         const code = error instanceof Error ? error.message : ''
         const known = /^(?:TEAM_MODEL|MODEL_)[A-Z_]+$/.test(code) ||
-          ['TEAM_MEMBERS_CHANGED', 'TEAM_POLICY_UNAVAILABLE', 'TEAM_WORKSPACE_UNAVAILABLE'].includes(code)
+          ['TEAM_LEGACY_HOME', 'TEAM_MEMBERS_CHANGED', 'TEAM_POLICY_UNAVAILABLE', 'TEAM_WORKSPACE_UNAVAILABLE'].includes(code)
         send(409, { error: known ? code : 'TEAM_ACTION_UNAVAILABLE' })
       }
     },

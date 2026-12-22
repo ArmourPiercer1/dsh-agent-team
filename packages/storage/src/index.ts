@@ -4,6 +4,7 @@ import { claimLocation, inspectLocation } from './location.ts'
 import { createRepository } from './transaction.ts'
 import type { Repository } from './records.ts'
 
+export { LegacyTeamDataError } from './location.ts'
 export type * from './records.ts'
 
 export function inspectStore(home: string): 'empty' | 'present' {

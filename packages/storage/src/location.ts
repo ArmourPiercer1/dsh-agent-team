@@ -125,11 +125,20 @@ function inside(parent: string, child: string): boolean {
   return rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel))
 }
 
+// Distinguish an old installation from an unreadable or corrupt current store.
+// No legacy record is opened, even to identify its version.
+export class LegacyTeamDataError extends Error {}
+
 function assertNoLegacy(home: string): void {
   const storage = optionalLstat(join(home, 'storages'))
   if (storage?.isSymbolicLink()) stop('legacy storage parent is a symlink')
   for (const item of legacyPaths) {
-    if (optionalLstat(join(home, item)) !== undefined) stop(`legacy Team data is present: ${item}`)
+    const legacy = optionalLstat(join(home, item))
+    if (legacy !== undefined) {
+      const message = `legacy Team data is present: ${item}`
+      if (legacy.isSymbolicLink() || optionalLstat(join(home, domainName)) !== undefined) stop(message)
+      throw new LegacyTeamDataError(message)
+    }
   }
 }
 
