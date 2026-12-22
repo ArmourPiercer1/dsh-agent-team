@@ -80,6 +80,36 @@ export function leaderCeiling(blueprint: Blueprint, capability: Capability, work
   if (!hasSubtree && exact.size === 0) return {}
   for (const lane of LANES) lanes[lane] = [...new Set(lanes[lane])]
 
+  const subtree = {
+    deny: [...lanes.deny],
+    ask: [...lanes.ask],
+    allow: [...lanes.allow],
+  } satisfies Record<Verdict, string[]>
+
+  // The envelope is an upper bound: when a subtree and an exact rule cover the
+  // same coordinate, the stricter effect wins. A stricter exact rule is
+  // encoded in its lane; PathRule matching is subtree-based, so this also
+  // tightens descendants, which never widens authority. Weaker or equal exact
+  // rules are redundant. An exact allow/ask with no covering subtree cannot be
+  // widened into a subtree without exceeding the envelope: it is ignored when
+  // another subtree ceiling exists (denying that path only), and remains
+  // unrepresentable when the envelope has no subtree rules at all.
+  for (const [path, effect] of exact) {
+    let baseline: Verdict | null = null
+    for (const lane of LANES) {
+      if (subtree[lane].some(base => coversPath(base, path))) {
+        baseline = lane
+        break
+      }
+    }
+    if (baseline === null) {
+      if (effect !== 'deny' && !hasSubtree) return null
+    } else if (RANK[effect] < RANK[baseline]) {
+      lanes[effect].push(path)
+    }
+  }
+  for (const lane of LANES) lanes[lane] = [...new Set(lanes[lane])]
+
   let compiled: PathRule
   try {
     compiled = compilePaths(
@@ -88,21 +118,6 @@ export function leaderCeiling(blueprint: Blueprint, capability: Capability, work
     )
   } catch {
     return null
-  }
-
-  for (const [path, effect] of exact) {
-    let baseline: Verdict | null = null
-    for (const lane of LANES) {
-      if (lanes[lane].some(base => coversPath(base, path))) {
-        baseline = lane
-        break
-      }
-    }
-    if (baseline === null) {
-      if (effect !== 'deny') return null
-    } else if (RANK[effect] < RANK[baseline]) {
-      return null
-    }
   }
 
   if (!hasSubtree) return {}
