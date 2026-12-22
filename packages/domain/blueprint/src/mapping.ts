@@ -105,7 +105,9 @@ export function memberPolicy(
   const rawBindings = doc.data['toolBindings']
   const bindings = rawBindings === undefined ? [] : list(rawBindings, '$.toolBindings')
   // Pre-v6 files keep their original text and hash. New teams still need a representable sandbox.
-  if (doc.version === 4 || doc.version === 5) validateProcessPolicies(doc.data)
+  // Resolve authored locators against the actual workspace so coverage and
+  // sandbox feasibility match the mapping shipped to the execution layer.
+  if (doc.version >= 4) validateProcessPolicies(doc.data, workspace)
   const tools: ToolPolicy[] = [], capabilities: Capability[] = [], seen = new Set<string>()
   for (const [index, item] of bindings.entries()) {
     const path = `$.toolBindings[${index}]`, binding = record(item, path)

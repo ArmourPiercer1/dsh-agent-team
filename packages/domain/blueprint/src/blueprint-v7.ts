@@ -1,4 +1,3 @@
-import { laneWithinLane, toPathRuleSet } from '@dsh-agent-team/policy'
 import { identifier, invalid, list, record } from './fields.ts'
 import type { Obj, Stage } from './fields.ts'
 import { ioBlock } from './effect.ts'
@@ -128,52 +127,14 @@ function collectBindings(core: Obj): ReadonlyMap<string, BindingRef[]> {
   return byCoordinate
 }
 
-function assertWithin(
-  innerIo: Obj,
-  outerIo: Obj,
-  innerIoPath: string,
-  outerIoPath: string,
-  limitLabel: string,
-  violationCode: string,
-): void {
-  for (const axis of ['read', 'write'] as const) {
-    const innerLane = innerIo[axis]
-    const outerLane = outerIo[axis]
-    if (!isPlainRecord(innerLane)) {
-      invalid(`${innerIoPath}.${axis}`, 'tool restriction io must declare its read and write lanes', INVALID_IO_CODE)
-    }
-    if (!isPlainRecord(outerLane)) {
-      invalid(`${outerIoPath}.${axis}`, 'the limiting io declaration is missing a read or write lane', INVALID_IO_CODE)
-    }
-    if (!laneWithinLane(toPathRuleSet(innerLane), toPathRuleSet(outerLane))) {
-      invalid(
-        `${innerIoPath}.${axis}`,
-        `tool restriction ${axis} lane exceeds the ${limitLabel}; restrictions may only narrow it, including deny exceptions and ask/allow precedence`,
-        violationCode,
-      )
-    }
-  }
-  const innerNetwork = networkLevel(innerIo, innerIoPath)
-  const outerNetwork = networkLevel(outerIo, outerIoPath)
-  if (innerNetwork > outerNetwork) {
-    invalid(
-      `${innerIoPath}.network`,
-      `tool restriction network lane exceeds the ${limitLabel}; restrictions may only narrow network access`,
-      violationCode,
-    )
-  }
-}
-
 function parseCeilingRestrictions(
   rawRestrictions: unknown,
-  ceiling: Obj,
   ceilingIndex: number,
   bindings: ReadonlyMap<string, BindingRef[]>,
 ): readonly NormalizedRestriction[] {
   const basePath = `$.memberIoCeilings[${ceilingIndex}]`
   const restrictionsPath = `${basePath}.toolRestrictions`
   const rawItems = list(rawRestrictions, restrictionsPath)
-  const ceilingIo = requireIo(ceiling['io'], `${basePath}.io`)
   const seen = new Set<string>()
   const result: NormalizedRestriction[] = []
 
@@ -215,25 +176,6 @@ function parseCeilingRestrictions(
 
     const io = ioBlock(item['io'], `${itemPath}.io`)
     networkLevel(io, `${itemPath}.io`)
-    assertWithin(
-      io,
-      ceilingIo,
-      `${itemPath}.io`,
-      `${basePath}.io`,
-      `memberIoCeilings limit`,
-      'RESTRICTION_EXCEEDS_MEMBER_CEILING',
-    )
-
-    const bindingIoPath = `$.toolBindings[${binding.index}].io`
-    const bindingIo = requireIo(binding.value['io'], bindingIoPath)
-    assertWithin(
-      io,
-      bindingIo,
-      `${itemPath}.io`,
-      bindingIoPath,
-      `declared tool binding`,
-      'RESTRICTION_EXCEEDS_TOOL_BINDING',
-    )
 
     result.push({ owner, name, io })
   }
@@ -349,7 +291,7 @@ export function decode7(raw: Obj): Stage {
           INVALID_PROJECTION_CODE,
         )
       }
-      restrictionsByIndex.set(index, parseCeilingRestrictions(rawRestrictions, ceilingRaw, index, bindings))
+      restrictionsByIndex.set(index, parseCeilingRestrictions(rawRestrictions, index, bindings))
     }
   }
 

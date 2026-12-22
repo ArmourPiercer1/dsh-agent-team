@@ -1,8 +1,14 @@
-import { coversLocator, intersectPathRuleSets, toPathRuleSet } from '@dsh-agent-team/policy'
+import {
+  coversLocator,
+  intersectPathRuleSets,
+  laneWithinLane,
+  toPathRuleSet,
+} from '@dsh-agent-team/policy'
 import type { PathRuleSet } from '@dsh-agent-team/policy'
 import { decode5 } from './version5.ts'
 import { identifier, invalid, list, oneOf, record } from './fields.ts'
 import type { Obj, Stage } from './fields.ts'
+import { locatorNamespace, normalizeIoPaths } from './permissions.ts'
 
 const SCHEMA_VERSION = 6
 const SANDBOX_BACKENDS = ['landlock', 'bwrap'] as const
@@ -314,18 +320,157 @@ function checkSandboxPaths(lanes: Paths, backend: SandboxBackend): SandboxCheck 
     : checkBwrap(activeRead, activeWrite)
 }
 
+const LOCATOR_RULES = ['allow', 'ask', 'deny'] as const
+
+function sourceLaneNamespace(
+  io: Obj,
+  path: string,
+  axis: Axis,
+  workspace?: string,
+): ReturnType<typeof locatorNamespace> | undefined {
+  if (workspace !== undefined) return undefined
+  let expected: ReturnType<typeof locatorNamespace> | undefined
+  const lane = io[axis]
+  if (!isObjectRecord(lane)) return undefined
+  for (const rule of LOCATOR_RULES) {
+    const values = lane[rule]
+    if (!isUnknownArray(values)) continue
+    for (const [index, value] of values.entries()) {
+      if (typeof value !== 'string') continue
+      const namespace = locatorNamespace(value)
+      if (expected === undefined) expected = namespace
+      else if (namespace !== expected) {
+        invalid(
+          `${path}.${axis}.${rule}[${String(index)}]`,
+          'cannot mix absolute and workspace-relative (@WORKSPACE@ or relative) locators in one lane; use one locator namespace so coverage can be compared',
+          'MALFORMED_DTO',
+        )
+      }
+    }
+  }
+  return expected
+}
+
+function assertLaneWithin(
+  innerIo: Obj,
+  outerIo: Obj,
+  innerIoPath: string,
+  outerIoPath: string,
+  limitLabel: string,
+  violationCode: string,
+  workspace?: string,
+): void {
+  const inner = normalizeIoPaths(innerIo, innerIoPath, workspace)
+  const outer = normalizeIoPaths(outerIo, outerIoPath, workspace)
+  for (const axis of AXES) {
+    const innerNamespace = sourceLaneNamespace(innerIo, innerIoPath, axis, workspace)
+    const outerNamespace = sourceLaneNamespace(outerIo, outerIoPath, axis, workspace)
+    const innerLane = inner[axis]
+    const outerLane = outer[axis]
+    if (!isObjectRecord(innerLane)) {
+      invalid(
+        `${innerIoPath}.${axis}`,
+        'tool restriction io must declare its read and write lanes',
+        'INVALID_IO_BLOCK',
+      )
+    }
+    if (!isObjectRecord(outerLane)) {
+      invalid(
+        `${outerIoPath}.${axis}`,
+        'the limiting io declaration is missing a read or write lane',
+        'INVALID_IO_BLOCK',
+      )
+    }
+    if (
+      workspace === undefined &&
+      innerNamespace !== undefined &&
+      outerNamespace !== undefined &&
+      innerNamespace !== outerNamespace
+    ) {
+      continue
+    }
+    if (!laneWithinLane(toPathRuleSet(innerLane), toPathRuleSet(outerLane))) {
+      invalid(
+        `${innerIoPath}.${axis}`,
+        `tool restriction ${axis} lane exceeds the ${limitLabel}; restrictions may only narrow it, including deny exceptions and ask/allow precedence`,
+        violationCode,
+      )
+    }
+  }
+  const innerNetwork = networkLevel(innerIo, innerIoPath)
+  const outerNetwork = networkLevel(outerIo, outerIoPath)
+  if (innerNetwork > outerNetwork) {
+    invalid(
+      `${innerIoPath}.network`,
+      `tool restriction network lane exceeds the ${limitLabel}; restrictions may only narrow network access`,
+      violationCode,
+    )
+  }
+}
+
+function networkLevel(io: Obj, ioPath: string): number {
+  const network = record(io['network'], `${ioPath}.network`)
+  const mode = oneOf(network['mode'], `${ioPath}.network.mode`, NETWORK_MODES)
+  if (mode === 'restricted') {
+    invalid(
+      `${ioPath}.network.mode`,
+      'Network destination filtering is unsupported in v7 tool restrictions',
+      'UNSUPPORTED_NETWORK_FILTERING',
+    )
+  }
+  if (mode === 'allow') return 2
+  return oneOf(network['default'], `${ioPath}.network.default`, ['deny', 'ask'] as const) === 'deny'
+    ? 0
+    : 1
+}
+
+function validateRestrictionBounds(
+  ceilings: readonly MemberCeiling[],
+  bindings: readonly Binding[],
+  workspace?: string,
+): void {
+  for (const [ceilingIndex, ceiling] of ceilings.entries()) {
+    const ceilingIoPath = `$.memberIoCeilings[${String(ceilingIndex)}].io`
+    for (const restriction of ceiling.toolRestrictions) {
+      const innerIoPath = `${restriction.path}.io`
+      assertLaneWithin(
+        restriction.io,
+        ceiling.io,
+        innerIoPath,
+        ceilingIoPath,
+        'memberIoCeilings limit',
+        'RESTRICTION_EXCEEDS_MEMBER_CEILING',
+        workspace,
+      )
+      const bindingIndex = bindings.findIndex(
+        (binding) =>
+          binding.owner === restriction.owner && binding.name === restriction.name,
+      )
+      const binding = bindingIndex < 0 ? undefined : bindings[bindingIndex]
+      if (binding !== undefined) {
+        assertLaneWithin(
+          restriction.io,
+          binding.io,
+          innerIoPath,
+          `$.toolBindings[${String(bindingIndex)}].io`,
+          'declared tool binding',
+          'RESTRICTION_EXCEEDS_TOOL_BINDING',
+          workspace,
+        )
+      }
+    }
+  }
+}
+
 function intersectEffective(
-  ceilingIo: Obj,
-  bindingIo: Obj,
-  restrictions: readonly ToolRestriction[],
+  sources: readonly PolicySource[],
   axis: Axis,
 ): PathRuleSet {
-  let lane = intersectPathRuleSets(
-    toPathRuleSet(ceilingIo[axis]),
-    toPathRuleSet(bindingIo[axis]),
-  )
-  for (const restriction of restrictions) {
-    lane = intersectPathRuleSets(lane, toPathRuleSet(restriction.io[axis]))
+  const first = sources[0]
+  if (first === undefined) return { mode: 'all', allow: [], ask: [], deny: [] }
+  let lane = toPathRuleSet(first.io[axis])
+  for (const source of sources.slice(1)) {
+    lane = intersectPathRuleSets(lane, toPathRuleSet(source.io[axis]))
   }
   return lane
 }
@@ -347,7 +492,7 @@ function* possibleGrants(paths: Paths): Generator<Paths, void, unknown> {
   }
 }
 
-export function validateProcessPolicies(core: Obj): void {
+export function validateProcessPolicies(core: Obj, workspace?: string): void {
   const input = record(core, '$')
   const rawBackend = input['sandboxBackend']
   const backend: SandboxBackend =
@@ -358,6 +503,7 @@ export function validateProcessPolicies(core: Obj): void {
   const ceilings = readCeilings(input)
   if (ceilings.length === 0) return
   const bindings = readBindings(input)
+  validateRestrictionBounds(ceilings, bindings, workspace)
   if (bindings.length === 0) return
   const members = readMembers(input)
 
@@ -381,7 +527,7 @@ export function validateProcessPolicies(core: Obj): void {
           restriction.owner === binding.owner &&
           restriction.name === binding.name,
       )
-      const sources: PolicySource[] = [
+      const rawSources: PolicySource[] = [
         {
           path: `$.memberIoCeilings[${String(ceilingIndex)}].io`,
           io: ceiling.io,
@@ -395,6 +541,21 @@ export function validateProcessPolicies(core: Obj): void {
           io: restriction.io,
         })),
       ]
+      let pairMixed = false
+      if (workspace === undefined) {
+        for (const axis of AXES) {
+          const namespaces = new Set<ReturnType<typeof locatorNamespace>>()
+          for (const source of rawSources) {
+            const namespace = sourceLaneNamespace(source.io, source.path, axis, workspace)
+            if (namespace !== undefined) namespaces.add(namespace)
+          }
+          if (namespaces.size > 1) pairMixed = true
+        }
+      }
+      const sources: PolicySource[] = rawSources.map((source) => ({
+        path: source.path,
+        io: normalizeIoPaths(source.io, source.path, workspace),
+      }))
 
       const refuse = (path: string, reason: string): never => {
         const detail = `${backend} ${reason} (${path})`
@@ -417,13 +578,8 @@ export function validateProcessPolicies(core: Obj): void {
       }
 
       const effective: Paths = {
-        read: intersectEffective(ceiling.io, binding.io, restrictions, 'read'),
-        write: intersectEffective(
-          ceiling.io,
-          binding.io,
-          restrictions,
-          'write',
-        ),
+        read: intersectEffective(sources, 'read'),
+        write: intersectEffective(sources, 'write'),
       }
 
       for (const axis of AXES) {
@@ -435,23 +591,27 @@ export function validateProcessPolicies(core: Obj): void {
         }
       }
 
-      for (const paths of possibleGrants(effective)) {
-        const result = checkSandboxPaths(paths, backend)
-        if (result.ok) continue
+      // Cross-namespace pairings cannot be compared without the workspace;
+      // memberPolicy validates the resolved mapping before preview or creation.
+      if (!pairMixed) {
+        for (const paths of possibleGrants(effective)) {
+          const result = checkSandboxPaths(paths, backend)
+          if (result.ok) continue
 
-        for (const source of sources) {
-          const lane = toPathRuleSet(source.io[result.axis])
-          for (const rule of ['deny', 'ask'] as const) {
-            const index = lane[rule].indexOf(result.locator)
-            if (index >= 0) {
-              refuse(
-                `${source.path}.${result.axis}.${rule}[${String(index)}]`,
-                result.detail,
-              )
+          for (const source of sources) {
+            const lane = toPathRuleSet(source.io[result.axis])
+            for (const rule of ['deny', 'ask'] as const) {
+              const index = lane[rule].indexOf(result.locator)
+              if (index >= 0) {
+                refuse(
+                  `${source.path}.${result.axis}.${rule}[${String(index)}]`,
+                  result.detail,
+                )
+              }
             }
           }
+          refuse('$.sandboxBackend', result.detail)
         }
-        refuse('$.sandboxBackend', result.detail)
       }
     }
   }

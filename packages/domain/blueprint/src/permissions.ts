@@ -22,6 +22,43 @@ export function resolvePath(value: unknown, path: string, workspace: string): st
   try { return canonicalPath(input, workspace) } catch { invalid(path, 'must resolve to a canonical path') }
 }
 
+const ABSOLUTE_LOCATOR = /^(?:[A-Za-z]:)?[\\/]/
+const IO_AXES = ['read', 'write'] as const
+const PATH_RULES = ['allow', 'ask', 'deny'] as const
+
+export type LocatorNamespace = 'absolute' | 'workspace'
+
+export function locatorNamespace(locator: string): LocatorNamespace {
+  return ABSOLUTE_LOCATOR.test(locator) ? 'absolute' : 'workspace'
+}
+
+// Decode has no workspace, so workspace-relative locators are compared in a
+// canonical @WORKSPACE@ namespace. Real mapping always supplies the workspace.
+export function canonicalLocator(value: unknown, path: string, workspace?: string): string {
+  if (workspace !== undefined) return resolvePath(value, path, workspace)
+  const raw = text(value, path)
+  if (locatorNamespace(raw) === 'absolute') return resolvePath(raw, path, '/')
+  const virtual = resolvePath(raw, path, '/')
+  return virtual === '/' ? ROOT : ROOT + virtual
+}
+
+export function normalizeIoPaths(io: Obj, path: string, workspace?: string): Obj {
+  const normalized: Obj = { ...io }
+  for (const axis of IO_AXES) {
+    const lane = io[axis]
+    if (lane === null || typeof lane !== 'object' || Array.isArray(lane)) continue
+    const copy: Obj = { ...(lane as Obj) }
+    for (const rule of PATH_RULES) {
+      const values = copy[rule]
+      if (!Array.isArray(values)) continue
+      copy[rule] = values.map((value, index) => typeof value === 'string'
+        ? canonicalLocator(value, `${path}.${axis}.${rule}[${index}]`, workspace) : value)
+    }
+    normalized[axis] = copy
+  }
+  return normalized
+}
+
 function matching(policy: PermissionPolicyData, tool: string): LaneRules {
   const result: Record<Lane, Scoped[]> = { allow: [], ask: [], deny: [] }
   for (const lane of LANES) policy[lane].forEach((rule, index) => {
