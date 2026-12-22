@@ -1,0 +1,99 @@
+{
+  "node": "R7.4",
+  "base": "cc6dfcd0018333ec643229f5f7584c6d8099bf54",
+  "start": "d6039233fc9080bd28ee8c32a0235057ee2ad34b",
+  "commit": "679c01a7e9fa496fa62d55e10b6a091d50377f5d",
+  "paths": [
+    ".agents/skills/team-blueprint-authoring/SKILL.md",
+    "README.md",
+    "dist/client.js",
+    "dist/index.mjs",
+    "docs/INSTALL.en.md",
+    "docs/INSTALL.md",
+    "docs/STATUS.md",
+    "docs/developer/v040-trial.md",
+    "docs/trial/trial-team.v5.yaml",
+    "docs/trial/trial-team.v6.yaml",
+    "package.json",
+    "packages/client/src/ui/gateway.ts",
+    "packages/domain/blueprint/src/blueprint-v7.ts",
+    "packages/domain/blueprint/src/mapping.ts",
+    "packages/domain/blueprint/src/permissions.ts",
+    "packages/domain/blueprint/src/v3-fields.ts",
+    "packages/domain/blueprint/src/version6.ts",
+    "packages/dsh-adapter/src/dispose.ts",
+    "packages/dsh-adapter/src/launcher.ts",
+    "packages/dsh-adapter/src/services.ts",
+    "packages/execution/src/sandbox/plan.ts",
+    "packages/execution/src/session.ts",
+    "packages/runtime/src/application/approval-queries.ts",
+    "packages/runtime/src/composition/ask-shell.ts",
+    "packages/runtime/src/composition/leader-ceiling.ts",
+    "packages/runtime/src/composition/review-authority.ts",
+    "packages/runtime/src/composition/shell-approval.ts",
+    "packages/runtime/src/composition/team-http.ts",
+    "packages/session-guard/dist/client.js",
+    "packages/session-guard/dist/index.mjs",
+    "packages/session-guard/package.json",
+    "packages/session-guard/src/config.ts",
+    "packages/session-guard/src/index.ts",
+    "packages/session-guard/src/preview.ts",
+    "packages/session-guard/src/routes.ts",
+    "packages/session-guard/src/trust.ts",
+    "tests/v040/domain/locator-namespace.test.ts",
+    "tests/v040/domain/permissions-family.test.mjs",
+    "tests/v040/guard/guard-backend-validation.test.mjs",
+    "tests/v040/host/approval-expiry.test.mjs",
+    "tests/v040/host/leader-ceiling-exact.test.mjs",
+    "tests/v040/host/shipped-examples.test.mjs",
+    "tests/v040/host/team-http-blueprint-errors.test.mjs",
+    "tests/v040/ordinary/native-search-asset.test.mjs",
+    "tests/v040/ordinary/native.test.mjs"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash:independent-alpha5",
+  "operations": [
+    "Reproduce and fix the alpha.4 trial defects: private single-link ripgrep activation, bounded blueprint refusal details, shipped Leader envelopes, timed-out shell approval expiry, Guard sandbox representability checks, permission tool vocabulary scoping, mapped-workspace locator validation, and exact mutation ceiling handling.",
+    "Rebuild both product bundles, bump the trial to 0.4.0-alpha.5, verify Git tree reproducibility, and rerun focused and extended domain/policy/guard/host/team/ordinary suites under an isolated rc.31 fixture."
+  ],
+  "upstream": {
+    "R7.3": "c7a982be90bd109d0daa255dfd5a0a6fd0979c8c"
+  },
+  "actor": "alpha5lead",
+  "branch": "codex/v040-alpha5",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node scripts/v040/build.mjs --verify-git",
+      "node --test tests/v040/ordinary/native-search-asset.test.mjs tests/v040/host/team-http-blueprint-errors.test.mjs tests/v040/host/shipped-examples.test.mjs tests/v040/host/approval-expiry.test.mjs tests/v040/guard/guard-backend-validation.test.mjs tests/v040/domain/permissions-family.test.mjs tests/v040/domain/locator-namespace.test.ts tests/v040/host/leader-ceiling-exact.test.mjs tests/v040/ordinary/native.test.mjs",
+      "node --test --test-timeout=120000 tests/v040/domain/*.test.ts tests/v040/domain/*.test.mjs tests/v040/policy/*.test.ts tests/v040/guard/*.test.ts tests/v040/guard/*.test.mjs tests/v040/host/*.test.mjs tests/v040/team/*.test.mjs tests/v040/ordinary/*.test.mjs"
+    ],
+    "observed": "Independent review verified F4 against all eight issue repairs; 10 focused tests and 203 extended tests passed; release digest 16e28891e52264fbb7d19c8cfc21c3c3b45f4a857eda53020709feca75dbfbfe; git diff --check passed."
+  },
+  "version": "0.4.0-alpha.5",
+  "authors": [
+    "codex:/root",
+    "alpha5lead"
+  ],
+  "judgment": {
+    "role": "independent",
+    "reviewer": "opencode-go/deepseek-v4.1-flash:independent-alpha5",
+    "commit": "679c01a7e9fa496fa62d55e10b6a091d50377f5d",
+    "verdict": "pass",
+    "digests": {
+      "team": "3084a69af03e3130159232a7f4291dfd68195ca15e94b321ab9f664dbbb02e3d",
+      "guard": "59e0711da4d5b49bc6469b3244fdd482285ceb29e3db72368c85a83fe7a03ef2"
+    },
+    "evidence": {
+      "attempt": "alpha5-independent-verify",
+      "host": "Linux x64 rc31",
+      "commands": [
+        "node scripts/v040/build.mjs --verify-git",
+        "node --test (9 focused files)",
+        "node --test --test-timeout=120000 (75 files)"
+      ],
+      "observed": "10 focused tests and 203 extended tests passed; package hashes and release tree digest matched; callback preapproval source and after digests matched; no unowned or unreviewed changes found in F4."
+    },
+    "rerun": "node scripts/v040/build.mjs --verify-git && node --test tests/v040/ordinary/native-search-asset.test.mjs tests/v040/host/team-http-blueprint-errors.test.mjs tests/v040/host/shipped-examples.test.mjs tests/v040/host/approval-expiry.test.mjs tests/v040/guard/guard-backend-validation.test.mjs tests/v040/domain/permissions-family.test.mjs tests/v040/domain/locator-namespace.test.ts tests/v040/host/leader-ceiling-exact.test.mjs tests/v040/ordinary/native.test.mjs"
+  }
+}

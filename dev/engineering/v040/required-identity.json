@@ -144,6 +144,22 @@
     ]
   },
   {
+    "group": "domain",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.1",
+    "variant": "permission-families",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "R4.1-permission-families",
+    "name": "v040 scopes member permissions to governed tools and leaves search and web to bindings and ceilings",
+    "assertions": [
+      "permissions.default deny and ask no longer reject unlisted grep, glob, web_search or web_fetch, while declared read allow, default denial for governed tools and network ceiling denials still apply"
+    ]
+  },
+  {
     "group": "collaboration",
     "product": "team",
     "host": "none",
@@ -510,6 +526,22 @@
     "name": "independent blueprint bytes, content hashes and member trace agree with the frozen cases",
     "assertions": [
       "Check v1/v2 refusals, v3–v6 raw bytes and historical hashes, v7 input, and a single leader with isolated same-template members, no implicit delegation, restore without replay and terminal disposal."
+    ]
+  },
+  {
+    "group": "guard",
+    "product": "guard",
+    "host": "none",
+    "backend": "none",
+    "owner": "R3.1",
+    "variant": "backend-validation",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "guard-backend-validation",
+    "name": "Guard rejects unrepresentable sandbox policies and missing bwrap before trust",
+    "assertions": [
+      "Landlock read and write exclusions, bwrap nested grants, and a missing bwrap or unshare executable are refused with the offending field and alternatives; legal landlock and bwrap policies preview, and refusal never creates a trust record"
     ]
   },
   {
@@ -2741,6 +2773,22 @@
     ]
   },
   {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.1",
+    "variant": "leader-ceiling-exact",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-issue1004-leader-ceiling-exact",
+    "name": "exact rules narrow ceilings without disabling or widening the mutation envelope",
+    "assertions": [
+      "Exact deny and ask rules tighten covered paths while sibling paths remain grantable and exact allow never widens authority"
+    ]
+  },
+  {
     "group": "journeys",
     "product": "team",
     "host": "rc31",
@@ -2914,6 +2962,22 @@
     "name": "Linux Landlock enforces grep and bash boundaries",
     "assertions": [
       "real grep succeeds; secret reads and forbidden writes fail; subtractive and protected-root plans throw; digest, stale data, pre-abort and active stop fail closed"
+    ]
+  },
+  {
+    "group": "domain",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.1",
+    "variant": "locator-namespace",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-locator-namespace",
+    "name": "v040 validates blueprint locators in one namespace and at the mapped workspace",
+    "assertions": [
+      "Equivalent @WORKSPACE@, relative, and absolute locator forms agree at decode and mapping; mixed lanes and backend-unrepresentable exclusions fail with actionable fields before launch; valid narrowing and bwrap masks still work"
     ]
   },
   {
@@ -3477,6 +3541,22 @@
     ]
   },
   {
+    "group": "ordinary",
+    "product": "guard",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R3.2",
+    "variant": "native-search-asset",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r32-native-search-asset",
+    "name": "the installed search asset has a verified private identity independent of package links",
+    "assertions": [
+      "A linked package ripgrep produces a separate single-link executable in the private home; reuse verifies the source and target, and a changed private copy is refused without replacement"
+    ]
+  },
+  {
     "group": "host",
     "product": "team",
     "host": "rc31",
@@ -3490,6 +3570,22 @@
     "name": "R5.1 composes managed agents with trusted workspaces, distinct guarded instances and clean registration lifetimes",
     "assertions": [
       "createAgent attaches real rc31 workspace memberships, blocks unauthorized routes before dispatch, denies missing or conflicting workspaces, resumes persisted sessions, stops stale guards on disposal and cleans failed setup using an in-memory synthetic model"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.1",
+    "variant": "approval-expiry",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r51-approval-expiry",
+    "name": "Shell approval timeout commits expiry and preserves settled decisions",
+    "assertions": [
+      "A due shell request becomes expired and queryable; later approve, deny, withdraw and expire leaves terminal rows unchanged"
     ]
   },
   {
@@ -4874,6 +4970,22 @@
     "host": "rc31",
     "backend": "none",
     "owner": "R5.1",
+    "variant": "shipped-examples",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r51-shipped-examples",
+    "name": "shipped examples give the Leader its Team actions",
+    "assertions": [
+      "The documented envelope intersection leaves every shipped Leader able to delegate and manage the team"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.1",
     "variant": "signals",
     "evidence": [
       "test:pass"
@@ -5186,6 +5298,22 @@
     "name": "returns bounded conflict responses for dispatch failures",
     "assertions": [
       "Failures disclose only stable error codes"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.1",
+    "variant": "team-http-blueprint-errors",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r51-team-http-blueprint-errors",
+    "name": "blueprint refusals carry bounded code, path and message while other dispatch failures stay generic",
+    "assertions": [
+      "BlueprintError details survive only a validated, bounded conflict response; the client shows them while unknown or malformed failures keep the generic reason"
     ]
   },
   {
