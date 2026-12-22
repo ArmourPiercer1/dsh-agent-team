@@ -149,10 +149,8 @@ test('one managed preset keeps native search and the resident shell separate thr
 
     const grepOnly = 'version: 1\ntools:\n  grep:\n    read:\n      allow: [.]\n'
     await writeFile(fx.secret, grepOnly)
-    const unsupported = activation.reload(aid)
-    assert.ok(unsupported)
-    activation.accept(aid, unsupported)
-    await assert.rejects(activation.ready(first), /unsupported|unavailable|refused|failed|exclusion/)
+    assert.throws(() => activation.reload(aid),
+      /field policy\.tools\.grep\.read\.allow: landlock cannot exclude .*\.dsh-guard from .*; narrow the allow list to a data subdirectory or set sandboxBackend to bwrap/)
     assert.equal(activation.owns(first), false)
 
     await writeFile(fx.secret, grepOnly.replace('[.]', '[src]'))
