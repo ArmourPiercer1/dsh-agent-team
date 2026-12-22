@@ -14599,3 +14599,7 @@ c7a982be90bd109d0daa255dfd5a0a6fd0979c8c 在隔离的 rc.1 上复现旧入口丢
 ## 2026-12-23　alpha.5 试用修复规划登记
 
 - 独立复核 P=6f8591aa266a11a281eede0cc3504a685b07e309 后，按计划增加 R7.4 并将 alpha.5 版本识别列入共享前置。仅登记计划切换许可；旧 alpha.3/alpha.4 回执与标签保持不变。
+
+## 2026-12-23　alpha.5 版本识别与既有守卫回调预批准
+
+- 沿共享链登记 shared-alpha5-release：版本识别仅把 alpha.5 作为当前试用，保留 alpha.3/alpha.4 旧回执与标签；同时按独立审查绑定 `tests/v040/ordinary/native.test.mjs:150-156` 的后续 reload 期望更新（提案 40a340933d044170d6f0d4ab6694e1c21a0e67be）。候选内不得再改 callback-handoff。
