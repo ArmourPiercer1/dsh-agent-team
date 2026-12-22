@@ -4,13 +4,18 @@ import { createHash } from 'node:crypto'
 import { lstat, readFile, readdir, realpath } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { trialVersion } from './release-version.mjs'
+
+// A long-lived rc.1 Web process may still resolve the old root export.
+export const reloadEntry = 'packages/client/composition-shim/index.js'
+export const forwarder = "export * from '../../../dist/index.mjs'\n"
 
 const PRODUCTS = Object.freeze({
   team: { name: 'dsh-agent-team', prefix: '' },
   guard: { name: 'dsh-session-guard', prefix: 'packages/session-guard/' },
 })
 const RUNTIME_FIELDS = Object.freeze([
-  'name', 'version', 'type', 'main', 'module', 'browser', 'exports', 'imports', 'bin', 'dependencies',
+  'name', 'version', 'files', 'type', 'main', 'module', 'browser', 'exports', 'imports', 'bin', 'dependencies',
   'peerDependencies', 'peerDependenciesMeta', 'optionalDependencies', 'bundledDependencies',
   'bundleDependencies', 'engines', 'os', 'cpu', 'libc', 'dsh',
 ])
@@ -99,12 +104,15 @@ function readRelease(gitDir, commit, product) {
   const { prefix } = PRODUCTS[product]
   verifyChains(gitDir, commit, prefix)
   const files = new Map()
-  for (const entry of treeEntries(gitDir, commit, [prefix + 'package.json', prefix + 'dist'], true)) {
+  const paths = [prefix + 'package.json', prefix + 'dist']
+  if (product === 'team') paths.push(reloadEntry)
+  for (const entry of treeEntries(gitDir, commit, paths, true)) {
     const name = entry.path === prefix + 'package.json' ? 'package.json'
+      : entry.path === reloadEntry ? reloadEntry
       : entry.path.startsWith(prefix + 'dist/') ? entry.path.slice(prefix.length) : null
     assert(name !== null, 'unexpected release path ' + entry.path)
     assert(['100644', '100755'].includes(entry.mode) && entry.type === 'blob', 'non-regular Git entry ' + entry.path)
-    assert(name === 'package.json' || name.startsWith('dist/'), 'invalid release path ' + name)
+    assert(name === 'package.json' || name.startsWith('dist/') || name === reloadEntry, 'invalid release path ' + name)
     assert(!name.includes('\\') && name.split('/').every(segment => segment && segment !== '.' && segment !== '..'), 'invalid release path ' + name)
     assert(!files.has(name), 'duplicate Git entry ' + name)
     const bytes = gitBytes(['--git-dir=' + gitDir, 'cat-file', 'blob', entry.oid])
@@ -126,11 +134,14 @@ async function readBuild(root, label) {
       const info = await lstat(full)
       assert(!info.isSymbolicLink(), 'build output contains a link ' + relativeName)
       if (info.isDirectory()) {
-        if (!relative) assert.equal(name, 'dist', 'unexpected build entry ' + relativeName)
+        const compatibility = label === 'team' && reloadEntry.startsWith(relativeName + '/')
+        assert(relativeName === 'dist' || relativeName.startsWith('dist/') || compatibility, 'unexpected build entry ' + relativeName)
         await walk(full, relativeName)
       } else {
         assert(info.isFile() && info.nlink === 1, 'build output has non-regular file ' + relativeName)
-        assert(relative ? relativeName.startsWith('dist/') : name === 'package.json', 'unexpected build entry ' + relativeName)
+        const allowed = relativeName === 'package.json' || relativeName.startsWith('dist/') ||
+          (label === 'team' && relativeName === reloadEntry)
+        assert(allowed, 'unexpected build entry ' + relativeName)
         const bytes = await readFile(full)
         files.set(relativeName, { bytes, sha256: sha(bytes), executable: (info.mode & 0o111) !== 0 })
       }
@@ -151,6 +162,14 @@ function validateManifest(product, manifest, files, label) {
   assert.equal(manifest.name, PRODUCTS[product].name, label + ' has wrong package identity')
   assert.equal(typeof manifest.version, 'string', label + ' lacks version')
   assert.match(manifest.version, SEMVER, label + ' has invalid version')
+  if (product === 'team' && manifest.version === trialVersion) {
+    assert(files.has(reloadEntry), 'missing rc.1 reload entry')
+  }
+  if (files.has(reloadEntry)) {
+    assert.equal(product, 'team')
+    assert.deepEqual(manifest.files, ['dist', reloadEntry], 'missing rc.1 reload entry in package files')
+    assert(files.get(reloadEntry).bytes.equals(Buffer.from(forwarder)), 'invalid rc.1 reload entry')
+  }
   assert(isObject(manifest.exports), label + ' lacks exports')
   const keys = ['.', './package.json']
   if (Object.hasOwn(manifest.exports, './client')) keys.push('./client')

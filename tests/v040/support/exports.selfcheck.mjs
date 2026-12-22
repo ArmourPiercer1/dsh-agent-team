@@ -155,7 +155,7 @@ test('real manifests keep exact roots, settlement and named exports under drift'
   assert.doesNotThrow(() => verifyEntrypoints(read))
   const adapter = 'packages/dsh-adapter/package.json'
   // Simulate the models handoff independently of the installed product versions.
-  const models = state => file => file === 'dev/engineering/v040/deliveries/R7.2.json' ? existsSync(file) : state(file)
+  const models = state => file => file.startsWith('dev/engineering/v040/deliveries/R7.') ? existsSync(file) : state(file)
   const before = changedManifest(adapter, value => { delete value.exports['./models'] })
   const staged = changedManifest(adapter, value => { value.exports['./models'] = './src/models.ts' })
   assert.doesNotThrow(() => verifyEntrypoints(before, models(() => false)))
@@ -230,7 +230,7 @@ test('the installed composition resolves both input ports without a workspace cy
 
 test('both Git clients match the release inputs before and after the independent receipt', () => {
   const products = ['package.json', 'packages/session-guard/package.json']
-  function check(released, clients, version = released ? '0.4.0' : '0.4.0-alpha.0', trial = released) {
+  function check(released, clients, version = released ? '0.4.0' : '0.4.0-alpha.0', trial = released, repair = released) {
     verifyEntrypoints(file => {
       const index = products.indexOf(file)
       if (index < 0) return read(file)
@@ -242,6 +242,7 @@ test('both Git clients match the release inputs before and after the independent
     }, file => {
       if (file === 'dev/engineering/v040/deliveries/R7.2.json') return released
       if (file === 'dev/engineering/v040/deliveries/R7.2首.json') return trial
+      if (file === 'dev/engineering/v040/deliveries/R7.3.json') return repair
       return existsSync(file)
     })
   }
@@ -250,9 +251,11 @@ test('both Git clients match the release inputs before and after the independent
   check(true, [client, client])
   check(false, [client, client], '0.4.0-alpha.3')
   check(false, [client, client], '0.4.0-alpha.3', true)
-  check(false, [client, client], '0.4.0', true)
+  check(false, [client, client], '0.4.0-alpha.4', true)
+  check(false, [client, client], '0.4.0-alpha.4', true, true)
+  check(false, [client, client], '0.4.0', true, true)
   check(true, [client, client], '0.4.1')
-  assert.throws(() => check(false, [], '0.4.0', true), /unexpected public entry/)
+  assert.throws(() => check(false, [], '0.4.0', true, true), /unexpected public entry/)
   assert.throws(() => check(true, [], '0.4.0-alpha.0'), /cannot restore/)
   assert.throws(() => check(false, [client, client], ['0.4.0', '0.4.0-alpha.0']), /versions must match/)
   assert.throws(() => check(false, [client, client], '0.4.1'), /unexpected first Git release/)

@@ -15,18 +15,20 @@ function fixture() {
   const receipts = {
     'R5.4': receipt('R5.4', '1'),
     'R7.2首': { ...receipt('R7.2首', 'a'), version: '0.4.0-alpha.3' },
+    'R7.3': { ...receipt('R7.3', 'b'), version: '0.4.0-alpha.4' },
     'R7.2': { ...receipt('R7.2', '2'), version: '0.4.0' },
   }
   return { active: [], receipts, nodes: new Map(Object.keys(receipts).map(id => [id, {}])) }
 }
 
-test('cutover requires both independent deliveries, tied to their actual implementations', () => {
+test('cutover requires all independent deliveries, tied to their actual implementations', () => {
   const ledger = fixture()
   assert.equal(deliveryForRelease(ledger, '0.4.0'), ledger.receipts['R7.2'])
   for (const damage of [
     x => x.active.push('busy'),
     x => x.nodes.set('undelivered', {}),
     x => delete x.receipts['R7.2'],
+    x => delete x.receipts['R7.3'],
     x => delete x.receipts['R7.2首'],
     x => { x.receipts['R7.2'].version = '0.4.0-alpha.3' },
     x => { x.receipts['R7.2'].judgment = x.receipts['R7.2首'].judgment },
@@ -66,11 +68,13 @@ test('only the exact Guard release bundles are outside the source graph', () => 
     assert.equal(isProductSource('packages/session-guard/' + name), true)
   }
   assert.equal(isProductSource('packages/client/dist/client.js'), true)
+  assert.equal(isProductSource('packages/client/composition-shim/index.js'), false)
+  assert.equal(isProductSource('packages/client/composition-shim/extra.js'), true)
 })
 
 test('Git runtime changes require a clean reproducible release independently of the receipt', () => {
   const check = (file, dirty = [], version = '0.4.0') => changedDistribution({ files: [file], dirty }, version)
-  for (const file of ['dist', 'dist/index.mjs', 'packages/session-guard/dist/client.js', 'dist/unexpected',
+  for (const file of ['packages/client/composition-shim/index.js', 'dist', 'dist/index.mjs', 'packages/session-guard/dist/client.js', 'dist/unexpected',
     'packages/session-guard/dist/index.mjs', 'packages/session-guard/package.json', 'package.json']) {
     assert.equal(check(file), true)
     assert.throws(() => check(file, [file]), /commit release/)
@@ -81,11 +85,12 @@ test('Git runtime changes require a clean reproducible release independently of 
 })
 
 test('trial is bound to its own judgment and can only precede the final handoff', () => {
-  const version = '0.4.0-alpha.3'
+  const version = '0.4.0-alpha.4'
   const ledger = fixture()
   assert.throws(() => deliveryForRelease(ledger, version))
   delete ledger.receipts['R7.2']
-  assert.equal(deliveryForRelease(ledger, version), ledger.receipts['R7.2首'])
+  assert.throws(() => deliveryForRelease(ledger, '0.4.0-alpha.3'))
+  assert.equal(deliveryForRelease(ledger, version), ledger.receipts['R7.3'])
   assert.throws(() => deliveryForRelease(ledger, '0.4.0'))
   assert.throws(() => deliveryForRelease(ledger, '0.4.0-alpha.0'))
   for (const damage of [
@@ -93,6 +98,10 @@ test('trial is bound to its own judgment and can only precede the final handoff'
     x => x.nodes.set('not-yet-done', {}),
     x => delete x.receipts['R5.4'],
     x => delete x.receipts['R7.2首'],
+    x => delete x.receipts['R7.3'],
+    x => { x.receipts['R7.3'].version = '0.4.0-alpha.3' },
+    x => { x.receipts['R7.3'].judgment = x.receipts['R7.2首'].judgment },
+    x => { x.receipts['R7.3'].judgment.reviewer = 'session-author' },
     x => { x.receipts['R7.2首'].version = '0.4.0' },
     x => { x.receipts['R7.2首'].judgment = x.receipts['R5.4'].judgment },
     x => { x.receipts['R7.2首'].judgment.reviewer = 'session-author' },
