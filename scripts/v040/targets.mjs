@@ -4,10 +4,11 @@ import { parse } from 'yaml'
 import { devVersion, releaseVersion } from './release-version.mjs'
 import { branch } from './scope.mjs'
 
+const singleProduct = 'tests/v040/support/single-product.spec.ts'
 const shared = { product: 'shared', host: 'none', backend: 'none', assets: [] }
 export const targets = {
   baseline: { ...shared, cases: 'tests/v040/baseline/', uses: [], enabled: true },
-  infra: { ...shared, cases: 'tests/v040/infra/', addons: ['tests/v040/support/'], uses: [], enabled: true },
+  infra: { ...shared, cases: 'tests/v040/infra/', addons: ['tests/v040/support/'], exclude: [singleProduct], uses: [], enabled: true },
   packaging: { ...shared, cases: 'tests/v040/packaging/', exclude: ['tests/v040/packaging/coinstall.test.mjs'],
     uses: [], enabled: false },
   domain: { ...shared, product: 'team', cases: 'tests/v040/domain/', uses: ['policy'], enabled: false },
@@ -39,7 +40,7 @@ export const targets = {
   coinstall: { ...shared, host: 'rc31', cases: 'tests/v040/packaging/coinstall.test.mjs',
     uses: ['packaging', 'ordinary', 'team'], assets: ['cli'], enabled: false },
   browser: { ...shared, product: 'team', host: 'rc31', cases: 'tests/v040/browser/',
-    addons: ['tests/v040/release/guard.spec.ts'],
+    addons: ['tests/v040/release/guard.spec.ts', singleProduct],
     uses: ['team', 'guard'], assets: ['cli'], enabled: false },
   journeys: { ...shared, product: 'team', host: 'rc31', cases: 'tests/v040/journeys/',
     uses: ['browser', 'coinstall'], assets: ['cli'], enabled: false },

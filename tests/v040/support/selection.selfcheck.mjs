@@ -379,3 +379,12 @@ test('verified tool and client changes still include transitive consumers', () =
   assert.throws(() => registerCases([{ ...release, file: 'tests/v040/release/other.spec.ts' }]), /wrong location/)
   assert.deepEqual(selectGroups([release.file], enabled).groups, ui.groups)
 })
+
+test('standalone plugin checks need the real browser even when next to the fixture', () => {
+  const file = 'tests/v040/support/single-product.spec.ts'
+  const entry = { group: 'browser', product: 'team', host: 'rc31', backend: 'none', file }
+  assert.doesNotThrow(() => registerCases([entry]))
+  assert.throws(() => registerCases([{ ...entry, group: 'infra', product: 'shared', host: 'none' }]), /wrong location/)
+  assert.throws(() => registerCases([{ ...entry, host: 'none' }]), /scope mismatch/)
+  assert.equal(selectGroups([file]).full, true)
+})

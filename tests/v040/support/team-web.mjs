@@ -222,11 +222,14 @@ async function reenterWorkspace(page, workspace) {
   await composer.waitFor({ state: 'visible' })
 }
 
-export async function withTeamWeb({ prepare = async () => {}, respond, exercise, options, guard = false } = {}) {
+export async function withTeamWeb({ prepare = async () => {}, respond, exercise, options, team = true, guard = false } = {}) {
   assert.equal(typeof prepare, 'function', 'prepare must be a function')
   assert.equal(typeof respond, 'function', 'respond is required')
   assert.equal(typeof exercise, 'function', 'exercise is required')
   assert.equal(typeof guard, 'boolean', 'guard must be a boolean')
+  assert.equal(typeof team, 'boolean', 'team must be a boolean')
+  assert(team || guard, 'select at least one product')
+  assert(team || options === undefined, 'Team options require Team')
   const cli = verifyHost()
   const homes = []
   const packHomes = new Set()
@@ -240,7 +243,7 @@ export async function withTeamWeb({ prepare = async () => {}, respond, exercise,
       packHomes.add(folder)
       return buildProduct(product, folder)
     }
-    const built = await pack('team')
+    const built = team ? await pack('team') : null
     const guardBuilt = guard ? await pack('guard') : null
     const home = await newHome('team-web')
     homes.push(home)
@@ -248,7 +251,7 @@ export async function withTeamWeb({ prepare = async () => {}, respond, exercise,
     homes.push(workspace)
     await prepareProfileHome(home)
     await prepare(workspace)
-    await installPackage(cli, home, built.archive, PACKAGE)
+    if (built) await installPackage(cli, home, built.archive, PACKAGE)
     if (guardBuilt) await installPackage(cli, home, guardBuilt.archive, GUARD_PACKAGE)
     if (options !== undefined) {
       // Exercise owner configuration through the public profile overlay.
