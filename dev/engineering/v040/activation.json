@@ -1,8 +1,13 @@
 {
   "version": 1,
   "target": "refs/heads/codex/v0.4.0-rebuild",
-  "planCommit": "a53cd70371da336c6be6da198e5a7fb5cde2eeba",
+  "planCommit": "6f8591aa266a11a281eede0cc3504a685b07e309",
   "decision": "approve",
+  "reviewer": "opencode-go/deepseek-v4.1-flash",
+  "integrator": "codex",
+  "previousReceipt": "fae95148fe4ff9e7b9184fe98a029cf572eb238e",
+  "scopeSha256": "4e5104a677f4618b077eacb8714d1227da0ed103fb0ee0de14e9c4c3b69b7ced",
+  "reviewSha256": "0a3b16db589cf8a549d76c92d25a0e595784b24a7d953ac2da18fe9e7cf18f7a",
   "manifest": {
     "files": [
       {
@@ -23,7 +28,7 @@
       },
       {
         "path": "docs/design/04-decision-register.md",
-        "oid": "4c9a93de9207bc17eb36b7723e2ffff7fc7e86b8"
+        "oid": "e00eb18776e812c1055235ff051c7bb945b385ee"
       },
       {
         "path": "docs/design/05-product-definition.md",
@@ -95,7 +100,7 @@
       },
       {
         "path": "docs/design/32-v040-experience.md",
-        "oid": "a0019fd8d5b9e8925003704f70d780c839b2d829"
+        "oid": "fa4ed4a594e8cf370020c52e7ad188140a5cee3c"
       },
       {
         "path": "docs/design/40-implementation-status.md",
@@ -123,15 +128,15 @@
       },
       {
         "path": "docs/plans/active/v0.4.0-health/implementation.md",
-        "oid": "12ce9e54426883a7db20267520d40ead46512730"
+        "oid": "0e82bd8767fff7e307d08932c2ff6dc92845af52"
       },
       {
         "path": "docs/plans/active/v0.4.0-health/ownership.json",
-        "oid": "de95b142843b0768757d80c34e2b205f709ce42b"
+        "oid": "69b73e8f1de79e0d4a2dba9fa6681d7292b2ea16"
       },
       {
         "path": "docs/plans/active/v0.4.0-health/parallel.md",
-        "oid": "037eabf38a2b25f4448412bba5dd5e4be5363853"
+        "oid": "b59423d47d6b5ed97d06b8c65dd4a633200454b4"
       },
       {
         "path": "docs/plans/active/v0.4.0-health/review.md",
@@ -143,7 +148,7 @@
       },
       {
         "path": "docs/plans/active/v0.4.0-health/shared.json",
-        "oid": "86f02816da3a8df0e89fae1c8243fcea2860537a"
+        "oid": "ea1afb0be62d9a1fd9eadf16fa45a6bc21dd4742"
       },
       {
         "path": "scripts/v040/schedule.mjs",
@@ -154,11 +159,6 @@
         "oid": "b80508e48a5e1c6c9f6184d34fe55245ba0721ae"
       }
     ],
-    "sha256": "c3ee59c446abcc717d940072b83e0a077c2a5c22cbf2dfacfa81d163977f285b"
-  },
-  "reviewer": "opencode-go/deepseek-v4.1-flash",
-  "integrator": "codex",
-  "previousReceipt": "7ececc32806fe448b820f54746ec55bd466bb091",
-  "scopeSha256": "4e5104a677f4618b077eacb8714d1227da0ed103fb0ee0de14e9c4c3b69b7ced",
-  "reviewSha256": "5e1534ed21fad0a4d8227ed7c20502a05b91148771dd7857b62586284b9a196f"
+    "sha256": "d98456b08b2c518ec17aec2a9b5779106ceb74dafd06f990e6b571c5fc4b8c93"
+  }
 }
