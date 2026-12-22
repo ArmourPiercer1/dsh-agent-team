@@ -6,6 +6,7 @@ import type { GuardConfig } from './config.ts'
 type GuardTool = Snapshot['tools'][number]
 type RegionKey = readonly [string, readonly string[]]
 type Resolved = Readonly<{ name: string; tool: GuardTool; read: readonly RegionKey[]; write: readonly RegionKey[]; execute: Verdict | null; web: Verdict | null }>
+export type SandboxAvailability = Readonly<{ bwrap: boolean; unshare: boolean }>
 const cmp = (left: string, right: string): number => left < right ? -1 : left > right ? 1 : 0
 function regions(list: readonly Region[]): readonly RegionKey[] {
   return list.map(item => [item.root, [...new Set(item.except)].toSorted()] as const)
@@ -33,7 +34,24 @@ function resolve(config: GuardConfig): readonly Resolved[] {
   }
   return result
 }
-export function previewConfig(config: GuardConfig): Readonly<{ text: string; digest: string }> {
+
+function assertAvailable(config: GuardConfig, availability: SandboxAvailability): void {
+  const launchTools = config.snapshot.tools
+    .filter(tool => tool.capability.executor === 'process' || tool.capability.executor === 'terminal')
+    .map(tool => tool.capability.key.name)
+    .toSorted(cmp)
+  if (launchTools.length === 0) return
+  // Guard pins managed process launches to the bwrap namespace provider even
+  // when the policy backend is landlock. The binary path matches plan.ts and
+  // bwrap.ts exactly; PATH lookup would accept a different executable than
+  // the one the launch plan verifies.
+  if (!availability.bwrap) {
+    throw new Error(`field policy.tools.${launchTools[0]}: managed process tools (${launchTools.join(', ')}) require an available bwrap executable (/usr/bin/bwrap); install bwrap or remove the process tools`)
+  }
+}
+
+export function previewConfig(config: GuardConfig, availability?: SandboxAvailability): Readonly<{ text: string; digest: string }> {
+  if (availability !== undefined) assertAvailable(config, availability)
   const tools = resolve(config)
   const guardDir = config.source.endsWith('/policy.yaml') ? config.source.slice(0, -'/policy.yaml'.length) : config.source
   const permissions = tools.map(({ name, tool, read, write, execute, web }) => {

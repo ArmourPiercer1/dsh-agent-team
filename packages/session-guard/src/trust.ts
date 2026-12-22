@@ -4,7 +4,7 @@ import type { BigIntStats as DbBigIntStats } from 'node:fs'
 import { isAbsolute as dbIsAbsolute, join as dbJoin, resolve as dbResolve } from 'node:path'
 import { randomBytes } from "node:crypto"
 import type { GuardConfig } from "./config.ts"
-import { previewConfig } from "./preview.ts"
+import { previewConfig, type SandboxAvailability } from "./preview.ts"
 
 export type Challenge = Readonly<{
   token: string
@@ -13,7 +13,7 @@ export type Challenge = Readonly<{
   expires: number
 }>
 
-export function createGuardTrust(home: string, read: () => GuardConfig, stop: () => void, userId: string): Readonly<{
+export function createGuardTrust(home: string, read: () => GuardConfig, stop: () => void, userId: string, sandbox?: () => SandboxAvailability): Readonly<{
   begin(): Challenge | undefined
   confirm(challenge: Challenge): void
   cancel(): void
@@ -45,7 +45,7 @@ export function createGuardTrust(home: string, read: () => GuardConfig, stop: ()
     const config: GuardConfig | undefined = read()
     if (!config?.context?.subject || config.context.subject.product !== "guard") throw new Error("guard trust requires a guard session")
     const { context } = config, subject = context.subject
-    const preview = previewConfig(config)
+    const preview = previewConfig(config, sandbox?.())
     const binding: Binding = Object.freeze({
       user: userId, workspace: context.workspace, rootId: config.rootId, sourceId: config.sourceId, source: config.source,
       host: subject.host, session: subject.session, generation: subject.generation, revision: context.revision,

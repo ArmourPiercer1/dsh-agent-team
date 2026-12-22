@@ -4,6 +4,7 @@ import { publishBoundFile, publishBoundFileVersioned, PublishFailure, readBoundF
 import { createInvocations } from './invocation.ts'
 import type { Receipt, RunCall, Services } from './invocation.ts'
 export { authorizeWeb } from './web.ts'
+export { sandboxAvailability, type SandboxAvailability } from './sandbox/plan.ts'
 export type { RuntimeConfig, ServiceEntry, TemporaryBridge, Services, RunCall, Receipt } from './invocation.ts'
 export type FileRead = Readonly<{
   context: Context; key: ToolKey; service: string; callId: string; target: string; deadline: number

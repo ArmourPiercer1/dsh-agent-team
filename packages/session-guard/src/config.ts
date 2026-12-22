@@ -20,6 +20,7 @@ export type GuardConfig = Readonly<{
 }>
 
 type RuleDraft = { read?: PathRule; write?: PathRule; execute?: 'allow' | 'deny'; web?: 'allow' | 'deny' }
+type SelectedRule = Readonly<{ name: string; capability: Capability; rules: RuleDraft }>
 type StatIdentity = Readonly<{ dev: bigint; ino: bigint; mode: bigint; nlink: bigint; size: bigint; ctimeNs: bigint; mtimeNs: bigint }>
 type SourceRead = Readonly<{ rootId: string; sourceId: string; digest: string; source: string; text: string }>
 
@@ -195,6 +196,76 @@ function registryByName(registry: readonly Capability[]): ReadonlyMap<string, re
   return byName
 }
 
+function within(parent: string, child: string): boolean {
+  return child === parent || child.startsWith(parent === '/' ? '/' : parent + '/')
+}
+
+function strictlyWithin(parent: string, child: string): boolean {
+  return child !== parent && within(parent, child)
+}
+
+// Keep policy acceptance tied to what the selected backend can actually
+// enforce before a preview, challenge, or trust record can be created.
+function assertRepresentable(backend: Backend, snapshot: Snapshot, selected: readonly SelectedRule[]): void {
+  for (const tool of snapshot.tools) {
+    if (tool.capability.executor !== 'process' && tool.capability.executor !== 'terminal') continue
+    const entry = selected.find(item =>
+      item.capability.key.source === tool.capability.key.source &&
+      item.capability.key.owner === tool.capability.key.owner &&
+      item.capability.key.name === tool.capability.key.name)
+    const name = entry?.name ?? tool.capability.key.name
+    if (backend === 'landlock') {
+      for (const effect of ['read', 'write'] as const) {
+        for (const region of tool[effect]) {
+          if (region.except.length === 0) continue
+          const denied = entry?.rules[effect]?.deny ?? []
+          const field = `policy.tools.${name}.${effect}` +
+            (region.except.some(path => denied.includes(path)) ? '.deny' : '.allow')
+          fail(field, `landlock cannot exclude ${[...new Set(region.except)].join(', ')} from ${region.root}; narrow the allow list to a data subdirectory or set sandboxBackend to bwrap`)
+        }
+      }
+      continue
+    }
+    const hidden = [...new Set(tool.read.flatMap(region => region.except))]
+    const readonly = [...new Set(tool.write.flatMap(region => region.except))].filter(path => !hidden.includes(path))
+    const hiddenMaskFor = (root: string): string | undefined => hidden.find(mask => strictlyWithin(mask, root))
+    const readonlyMaskFor = (root: string): string | undefined => readonly.find(mask => strictlyWithin(mask, root))
+    for (const region of tool.read) {
+      const mask = hiddenMaskFor(region.root)
+      if (mask !== undefined) {
+        fail(`policy.tools.${name}.read`, `bwrap cannot grant read inside excluded ${mask}; move the read grant outside it or remove the exclusion`)
+      }
+    }
+    for (const region of tool.write) {
+      const mask = hiddenMaskFor(region.root) ?? readonlyMaskFor(region.root)
+      if (mask !== undefined) {
+        fail(`policy.tools.${name}.write`, `bwrap cannot grant write inside excluded ${mask}; move the write grant outside it or remove the exclusion`)
+      }
+    }
+    const exposes = (region: Readonly<{ root: string; except: readonly string[] }>, target: string): boolean =>
+      within(region.root, target) && !region.except.some(path => within(path, target))
+    for (const mask of hidden) {
+      for (const region of tool.read) {
+        if (exposes(region, mask)) {
+          fail(`policy.tools.${name}.read`, `bwrap read exclusion ${mask} is undone by a wider read grant ${region.root}; remove the overlapping read allow or narrow it`)
+        }
+      }
+      for (const region of tool.write) {
+        if (exposes(region, mask)) {
+          fail(`policy.tools.${name}.write`, `bwrap cannot grant write under read-excluded ${mask} at ${region.root}; move the write grant outside the exclusion`)
+        }
+      }
+    }
+    for (const mask of readonly) {
+      for (const region of tool.write) {
+        if (exposes(region, mask)) {
+          fail(`policy.tools.${name}.write`, `bwrap write exclusion ${mask} is undone by a wider write grant ${region.root}; remove the overlapping write allow or narrow it`)
+        }
+      }
+    }
+  }
+}
+
 export function readConfig(context: Context, registry: readonly Capability[]): GuardConfig {
   const frozenContext = freezeContext(context)
   const workspace = frozenContext.workspace
@@ -211,7 +282,7 @@ export function readConfig(context: Context, registry: readonly Capability[]): G
   const rawTools = doc.get('tools')
   if (!(rawTools instanceof Map)) fail('policy.tools', 'provide a tools mapping of registered tool names')
   const byName = registryByName(registry)
-  const selected: Array<Readonly<{ name: string; capability: Capability; rules: RuleDraft }>> = []
+  const selected: SelectedRule[] = []
   for (const [rawName, rawRules] of rawTools) {
     if (typeof rawName !== 'string' || rawName.length === 0) fail('policy.tools', 'use nonempty registered tool names as keys')
     const matches = byName.get(rawName)
@@ -226,6 +297,7 @@ export function readConfig(context: Context, registry: readonly Capability[]): G
   }))
   const compiled = compilePolicy({ context: frozenContext, backend, capabilities: selected.map(item => item.capability), tools })
   if (!compiled.ok) fail('policy', 'use only supported effects and valid static rules for registered tools')
+  assertRepresentable(backend, compiled.value, selected)
   return Object.freeze({
     context: frozenContext, rootId: source.rootId, sourceId: source.sourceId, digest: source.digest,
     snapshot: compiled.value, source: source.source, tools: Object.freeze([...names]),

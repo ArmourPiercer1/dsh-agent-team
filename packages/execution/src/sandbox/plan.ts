@@ -280,3 +280,22 @@ export function planLaunch(rawSpec: LaunchSpec): LaunchPlan {
 export function planTemporary(rawSpec: LaunchSpec, script: string): LaunchPlan {
   return buildPlan(rawSpec, text(script, MAX_ARG, 'invalid script'))
 }
+
+export type SandboxAvailability = Readonly<{ bwrap: boolean; unshare: boolean }>
+const PROVIDER_BINS = { bwrap: '/usr/bin/bwrap', unshare: '/usr/bin/unshare' } as const
+
+/**
+ * Report whether each namespace provider executable used by plans is present
+ * as a trusted executable. This reuses the same reference validation that
+ * buildPlan applies to every launch, so configuration can fail before a trust
+ * record is written instead of failing when the first process starts.
+ */
+export function sandboxAvailability(): SandboxAvailability {
+  const available = (provider: keyof typeof PROVIDER_BINS): boolean => {
+    try {
+      refFor({ tracked: [], exceptions: 0 }, PROVIDER_BINS[provider], 'exec')
+      return true
+    } catch { return false }
+  }
+  return Object.freeze({ bwrap: available('bwrap'), unshare: available('unshare') })
+}

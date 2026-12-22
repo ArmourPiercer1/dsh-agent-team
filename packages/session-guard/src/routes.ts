@@ -29,6 +29,7 @@ type GuardRouteChallenge = Readonly<{ token: string; preview: string; digest: st
 type GuardRouteAction = 'enable' | 'reload'
 type GuardRouteObservation = 'paused' | 'needs-review' | 'changed'
 type GuardRouteState = 'hidden' | 'trusted' | GuardRouteObservation
+type GuardRouteStatus = Readonly<{ state: GuardRouteState; reason?: string }>
 type GuardRouteKind = 'status' | 'preview' | 'commit'
 type GuardRouteBinding = Readonly<{ agent: GuardRouteAgent; root: string }>
 type GuardRoutePending = Readonly<{ peer: GuardRoutePeer; page: symbol; agent: GuardRouteAgent; root: string; challenge: GuardRouteChallenge; action: GuardRouteAction }>
@@ -42,6 +43,7 @@ export function registerGuardRoutes(host: GuardWebHost, activation: ReviewPort):
   const records = new Map<string, GuardRouteRecord>()
   let pages = new WeakMap<GuardRoutePeer, symbol>()
   const attempt = <T>(action: () => T, fallback: T): T => { try { return action() } catch { return fallback } }
+  const message = (error: unknown): string => error instanceof Error ? error.message : String(error)
   const send = (res: GuardRouteResponse, status: number, value: unknown): void => {
     try { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-frame-options': 'SAMEORIGIN' }); res.end(JSON.stringify(value)) } catch {}
   }
@@ -98,40 +100,42 @@ export function registerGuardRoutes(host: GuardWebHost, activation: ReviewPort):
     put(records, id, record)
     return record
   }
-  const statusFor = async (id: string, live: GuardRouteBinding): Promise<GuardRouteState> => {
+  const statusFor = async (id: string, live: GuardRouteBinding): Promise<GuardRouteStatus> => {
     sync(id, live)
     const prior = records.get(id)
     if (attempt(() => activation.owns(live.agent), false)) {
-      try { await activation.ready?.(live.agent) } catch { return 'paused' }
-      pending.delete(id); remember(id, live, { everTrusted: true, observation: undefined }); return 'trusted'
+      try { await activation.ready?.(live.agent) } catch (error) { return { state: 'paused', reason: message(error) } }
+      pending.delete(id); remember(id, live, { everTrusted: true, observation: undefined }); return { state: 'trusted' }
     }
-    if (prior?.observation === 'needs-review' || prior?.observation === 'changed') return prior.observation
+    if (prior?.observation === 'needs-review' || prior?.observation === 'changed') return { state: prior.observation }
     const ticket = pending.get(id)
     if (ticket) {
       const state = ticket.action === 'reload' ? 'changed' : 'needs-review'
       remember(id, live, { everTrusted: ticket.action === 'reload' ? true : prior?.everTrusted ?? false, observation: state })
-      return state
+      return { state }
     }
     let challenge: GuardRouteChallenge | undefined
-    try { challenge = activation.begin(id) } catch { pending.delete(id); remember(id, live, { observation: 'paused' }); return 'paused' }
+    try { challenge = activation.begin(id) } catch (error) {
+      pending.delete(id); remember(id, live, { observation: 'paused' }); return { state: 'paused', reason: message(error) }
+    }
     if (challenge === undefined) {
-      try { await activation.ready?.(live.agent) } catch { return 'paused' }
+      try { await activation.ready?.(live.agent) } catch (error) { return { state: 'paused', reason: message(error) } }
       remember(id, live, { everTrusted: true, observation: undefined })
-      return 'trusted'
+      return { state: 'trusted' }
     }
     const state: GuardRouteObservation = prior?.everTrusted === true ? 'changed' : 'needs-review'
-    remember(id, live, { observation: state }); return state
+    remember(id, live, { observation: state }); return { state }
   }
   const previewFor = async (id: string, live: GuardRouteBinding, peer: GuardRoutePeer, res: GuardRouteResponse): Promise<void> => {
     sync(id, live)
     const prior = records.get(id)
     const active = prior?.everTrusted === true && attempt(() => activation.owns(live.agent), false)
     let challenge: GuardRouteChallenge | undefined
-    try { challenge = prior?.everTrusted === true ? activation.reload(id) : activation.begin(id) } catch {
-      pending.delete(id); remember(id, live, { observation: 'paused' }); return send(res, 200, { id, outcome: 'unavailable' })
+    try { challenge = prior?.everTrusted === true ? activation.reload(id) : activation.begin(id) } catch (error) {
+      pending.delete(id); remember(id, live, { observation: 'paused' }); return send(res, 200, { id, outcome: 'unavailable', reason: message(error) })
     }
     if (challenge === undefined) {
-      try { await activation.ready?.(live.agent) } catch { return send(res, 200, { id, outcome: 'unavailable' }) }
+      try { await activation.ready?.(live.agent) } catch (error) { return send(res, 200, { id, outcome: 'unavailable', reason: message(error) }) }
       pending.delete(id)
       remember(id, live, { everTrusted: true, observation: undefined, ...(active ? {} : { digest: undefined }) })
       return send(res, 200, { id, outcome: 'trusted' })
@@ -156,9 +160,9 @@ export function registerGuardRoutes(host: GuardWebHost, activation: ReviewPort):
       activation.accept(id, ticket.challenge)
       await activation.ready?.(live.agent)
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      const outcome = /changed/.test(message) ? 'changed' : /expired/.test(message) ? 'expired' : 'invalid'
-      remember(id, live, { observation }); return send(res, 200, { outcome })
+      const reason = message(error)
+      const outcome = /changed/.test(reason) ? 'changed' : /expired/.test(reason) ? 'expired' : 'invalid'
+      remember(id, live, { observation }); return send(res, 200, { outcome, reason })
     }
     const digest = ticket.challenge.digest
     remember(id, live, { everTrusted: true, digest, observation: undefined })
@@ -213,7 +217,7 @@ export function registerGuardRoutes(host: GuardWebHost, activation: ReviewPort):
       route('/dsh-session-guard/status', 'status', false, async (_form, id, _peer, res) => {
         const live = binding(id)
         if (!live) { forget(id); return send(res, 200, { state: 'hidden', id }) }
-        return send(res, 200, { state: await statusFor(id, live), id })
+        return send(res, 200, { ...(await statusFor(id, live)), id })
       })
       route('/dsh-session-guard/preview', 'preview', false, (_form, id, peer, res) => {
         const live = binding(id)

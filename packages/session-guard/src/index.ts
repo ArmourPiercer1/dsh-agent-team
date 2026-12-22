@@ -4,15 +4,17 @@ import { registerGuardRoutes, type ReviewPort, type GuardWebHost } from './route
 export { registerGuardRoutes } from './routes.ts'
 export { preparePrograms } from '@dsh-agent-team/dsh-adapter'
 import { preparePrograms, registerPreset, type Installation, type Agent, type Binding, type Host, type Registration } from '@dsh-agent-team/dsh-adapter'
-import { authorizeWeb } from '@dsh-agent-team/execution'
+import { authorizeWeb, sandboxAvailability } from '@dsh-agent-team/execution'
 import type { Capability, Context, ToolKey } from '@dsh-agent-team/policy'
 import { readConfig, type GuardConfig } from './config.ts'
+import type { SandboxAvailability } from './preview.ts'
 import { createGuardTrust, type Challenge } from './trust.ts'
 
 export type TrustedWorkspace = Readonly<{ path: string; sessionIds: readonly string[] }>
 export type GuardActivationDeps = Readonly<{
   home: string; user: string; hostId: string
   programs?: Installation
+  sandbox?: () => SandboxAvailability
   workspaces(): readonly TrustedWorkspace[]
 }>
 export type GuardBinding = Binding & Readonly<{ current?: () => boolean }>
@@ -208,7 +210,7 @@ function makeEntry(
     registration.revoke(agent)
   }
 
-  const trust = createGuardTrust(deps.home, authoritative, detach, deps.user)
+  const trust = createGuardTrust(deps.home, authoritative, detach, deps.user, deps.sandbox ?? sandboxAvailability)
   const current = (requireOwnership = true): boolean => {
     if (closed) return false
     try {
@@ -454,9 +456,9 @@ export function guardClient(load: (id: string) => unknown): {
   ) => unknown } }) => void
 } {
   type StatusState = 'hidden' | 'paused' | 'trusted' | 'needs-review' | 'changed'
-  type StatusReply = { state: StatusState; id: string }
+  type StatusReply = { state: StatusState; id: string; reason?: string }
   type ActivePreview = { id: string; outcome: 'preview'; challenge: string; digest?: string | undefined; previous?: string | undefined; preview?: string | undefined; expires?: number | undefined; action: 'enable' | 'reload' }
-  type PreviewReply = ActivePreview | { id: string; outcome: 'trusted' | 'unavailable' }
+  type PreviewReply = ActivePreview | { id: string; outcome: 'trusted' | 'unavailable'; reason?: string }
   type CommitOutcome = 'enabled' | 'reloaded' | 'cancelled' | 'changed' | 'expired' | 'invalid'
   type ReactApi = { createElement: (type: unknown, props?: Record<string, unknown> | null, ...children: unknown[]) => unknown; useEffect: (effect: () => void | (() => void), deps: readonly unknown[]) => void; useState: <T>(initial: T | (() => T)) => [T, (next: T | ((prev: T) => T)) => void]; useRef: <T>(initial: T) => { current: T } }
   const { createElement: h, useEffect, useRef, useState } = load('react') as ReactApi
@@ -474,12 +476,15 @@ export function guardClient(load: (id: string) => unknown): {
   function parseStatus(value: unknown, id: string): StatusReply | null {
     if (!isRecord(value) || value.id !== id) return null
     const state = value.state
-    return state === 'hidden' || state === 'paused' || state === 'trusted' || state === 'needs-review' || state === 'changed' ? { state, id } : null
+    if (state !== 'hidden' && state !== 'paused' && state !== 'trusted' && state !== 'needs-review' && state !== 'changed') return null
+    return { state, id, ...(typeof value.reason === 'string' && value.reason ? { reason: value.reason } : {}) }
   }
   function parsePreview(value: unknown, id: string): PreviewReply | null {
     if (!isRecord(value) || value.id !== id) return null
     const outcome = value.outcome
-    if (outcome === 'trusted' || outcome === 'unavailable') return { id, outcome }
+    if (outcome === 'trusted' || outcome === 'unavailable') {
+      return { id, outcome, ...(typeof value.reason === 'string' && value.reason ? { reason: value.reason } : {}) }
+    }
     if (outcome !== 'preview') return null
     const challenge = value.challenge
     if (typeof challenge !== 'string' || !challenge) return null
@@ -490,9 +495,10 @@ export function guardClient(load: (id: string) => unknown): {
     return { id, outcome, challenge, previous, action, digest: typeof value.digest === 'string' && value.digest ? value.digest : undefined,
       preview: typeof value.preview === 'string' ? value.preview : undefined, expires: typeof value.expires === 'number' && Number.isFinite(value.expires) ? value.expires : undefined }
   }
-  function parseCommit(value: unknown): CommitOutcome | null {
+  function parseCommit(value: unknown): { outcome: CommitOutcome; reason?: string } | null {
     const outcome = isRecord(value) ? value.outcome : undefined
-    return outcome === 'enabled' || outcome === 'reloaded' || outcome === 'cancelled' || outcome === 'changed' || outcome === 'expired' || outcome === 'invalid' ? outcome : null
+    if (outcome !== 'enabled' && outcome !== 'reloaded' && outcome !== 'cancelled' && outcome !== 'changed' && outcome !== 'expired' && outcome !== 'invalid') return null
+    return { outcome, ...(isRecord(value) && typeof value.reason === 'string' && value.reason ? { reason: value.reason } : {}) }
   }
   async function request(path: string, fields: [string, string][], signal: AbortSignal): Promise<unknown> {
     const body = new URLSearchParams(); for (const [name, value] of fields) body.append(name, value)
@@ -569,7 +575,8 @@ export function guardClient(load: (id: string) => unknown): {
         const next = parsePreview(await request('/dsh-session-guard/preview', [['id', id]], controller.signal), id)
         if (previewAbort.current !== controller || controller.signal.aborted) return
         if (!next) throw new Error('invalid')
-        if (next.outcome === 'preview') setPreview(next); else setNotice(next.outcome === 'trusted' ? t.trustedNote : t.unavailable)
+        if (next.outcome === 'preview') setPreview(next)
+        else setNotice(next.outcome === 'trusted' ? t.trustedNote : t.unavailable + (next.reason ? ' ' + next.reason : ''))
       } catch { if (previewAbort.current === controller && !controller.signal.aborted) { setPreview(null); setNotice(t.loadError) } }
       finally { if (previewAbort.current === controller) { previewAbort.current = null; setReviewing(false) } }
     }
@@ -588,9 +595,15 @@ export function guardClient(load: (id: string) => unknown): {
     function onFrameLoad(): void {
       const ticket = pending.current; if (!ticket || ticket.id !== id) return
       pending.current = null
-      let outcome: CommitOutcome | null = null
-      try { const text = (ticket.frame.contentDocument?.body?.textContent ?? '').trim(); if (text) outcome = parseCommit(JSON.parse(text)) } catch {}
-      setSubmitting(false); setNotice(outcome ? commitText[outcome] : t.commitError)
+      let outcome: CommitOutcome | null = null, reason = ''
+      try {
+        const text = (ticket.frame.contentDocument?.body?.textContent ?? '').trim()
+        if (text) {
+          const parsed = parseCommit(JSON.parse(text))
+          if (parsed) { outcome = parsed.outcome; reason = parsed.reason ?? '' }
+        }
+      } catch {}
+      setSubmitting(false); setNotice(outcome ? commitText[outcome] + (outcome === 'invalid' && reason ? ' — ' + reason : '') : t.commitError)
     }
     if (!id) return null
     const shownStatus = status && status.id === id ? status : null
@@ -609,6 +622,7 @@ export function guardClient(load: (id: string) => unknown): {
       showSetup ? h('div', { role: 'note', 'aria-label': t.setupTitle, style: css.guide },
         h('div', { style: css.guideTitle }, t.setupTitle),
         h('div', { style: css.guideText }, t.setupIntro, h('code', { style: css.guidePath }, POLICY_PATH), t.setupIntroAfter),
+        shownStatus?.reason ? h('div', { style: css.guideText }, shownStatus.reason) : null,
         h('div', { style: css.guideText }, t.setupHow),
         h('div', { style: css.templateNote }, t.templateNote),
         h('pre', { style: css.pre, tabIndex: 0, 'aria-label': t.templateLabel }, h('code', null, POLICY_TEMPLATE)),
