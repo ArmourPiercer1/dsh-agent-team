@@ -210,6 +210,39 @@ const SETTLEMENTS = [
 	"failed",
 	"unknown"
 ];
+const PERMISSION_PREFIX$1 = "dsh.permission.v1:";
+const APPROVAL_LIMITS = Object.freeze({
+	subject: 256,
+	team: 1024
+});
+const APPROVAL_LIMIT_CODE$1 = "APPROVAL_LIMIT";
+function limitExceeded(message) {
+	throw Object.assign(new Error(message), { code: APPROVAL_LIMIT_CODE$1 });
+}
+function deadlineOf(row) {
+	try {
+		const descriptor = Object.getOwnPropertyDescriptor(row.payload, "deadline");
+		return descriptor !== void 0 && "value" in descriptor && typeof descriptor.value === "number" && Number.isFinite(descriptor.value) ? descriptor.value : 0;
+	} catch {
+		return 0;
+	}
+}
+function pruneCandidates(rows) {
+	return rows.filter((row) => row.status === "expired" || row.status === "revoked").toSorted((left, right) => deadlineOf(left) - deadlineOf(right) || (left.id < right.id ? -1 : left.id > right.id ? 1 : 0));
+}
+function teamPrefixOf(subject) {
+	if (!subject.startsWith(PERMISSION_PREFIX$1)) return null;
+	const rest = subject.slice(18);
+	const colon = rest.indexOf(":");
+	if (colon <= 0) return null;
+	const digits = rest.slice(0, colon);
+	if (!/^\d+$/.test(digits)) return null;
+	const length = Number(digits);
+	if (!Number.isSafeInteger(length) || length < 1) return null;
+	const start = colon + 1;
+	if (rest.length <= start + length || rest[start + length] !== ":") return null;
+	return `${PERMISSION_PREFIX$1}${digits}:${rest.slice(start, start + length)}:`;
+}
 function choose(value, allowed, message) {
 	const selected = text$15(value);
 	for (const option of allowed) if (selected === option) return option;
@@ -296,12 +329,22 @@ function changed(run, message) {
 function approvalOperations(db, state) {
 	const getApproval = db.prepare("SELECT id, subject, revision, intent_digest, status, payload_json FROM approvals WHERE id = ?");
 	const listApprovals = db.prepare("SELECT id, subject, revision, intent_digest, status, payload_json FROM approvals WHERE subject = ? ORDER BY id");
+	const listApprovalsByPrefix = db.prepare("SELECT id, subject, revision, intent_digest, status, payload_json FROM approvals WHERE substr(subject, 1, ?) = ? ORDER BY id");
 	const addApproval = db.prepare("INSERT INTO approvals (id, subject, revision, intent_digest, status, payload_json) VALUES (?, ?, ?, ?, ?, ?)");
 	const updateDecision = db.prepare("UPDATE approvals SET status = ? WHERE id = ? AND subject = ? AND revision = ? AND intent_digest = ? AND status = ? AND payload_json = ?");
 	const consumeApproval = db.prepare("UPDATE approvals SET status = 'consumed' WHERE id = ? AND subject = ? AND revision = ? AND intent_digest = ? AND status = ? AND payload_json = ?");
+	const deleteStaleApproval = db.prepare("DELETE FROM approvals WHERE id = ? AND subject = ? AND status IN ('expired', 'revoked') AND NOT EXISTS (SELECT 1 FROM invocations WHERE approval_id = ?)");
 	const getInvocation = db.prepare("SELECT call_id, approval_id, outcome, result_json FROM invocations WHERE call_id = ?");
 	const addInvocation = db.prepare("INSERT INTO invocations (call_id, approval_id, outcome, result_json) VALUES (?, ?, 'pending', NULL)");
 	const updateInvocation = db.prepare("UPDATE invocations SET outcome = ?, result_json = ? WHERE call_id = ? AND approval_id = ? AND outcome = ? AND result_json IS ?");
+	const pruneTo = (rows, limit) => {
+		let remaining = rows.length;
+		for (const candidate of pruneCandidates(rows)) {
+			if (remaining < limit) break;
+			if (Number(deleteStaleApproval.run(candidate.id, candidate.subject, candidate.id).changes) === 1) remaining -= 1;
+		}
+		return remaining;
+	};
 	return Object.freeze({
 		approval(id) {
 			const raw = getApproval.get(text$15(id, 255));
@@ -316,6 +359,13 @@ function approvalOperations(db, state) {
 			demand$1(item.status === "pending", "new approval must be pending");
 			requireSettled(state, item.subject, item.revision);
 			demand$1(getApproval.get(item.id) === void 0, "approval already exists");
+			const subjectRows = listApprovals.all(item.subject).map(storedApproval);
+			if (subjectRows.length >= APPROVAL_LIMITS.subject && pruneTo(subjectRows, APPROVAL_LIMITS.subject) >= APPROVAL_LIMITS.subject) limitExceeded("approval subject record limit reached");
+			const prefix = teamPrefixOf(item.subject);
+			if (prefix !== null) {
+				const teamRows = listApprovalsByPrefix.all(prefix.length, prefix).map(storedApproval);
+				if (teamRows.length >= APPROVAL_LIMITS.team && pruneTo(teamRows, APPROVAL_LIMITS.team) >= APPROVAL_LIMITS.team) limitExceeded("approval team record limit reached");
+			}
 			changed(() => addApproval.run(item.id, item.subject, item.revision, item.intentDigest, item.status, item.payloadJson), "approval request conflict");
 			return storedApproval(saved(getApproval.get(item.id), "approval request failed"));
 		},
@@ -1992,14 +2042,17 @@ function blueprintFailure(error) {
 }
 async function parse$3(req) {
 	const decoder = new TextDecoder("utf-8", { fatal: true });
-	let text = "", size = 0;
+	const encoder = new TextEncoder();
+	const parts = [];
+	let size = 0;
 	for await (const part of req) {
-		const bytes = typeof part === "string" ? new TextEncoder().encode(part) : part;
+		const bytes = typeof part === "string" ? encoder.encode(part) : part;
 		size += bytes.byteLength;
 		if (size > limit$1) throw new Error("request too large");
-		text += decoder.decode(bytes, { stream: true });
+		parts.push(decoder.decode(bytes, { stream: true }));
 	}
-	return JSON.parse(text + decoder.decode());
+	parts.push(decoder.decode());
+	return JSON.parse(parts.join(""));
 }
 function human(hub, peer) {
 	try {
@@ -4211,6 +4264,13 @@ function parseStored(value) {
 	}
 	return overrides;
 }
+function permissiveRule(action) {
+	if (action === "read" || action === "write") return {
+		allow: ["/"],
+		default: "deny"
+	};
+	return "allow";
+}
 function parseChange(value) {
 	const raw = exact$6(value, [
 		"expectedRevision",
@@ -4259,6 +4319,16 @@ function compileOverrides(base, overrides) {
 		const instance = copyInstance(override.instance);
 		if (Object.keys(instance).length === 0) fail$10("override instance must not be empty");
 		instances.set(index, instance);
+	}
+	for (const [index, instance] of instances) {
+		const tool = prepared.tools[index];
+		if (tool === void 0) fail$10("override references an unbound tool");
+		const hard = tool.hard;
+		if (!Array.isArray(hard)) continue;
+		for (const limit of hard) {
+			if (!isPlainRecord$1(limit) || limit.source !== "member-permissions" || !isPlainRecord$1(limit.rules)) continue;
+			for (const action of Object.keys(instance)) limit.rules[action] = permissiveRule(action);
+		}
 	}
 	const tools = prepared.tools.map((tool, index) => {
 		const instance = instances.get(index);
@@ -4346,6 +4416,10 @@ function effectiveRules(snapshot, key, effects) {
 	}
 	return rules;
 }
+function memberPermissionRules(base, key) {
+	const id = keyId$1(key);
+	return base.tools.find((item) => keyId$1(item.key) === id)?.hard.find((limit) => limit.source === "member-permissions")?.rules;
+}
 function callable(owner, value, label) {
 	if (typeof value !== "function") fail$10(`${label} must be a function`);
 	return value.bind(owner);
@@ -4427,13 +4501,33 @@ async function executeChange(config, auth, input) {
 		const next = changedOverrides(currentOverrides, request.key, request.action, request.value);
 		const target = compileOverrides(base, next);
 		const limits = config.envelope(actor, copyKey(request.key));
+		const targetRules = effectiveRules(target.snapshot, request.key, capability.effects);
 		const verdict = checkMutation({
 			current: effectiveRules(current.snapshot, request.key, capability.effects),
-			target: effectiveRules(target.snapshot, request.key, capability.effects),
+			target: targetRules,
 			capability,
 			actor
 		}, limits);
 		if (!verdict.ok) fail$10(verdict.reason);
+		const currentOverride = currentOverrides.find((entry) => keyId$1(entry.key) === keyId$1(request.key));
+		const permissions = currentOverride === void 0 || !Object.hasOwn(currentOverride.instance, request.action) ? memberPermissionRules(base, request.key) : void 0;
+		if (permissions !== void 0) {
+			const againstPermissions = {};
+			for (const action of ACTIONS) {
+				const value = ruleAt(targetRules, action);
+				if (value !== void 0) putRule(againstPermissions, action, value);
+			}
+			const permissionRule = ruleAt(permissions, request.action);
+			if (permissionRule === void 0) deleteRule(againstPermissions, request.action);
+			else putRule(againstPermissions, request.action, permissionRule);
+			const checked = checkMutation({
+				current: againstPermissions,
+				target: targetRules,
+				capability,
+				actor
+			}, limits);
+			if (!checked.ok) fail$10(checked.reason);
+		}
 		replacement = {
 			expectedRevision: request.expectedRevision,
 			value: storedRecord$1(next),
@@ -11418,34 +11512,20 @@ function parseAuthorityEnvelope(value, path, carrier) {
 		const rule = record$8(item, rulePath, AUTHORITY_RULE_FIELDS);
 		const operationClass = oneOf$2(requiredField(rule, "operationClass", rulePath), `${rulePath}.operationClass`, PERMISSION_TOOLS);
 		const maximumEffect = oneOf$2(requiredField(rule, "maximumEffect", rulePath), `${rulePath}.maximumEffect`, AUTHORITY_EFFECTS);
+		if (operationClass === "bash" || operationClass === "pwsh") invalid$5(`${rulePath}.operationClass`, `${carrier} cannot declare '${operationClass}' rules: shell permission changes have no mutation ceiling in this version`, "UNSUPPORTED_SHELL_AUTHORITY");
 		const matcherPath = `${rulePath}.matcher`;
 		const matcherSource = record$8(requiredField(rule, "matcher", rulePath), matcherPath);
 		const kind = oneOf$2(requiredField(matcherSource, "kind", matcherPath), `${matcherPath}.kind`, AUTHORITY_MATCHER_KINDS);
-		const shell = operationClass === "bash" || operationClass === "pwsh";
-		let matcher;
-		if (shell) {
-			record$8(matcherSource, matcherPath, ["kind", "fingerprint"]);
-			if (kind !== "fingerprint") invalid$5(`${matcherPath}.kind`, `${operationClass} requires a fingerprint matcher`);
-			const fingerprint = requiredField(matcherSource, "fingerprint", matcherPath);
-			if (typeof fingerprint !== "string" || fingerprint.trim().length === 0) invalid$5(`${matcherPath}.fingerprint`, "must be a non-empty string");
-			if (CONTROL$2.test(fingerprint)) invalid$5(`${matcherPath}.fingerprint`, "contains control characters");
-			if (fingerprint.length > 256) invalid$5(`${matcherPath}.fingerprint`, "exceeds maximum length 256");
-			matcher = {
-				kind: "fingerprint",
-				fingerprint
-			};
-		} else {
-			record$8(matcherSource, matcherPath, ["kind", "path"]);
-			if (kind === "fingerprint") invalid$5(`${matcherPath}.kind`, `${operationClass} requires an exact or subtree path matcher`);
-			const normalized = parsePermissionPath(requiredField(matcherSource, "path", matcherPath), `${matcherPath}.path`);
-			matcher = kind === "subtree" ? {
-				kind: "subtree",
-				path: normalized
-			} : {
-				kind: "exact",
-				path: normalized
-			};
-		}
+		if (kind === "fingerprint") invalid$5(`${matcherPath}.kind`, `${operationClass} requires an exact or subtree path matcher`, "UNSUPPORTED_FINGERPRINT_MATCHER");
+		record$8(matcherSource, matcherPath, ["kind", "path"]);
+		const normalized = parsePermissionPath(requiredField(matcherSource, "path", matcherPath), `${matcherPath}.path`);
+		const matcher = kind === "subtree" ? {
+			kind: "subtree",
+			path: normalized
+		} : {
+			kind: "exact",
+			path: normalized
+		};
 		const identity = matcher.kind === "fingerprint" ? matcher.fingerprint : matcher.path;
 		pairKeys.push(`${operationClass}\u0000${kind}\u0000${identity}`);
 		rules.push({
@@ -11927,12 +12007,17 @@ function networkLane(raw, path) {
 	const mode = oneOf$2(required$1(lane, "mode", path), `${path}.mode`, NETWORK_MODES$1);
 	rejectForeignKeys(lane, path, mode === "allow" ? NETWORK_ALL_FIELDS : mode === "restricted" ? NETWORK_RESTRICTED_FIELDS : NETWORK_DENY_FIELDS, NETWORK_GROUPS, "network");
 	const out = { mode };
+	const fallback = (value) => {
+		const declared = oneOf$2(value, `${path}.default`, NETWORK_DEFAULTS);
+		if (declared === "ask") invalid$5(`${path}.default`, "network default 'ask' has no approval consumer in this version; declare network access as 'deny'", "UNSUPPORTED_NETWORK_ASK");
+		return declared;
+	};
 	if (mode === "restricted") {
 		out["allow"] = locatorList(required$1(lane, "allow", path), `${path}.allow`);
 		out["ask"] = locatorList(required$1(lane, "ask", path), `${path}.ask`);
 		out["deny"] = locatorList(required$1(lane, "deny", path), `${path}.deny`);
-		out["default"] = oneOf$2(required$1(lane, "default", path), `${path}.default`, NETWORK_DEFAULTS);
-	} else if (mode === "deny") out["default"] = oneOf$2(required$1(lane, "default", path), `${path}.default`, NETWORK_DEFAULTS);
+		out["default"] = fallback(required$1(lane, "default", path));
+	} else if (mode === "deny") out["default"] = fallback(required$1(lane, "default", path));
 	return out;
 }
 function ioBlock(raw, path) {
@@ -11965,6 +12050,7 @@ const AUTHORIZATIONS$1 = [
 	"ask",
 	"deny"
 ];
+const SHELL_TOOLS = ["bash", "pwsh"];
 const IMPLEMENTATION_ORIGINS$1 = [
 	"dsh-native",
 	"team-trusted-extension",
@@ -12001,10 +12087,14 @@ function decodeToolBinding(value, path) {
 		if (REMOVED_ENTRY_FIELDS.includes(key)) invalid$5(`${path}.${key}`, `'${key}' is a removed v2-proposal field with no v4 successor`, "removed-field");
 		invalid$5(`${path}[?]`, "field is outside the closed toolBindings entry shape", "unknown-field");
 	}
+	const owner = identifier(required(entry, "owner", path), `${path}.owner`);
+	const name = identifier(required(entry, "name", path), `${path}.name`);
+	const authorization = oneOf$2(required(entry, "authorization", path), `${path}.authorization`, AUTHORIZATIONS$1);
+	if (authorization === "ask" && !SHELL_TOOLS.includes(name)) invalid$5(`${path}.authorization`, `authorization 'ask' is only consumable for shell tools (bash, pwsh); '${name}' has no approval consumer`, "UNSUPPORTED_ASK_AUTHORIZATION");
 	return {
-		owner: identifier(required(entry, "owner", path), `${path}.owner`),
-		name: identifier(required(entry, "name", path), `${path}.name`),
-		authorization: oneOf$2(required(entry, "authorization", path), `${path}.authorization`, AUTHORIZATIONS$1),
+		owner,
+		name,
+		authorization,
 		io: ioBlock(required(entry, "io", path), `${path}.io`),
 		execution: decodeExecution(required(entry, "execution", path), `${path}.execution`)
 	};
@@ -13123,7 +13213,10 @@ function networkRule(value, path) {
 		"deny"
 	]);
 	if (mode === "restricted") invalid$5(`${path}.mode`, "target filtering is unsupported", "UNSUPPORTED_NETWORK_FILTERING");
-	return mode === "allow" ? "allow" : oneOf$2(lane["default"], `${path}.default`, ["deny", "ask"]);
+	if (mode === "allow") return "allow";
+	const fallback = oneOf$2(lane["default"], `${path}.default`, ["deny", "ask"]);
+	if (fallback === "ask") invalid$5(`${path}.default`, "network default 'ask' has no approval consumer in this version; declare network access as 'deny'", "UNSUPPORTED_NETWORK_ASK");
+	return fallback;
 }
 function ioRules(value, path, workspace) {
 	const io = record$8(value, path);
@@ -13157,6 +13250,9 @@ function memberDenies(member, capability) {
 		if (blocked.includes(capability.key.name)) return true;
 	}
 	return false;
+}
+function shellCapability(capability) {
+	return capability.executor === "terminal" && (capability.key.name === "bash" || capability.key.name === "pwsh");
 }
 function asked(rule, path) {
 	if (rule === void 0) invalid$5(path, "authorization ask cannot be represented for this effect");
@@ -13244,6 +13340,7 @@ function memberPolicy(doc, templateId, context, registry, deployment) {
 		const capability = registered[0];
 		if (registered.length !== 1 || capability === void 0) invalid$5(`${path}.name`, `binding requires exactly one capability (found ${registered.length})`, registered.length > 1 ? "AMBIGUOUS_TOOL_BINDING" : "UNKNOWN_TOOL_BINDING");
 		if (expectedBoundary(capability.executor) !== boundary) invalid$5(`${path}.execution.executionBoundary`, `executor '${capability.executor}' does not match declared boundary '${boundary}'`, "EXECUTION_BOUNDARY_MISMATCH");
+		if (authorization === "ask" && !shellCapability(capability)) invalid$5(`${path}.authorization`, `authorization 'ask' is only consumable for shell tools (bash, pwsh); '${capability.key.name}' has no approval consumer`, "UNSUPPORTED_ASK_AUTHORIZATION");
 		if (authorization === "deny" || memberDenies(member, capability)) continue;
 		const permissions = memberPermissions(member, capability, workspace);
 		const base = applicable(ioRules(binding["io"], `${path}.io`, workspace), capability.effects), capCeiling = applicable(ceiling, capability.effects);
@@ -14743,7 +14840,7 @@ function claimMessages(tx, subject, binding, owner, input) {
 	});
 	const next = batch !== null && target !== null ? changeQueue(state, target.index, batch.queue, claims, state.nextSequence, fence + 1) : stateWith(state, state.queues, claims, state.nextSequence, fence + 1);
 	save(tx, subject, loaded.row, next);
-	if (batch !== null) for (const message of batch.claimed) tx.append(subject, `message:${message.id}:claimed`, "message.claimed", Object.freeze({
+	if (batch !== null) for (const message of batch.claimed) tx.append(subject, `message:${message.id}:claimed:${fence}`, "message.claimed", Object.freeze({
 		id: message.id,
 		sequence: message.sequence,
 		recipient: message.recipient,
@@ -14751,6 +14848,56 @@ function claimMessages(tx, subject, binding, owner, input) {
 		fence
 	}));
 	return receiptOf$1(record, next);
+}
+function releaseMessages(tx, subject, binding, owner, input) {
+	if (!isPlain(input) || !exact$4(input, ["claimId", "fence"])) fail$6(INVALID_INPUT, "invalid claim release");
+	const claimId = str(input.claimId, INVALID_INPUT, MAX_ID);
+	const fence = int(input.fence, INVALID_INPUT, 1, MAX_SAFE - 1);
+	const loaded = load(tx, subject, binding.team);
+	if (loaded.state === null) return Object.freeze([]);
+	const state = loaded.state;
+	const key = claimKey(binding, owner, claimId);
+	const record = state.claims[key];
+	if (record === void 0) return Object.freeze([]);
+	if (record.fence !== fence) fail$6(OUTCOME_CONFLICT, "claim fence mismatch");
+	if (record.ids.length === 0) return Object.freeze([]);
+	const target = memberQueue(state, binding.member);
+	if (target === null) fail$6(MESSAGE_NOT_FOUND, "message not found");
+	const messages = target.queue.messages.slice();
+	const released = [];
+	for (const messageId of record.ids) {
+		const found = locate(state.queues, messageId);
+		if (found === null || found.qi !== target.index) fail$6(INVALID_STATE, "claim receipt message missing");
+		const current = messages[found.mi];
+		if (current === void 0) fail$6(INVALID_STATE, "claim receipt message missing");
+		const meta = current.claim;
+		if (current.status !== "claimed" || meta === null || meta.id !== claimId || meta.owner !== owner || meta.fence !== fence) fail$6(OUTCOME_CONFLICT, "claim cannot be released");
+		const updated = Object.freeze({
+			...current,
+			status: "queued",
+			detail: null,
+			claim: null
+		});
+		messages[found.mi] = updated;
+		released.push(updated);
+	}
+	const claims = Object.freeze({
+		...state.claims,
+		[key]: Object.freeze({
+			...record,
+			ids: Object.freeze([])
+		})
+	});
+	const next = changeQueue(state, target.index, withQueue(target.queue, messages, target.queue.head), claims);
+	save(tx, subject, loaded.row, next);
+	for (const message of released) tx.append(subject, `message:${message.id}:released:${fence}`, "message.released", Object.freeze({
+		id: message.id,
+		sequence: message.sequence,
+		recipient: message.recipient,
+		claimId,
+		fence
+	}));
+	return Object.freeze(released.map(publicOf));
 }
 function applyOutcomes(tx, subject, binding, owner, input) {
 	if (!Array.isArray(input) || input.length > MAX_BATCH) fail$6(INVALID_INPUT, "invalid outcomes");
@@ -14877,6 +15024,7 @@ function createMessages(repository, options) {
 	const run = (action) => repository.transaction((tx) => action(tx, injected, verify(tx)));
 	const submit = (input) => run((tx, binding, directory) => submitMessage(tx, subject, binding, input, directory));
 	const claim = (input) => run((tx, binding) => claimMessages(tx, subject, binding, owner, input));
+	const release = (input) => run((tx, binding) => releaseMessages(tx, subject, binding, owner, input));
 	const recordOutcomes = (input) => run((tx, binding) => applyOutcomes(tx, subject, binding, owner, input));
 	const recoverUnknown = (...args) => repository.transaction((tx) => {
 		if (args.length) fail$6(INVALID_INPUT, "recovery accepts no user input");
@@ -14888,6 +15036,7 @@ function createMessages(repository, options) {
 	return Object.freeze({
 		submit,
 		claim,
+		release,
 		recordOutcomes,
 		recoverUnknown,
 		query,
@@ -14997,6 +15146,15 @@ function thrownOutcomes(error, signal, claim) {
 	}
 	return unknownAll(claim.messages, "send-error", claim);
 }
+function thrownRefusal(error, signal) {
+	if (signal.aborted || !isRecord$1(error)) return null;
+	try {
+		const code = error.code ?? error.status;
+		return isRefusal(code) ? code : null;
+	} catch {
+		return null;
+	}
+}
 function report(status, claimId, outcomes = []) {
 	return Object.freeze({
 		status,
@@ -15024,6 +15182,19 @@ function createMessageDelivery(service, target) {
 		}
 		return report("recorded", claim.claimId, outcomes);
 	};
+	const requeue = (claim) => {
+		if (released) return report("released", claim.claimId);
+		try {
+			service.release({
+				claimId: claim.claimId,
+				fence: claim.fence
+			});
+		} catch (error) {
+			if (error instanceof MessageError && error.code === "BINDING_MISMATCH") return report("stale", claim.claimId);
+			throw error;
+		}
+		return report("requeued", claim.claimId);
+	};
 	const deliver = async (options = {}) => {
 		if (released) return report("released", null);
 		if (active !== null) return report("busy", null);
@@ -15044,10 +15215,14 @@ function createMessageDelivery(service, target) {
 				reply = await send(claim.messages, signal);
 			} catch (error) {
 				if (released) return report("released", claim.claimId);
+				if (options.releaseUncommitted === true && thrownRefusal(error, signal) !== null) return requeue(claim);
 				return commit(claim, thrownOutcomes(error, signal, claim));
 			}
 			if (released) return report("released", claim.claimId);
 			if (caller?.aborted) return commit(claim, unknownAll(claim.messages, "canceled", claim));
+			if (options.releaseUncommitted === true) {
+				if ((isRecord$1(reply) ? parseRefusal(reply) : null) !== null) return requeue(claim);
+			}
 			let outcomes;
 			try {
 				outcomes = normalize(reply, claim);
@@ -15799,19 +15974,15 @@ function collaboration(space, { record, channel }, generation, post) {
 		archive: life("archive"),
 		restore: life("restore"),
 		memberPermissions: leader && permits("team_member_permissions", "resolve-control") ? async (id) => {
-			const member = await space.open(entry, current, id);
-			const access = member.access.generation();
-			if (member.channel.binding.role !== "member" || !member.access.ready() || !access?.allowed() || !current() || !permits("team_member_permissions", "resolve-control")) throw new Error("member permissions unavailable");
-			const { context, snapshot } = access.binding;
-			return {
-				revision: context.revision,
-				tools: snapshot.tools.map((tool) => tool.capability.key)
-			};
+			const facts = await space.permissionFacts(entry, id, current);
+			if (!current() || !permits("team_member_permissions", "resolve-control")) throw new Error("member permissions unavailable");
+			return facts;
 		} : void 0,
 		mayChange: (tool) => leader && permits(tool, "resolve-control"),
 		change: leader && teamActions(blueprint, binding, record.state).includes("resolve-control") ? async (id, tool, change) => {
 			if (!permits(tool)) throw new Error("unavailable control");
-			const member = await space.open(entry, current, id);
+			const member = await space.recipient(entry, id, current);
+			if (!member) throw new Error("member permissions unavailable");
 			const session = space.live(channel);
 			return mutation(member.scope, member, {
 				kind: "leader",
@@ -15851,26 +16022,31 @@ function collaboration(space, { record, channel }, generation, post) {
 		result: permits("team_collect") ? (work) => channel.result(work) : void 0,
 		send: permits("team_send_message", "send-message") ? async (call, to, body, abort) => {
 			const live = () => !abort?.aborted && current();
-			const peer = await space.open(entry, live, to);
-			if (!live() || !peer.access.ready() || peer.channel === channel) throw new Error("unavailable recipient");
+			const peer = await space.recipient(entry, to, live);
+			if (!live() || peer && peer.channel === channel) throw new Error("unavailable recipient");
 			const item = messages.submit({
 				id: id(call, "mail"),
 				recipient: to,
 				body
 			});
 			if (item.status !== "queued") return item;
+			if (!peer) return item;
 			const delivery = createMessageDelivery(peer.channel.messages, (batch) => {
 				const sent = post(peer.agent, JSON.stringify(batch.map(({ sender, body }) => ({
 					sender,
 					body
 				}))), () => live() && peer.access.ready());
+				if (sent === "offline") return {
+					refused: "offline",
+					detail: "unavailable recipient"
+				};
 				return batch.map((row) => ({
 					id: row.id,
-					status: sent === "submitted" ? "delivered" : sent === "offline" ? "offline" : "unknown"
+					status: sent === "submitted" ? "delivered" : "unknown"
 				}));
 			});
 			try {
-				const result = await delivery.deliver({ signal: generation.signal });
+				const result = await delivery.deliver({ releaseUncommitted: true });
 				return {
 					id: item.id,
 					status: result.outcomes.find((row) => row.id === item.id)?.status ?? "queued"
@@ -15947,6 +16123,7 @@ async function memberPost() {
 //#endregion
 //#region packages/runtime/src/application/approval.ts
 const MAX$4 = Number.MAX_SAFE_INTEGER;
+const APPROVAL_LIMIT_CODE = "APPROVAL_LIMIT";
 const UUID$2 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const BAD$4 = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 const STATUSES$1 = [
@@ -16021,6 +16198,12 @@ const PROOF_KEYS = [
 	"summary"
 ];
 var Refused$1 = class extends Error {};
+function approvalLimit(reason) {
+	return Object.assign(new Error(reason), { code: APPROVAL_LIMIT_CODE });
+}
+function isApprovalLimit(error) {
+	return typeof error === "object" && error !== null && error.code === "APPROVAL_LIMIT";
+}
 function refuse$4() {
 	throw new Refused$1("approval refused");
 }
@@ -16346,6 +16529,24 @@ function createApprovals(deps) {
 		demand(now !== null);
 		const deadline = now + ttl;
 		demand(Number.isSafeInteger(deadline));
+		if (typeof tx.approvals === "function") {
+			let active = 0;
+			for (const row of tx.approvals(subject)) {
+				if (row.status === "approved") {
+					active += 1;
+					continue;
+				}
+				if (row.status !== "pending") continue;
+				let rowDeadline;
+				try {
+					rowDeadline = own$6(row.payload, "deadline");
+				} catch {
+					rowDeadline = void 0;
+				}
+				if (typeof rowDeadline !== "number" || !Number.isFinite(rowDeadline) || now < rowDeadline) active += 1;
+			}
+			if (active >= 16) throw approvalLimit("approval active request limit reached");
+		}
 		const approvalId = next("approval");
 		const callId = next("call");
 		demand(approvalId !== null && callId !== null);
@@ -16476,7 +16677,12 @@ function createApprovals(deps) {
 			if (caller === null) return null;
 			const input = parse(() => requestOf(raw));
 			if (input === null) return null;
-			return parse(() => deps.repository.transaction((tx) => requestIn(tx, caller, input)));
+			try {
+				return deps.repository.transaction((tx) => requestIn(tx, caller, input));
+			} catch (error) {
+				if (isApprovalLimit(error)) throw error;
+				return null;
+			}
 		},
 		approve: (auth, id, revision) => update(auth, "approve", id, revision, "approved"),
 		deny: (auth, id, revision) => update(auth, "deny", id, revision, "denied"),
@@ -23695,7 +23901,8 @@ function teamCommands(space, inspect) {
 				"change"
 			],
 			async run(data, current) {
-				const member = await space.open(target(data), current, text$2(data.member));
+				const member = await space.recipient(target(data), text$2(data.member), current);
+				if (!member) throw new Error("member permissions unavailable");
 				return mutation(member.scope, member, {
 					kind: "owner",
 					current
@@ -24025,7 +24232,10 @@ function readRequests(record, signals, sessions) {
 		const active = sessions.get(link.sessionId);
 		if (!active) {
 			try {
-				const result = repository.transaction((tx) => recordedDecisions(tx, subject, record.leader, link, signals.clock.now()));
+				const result = repository.transaction((tx) => {
+					for (const row of tx.approvals(subject)) if (row.status === "pending") tx.decide(row, "revoked");
+					return recordedDecisions(tx, subject, record.leader, link, signals.clock.now());
+				});
 				history.push(...result.resolved);
 				if (result.unverified) unavailable++;
 			} catch {
@@ -24102,6 +24312,781 @@ function reviewerInbox(sessions, channel, generation) {
 	};
 }
 //#endregion
+//#region packages/runtime/src/application/permissions.ts
+const UUID$1 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const ACTIVATION_PREFIX = "activation:";
+const TEAM_PERMISSION_PREFIX = "dsh.permission.v1:";
+const WORK_STATE_PREFIX = "dsh.work.v1:state:";
+const PREVIOUS_VALUE = "dshPermissionPreviousValue";
+const MAX_SUBJECT_LENGTH = 244;
+const MAX_REASON = 256;
+const ACTIVATION_KEYS = [
+	"kind",
+	"subject",
+	"sessionId",
+	"instanceId",
+	"role",
+	"team",
+	"member",
+	"policyRevision"
+];
+function own(value, key) {
+	const descriptor = Object.getOwnPropertyDescriptor(value, key);
+	return descriptor !== void 0 && descriptor.enumerable && "value" in descriptor ? descriptor.value : void 0;
+}
+function record$2(value) {
+	if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+	const prototype = Object.getPrototypeOf(value);
+	return prototype === Object.prototype || prototype === null;
+}
+function sameJson(left, right) {
+	if (left === right) return true;
+	if (typeof left !== "object" || left === null || typeof right !== "object" || right === null) return false;
+	if (Array.isArray(left) || Array.isArray(right)) {
+		if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
+		for (let index = 0; index < left.length; index += 1) if (!sameJson(own(left, String(index)), own(right, String(index)))) return false;
+		return true;
+	}
+	if (!record$2(left) || !record$2(right)) return false;
+	const leftKeys = Object.keys(left);
+	const rightKeys = Object.keys(right);
+	if (leftKeys.length !== rightKeys.length) return false;
+	for (const key of leftKeys) {
+		const leftDescriptor = Object.getOwnPropertyDescriptor(left, key);
+		const rightDescriptor = Object.getOwnPropertyDescriptor(right, key);
+		if (leftDescriptor === void 0 || rightDescriptor === void 0 || !("value" in leftDescriptor) || !("value" in rightDescriptor)) return false;
+		if (!sameJson(leftDescriptor.value, rightDescriptor.value)) return false;
+	}
+	return true;
+}
+function token(value, max = 255) {
+	return typeof value === "string" && value.length > 0 && value.length <= max && value.trim().length > 0 ? value : null;
+}
+function uint(value, min = 0) {
+	return typeof value === "number" && Number.isSafeInteger(value) && value >= min ? value : null;
+}
+function readBinding(value) {
+	if (!record$2(value)) return null;
+	const sessionId = token(own(value, "sessionId"), 512);
+	const instanceId = token(own(value, "instanceId"), 36);
+	const role = own(value, "role");
+	const team = token(own(value, "team"));
+	const member = token(own(value, "member"));
+	if (sessionId === null || instanceId === null || !UUID$1.test(instanceId) || team === null || member === null) return null;
+	if (role !== "leader" && role !== "member") return null;
+	return Object.freeze({
+		sessionId,
+		instanceId,
+		role,
+		team,
+		member
+	});
+}
+function sameBinding(left, right) {
+	return left.sessionId === right.sessionId && left.instanceId === right.instanceId && left.role === right.role && left.team === right.team && left.member === right.member;
+}
+function openOf(value) {
+	const open = own(value, "open");
+	return typeof open === "boolean" ? open : null;
+}
+function bounded(value) {
+	const trimmed = value.trim();
+	return trimmed.length > MAX_REASON ? trimmed.slice(0, MAX_REASON) : trimmed;
+}
+function detail$1(error, fallback) {
+	return bounded(error instanceof Error && error.message.trim().length > 0 ? error.message : fallback);
+}
+function withCleanup(reason, cleanup) {
+	return cleanup.status === "ok" ? bounded(reason) : bounded(`${reason}; ${cleanup.reason}`);
+}
+function outcome(value, step) {
+	if (!record$2(value)) return {
+		status: "unknown",
+		reason: bounded(`${step} returned an invalid result`)
+	};
+	const status = own(value, "status");
+	if (status === "ok") return { status: "ok" };
+	if (status !== "failed" && status !== "unknown") return {
+		status: "unknown",
+		reason: bounded(`${step} returned an invalid result`)
+	};
+	const rawReason = own(value, "reason");
+	return {
+		status,
+		reason: typeof rawReason === "string" && rawReason.trim().length > 0 ? bounded(rawReason) : bounded(`${step} did not complete`)
+	};
+}
+async function invoke(step, action) {
+	try {
+		return outcome(await action(), step);
+	} catch (error) {
+		return {
+			status: "unknown",
+			reason: detail$1(error, `${step} failed`)
+		};
+	}
+}
+function parseReplace(value) {
+	if (!record$2(value)) return null;
+	const expectedRevision = uint(own(value, "expectedRevision"), 1);
+	const next = own(value, "value");
+	const intent = own(value, "intent");
+	if (expectedRevision === null || !record$2(next) || !record$2(intent) || typeof own(next, "open") !== "boolean") return null;
+	return Object.freeze({
+		expectedRevision,
+		value: next,
+		intent
+	});
+}
+function readActivation(row, key, subject) {
+	if (row === null || row.subject !== key || row.pending !== null || row.appliedRevision !== row.revision) return null;
+	if (uint(row.revision, 1) === null) return null;
+	const value = row.value;
+	if (!record$2(value)) return null;
+	const fields = Object.keys(value);
+	if (fields.length !== ACTIVATION_KEYS.length || !ACTIVATION_KEYS.every((field) => fields.includes(field))) return null;
+	if (own(value, "kind") !== "permission-activation" || own(value, "subject") !== subject) return null;
+	const owner = readBinding(value);
+	const policyRevision = uint(own(value, "policyRevision"), 1);
+	if (owner === null || policyRevision === null) return null;
+	const activation = Object.freeze({
+		kind: "permission-activation",
+		subject,
+		policyRevision,
+		sessionId: owner.sessionId,
+		instanceId: owner.instanceId,
+		role: owner.role,
+		team: owner.team,
+		member: owner.member
+	});
+	return Object.freeze({
+		row,
+		value: activation
+	});
+}
+function readOptions(options) {
+	if (typeof options !== "object" || options === null) throw new TypeError("invalid permission options");
+	const repository = options.repository;
+	const runtime = options.runtime;
+	if (typeof repository?.transaction !== "function") throw new TypeError("invalid permission repository");
+	if (typeof runtime?.active !== "function" || typeof runtime?.close !== "function" || typeof runtime?.prepare !== "function" || typeof runtime?.activate !== "function") throw new TypeError("invalid permission runtime");
+	const key = token(options.subject, 512);
+	const teamId = token(options.team, 255);
+	const link = readBinding(options.actor);
+	if (key === null || teamId === null || link === null || link.team !== teamId || key === link.sessionId) throw new TypeError("invalid permission identity");
+	if (key.startsWith(ACTIVATION_PREFIX) || key.length > MAX_SUBJECT_LENGTH) throw new TypeError("invalid permission identity");
+	return {
+		repository,
+		runtime,
+		subject: key,
+		team: teamId,
+		actor: link,
+		activationSubject: `${ACTIVATION_PREFIX}${key}`
+	};
+}
+function reset(gate) {
+	gate.state.open = null;
+	gate.state.issued = /* @__PURE__ */ new WeakSet();
+}
+function paused(gate, accepted, revision, generation, unknown, reason) {
+	reset(gate);
+	return {
+		status: "paused",
+		accepted,
+		revision,
+		generation,
+		unknown,
+		reason: bounded(reason)
+	};
+}
+function actorMatches(gate, tx) {
+	const stored = readBinding(tx.binding(gate.actor.sessionId));
+	return stored !== null && stored.team === gate.team && sameBinding(stored, gate.actor);
+}
+function settled(gate, row, revision) {
+	return row.subject === gate.subject && row.revision === revision && row.appliedRevision === revision && row.pending === null;
+}
+function usable(gate, row, revision) {
+	return settled(gate, row, revision) && openOf(row.value) === true;
+}
+function activationValue(gate, policyRevision) {
+	return Object.freeze({
+		kind: "permission-activation",
+		subject: gate.subject,
+		sessionId: gate.actor.sessionId,
+		instanceId: gate.actor.instanceId,
+		role: gate.actor.role,
+		team: gate.actor.team,
+		member: gate.actor.member,
+		policyRevision
+	});
+}
+function currentLease(gate, tx, revision, generation) {
+	const lease = readActivation(tx.get(gate.activationSubject), gate.activationSubject, gate.subject);
+	return lease !== null && sameBinding(lease.value, gate.actor) && lease.value.policyRevision === revision && lease.row.revision === generation;
+}
+function sameMain(gate, current, expected) {
+	return current.subject === gate.subject && expected.subject === gate.subject && current.revision === expected.revision && current.appliedRevision === expected.appliedRevision && sameJson(current.value, expected.value) && sameJson(current.pending, expected.pending);
+}
+function readyMatches(gate, current, expected, applied) {
+	if (current.subject !== gate.subject || expected.subject !== gate.subject || current.revision !== expected.revision) return false;
+	if (current.pending !== null || !sameJson(current.value, expected.value)) return false;
+	return applied ? expected.pending !== null && current.appliedRevision === expected.revision : expected.pending === null && current.appliedRevision === expected.appliedRevision;
+}
+function closeKnown(gate, revision, generation) {
+	return invoke("close", () => gate.runtime.close({
+		subject: gate.subject,
+		revision,
+		generation
+	}));
+}
+async function closeChecked(gate, revision, generation) {
+	const closed = await closeKnown(gate, revision, generation);
+	if (closed.status !== "ok") return closed;
+	try {
+		if (gate.runtime.active() !== null) return {
+			status: "unknown",
+			reason: "runtime still reports an activation after close"
+		};
+	} catch (error) {
+		return {
+			status: "unknown",
+			reason: detail$1(error, "runtime state is unavailable after close")
+		};
+	}
+	return { status: "ok" };
+}
+async function proveEmpty(gate, revision) {
+	let active;
+	try {
+		active = gate.runtime.active();
+	} catch (error) {
+		return {
+			status: "unknown",
+			reason: detail$1(error, "runtime state is unavailable")
+		};
+	}
+	if (active !== null) return {
+		status: "unknown",
+		reason: "runtime still reports an activation; empty-runtime proof is unavailable"
+	};
+	return closeChecked(gate, revision, null);
+}
+async function stopOwned(gate, lease) {
+	let active;
+	try {
+		active = gate.runtime.active();
+	} catch (error) {
+		return {
+			status: "unknown",
+			reason: detail$1(error, "runtime state is unavailable")
+		};
+	}
+	if (active === null) return proveEmpty(gate, lease.value.policyRevision);
+	if (uint(active, 1) === null) return {
+		status: "unknown",
+		reason: "runtime reported an invalid activation generation"
+	};
+	if (active !== lease.row.revision) return {
+		status: "unknown",
+		reason: "runtime activation does not belong to the owned activation lease"
+	};
+	return closeChecked(gate, lease.value.policyRevision, active);
+}
+async function stopPrevious(gate, previous) {
+	if (previous === null) return { status: "ok" };
+	let active;
+	try {
+		active = gate.runtime.active();
+	} catch (error) {
+		return {
+			status: "unknown",
+			reason: detail$1(error, "runtime state is unavailable while checking the previous activation")
+		};
+	}
+	if (active !== previous.generation) return { status: "ok" };
+	return closeChecked(gate, previous.revision, previous.generation);
+}
+function retirePendingApprovalsIn(tx, subject) {
+	if (!subject.startsWith(TEAM_PERMISSION_PREFIX)) return;
+	const view = tx;
+	if (typeof view.approvals !== "function" || typeof view.decide !== "function") return;
+	for (const row of view.approvals(subject)) if (row !== null && typeof row === "object" && row.status === "pending") view.decide(row, "revoked");
+}
+function archivedMember(gate, tx) {
+	if (!gate.subject.startsWith(TEAM_PERMISSION_PREFIX)) return false;
+	const state = tx.get(WORK_STATE_PREFIX + gate.team);
+	if (state === null || !record$2(state.value)) return false;
+	const members = own(state.value, "members");
+	if (!Array.isArray(members)) return false;
+	for (const member of members) {
+		if (!record$2(member) || own(member, "id") !== gate.actor.member) continue;
+		const status = own(member, "status");
+		return status === "ARCHIVED" || status === "DISPOSED";
+	}
+	return false;
+}
+function readPreviousPermissionValue(pending) {
+	const previous = own(pending, PREVIOUS_VALUE);
+	if (!record$2(previous) || typeof own(previous, "open") !== "boolean") throw new Error("pending permission change has no recoverable previous value");
+	return previous;
+}
+function ensureActivationLease(tx, subject, actor, policyRevision) {
+	const key = `${ACTIVATION_PREFIX}${subject}`;
+	const existing = tx.get(key);
+	if (existing !== null) {
+		const lease = readActivation(existing, key, subject);
+		if (lease === null || !sameBinding(lease.value, actor)) throw new Error("member permission activation lease is invalid");
+		return;
+	}
+	tx.create(key, Object.freeze({
+		kind: "permission-activation",
+		subject,
+		sessionId: actor.sessionId,
+		instanceId: actor.instanceId,
+		role: actor.role,
+		team: actor.team,
+		member: actor.member,
+		policyRevision
+	}));
+}
+function rewritePermissionState(tx, subject, actor, open) {
+	const row = tx.get(subject);
+	if (row === null || row.subject !== subject) throw new Error("member permissions are unavailable");
+	let next;
+	if (row.pending !== null) {
+		const previous = readPreviousPermissionValue(row.pending);
+		const settled = tx.applied(row);
+		if (settled.subject !== subject || settled.revision !== row.revision || settled.appliedRevision !== row.revision || settled.pending !== null || !sameJson(settled.value, row.value)) throw new Error("storage permission settle invariant failed");
+		const value = Object.freeze({
+			...previous,
+			open
+		});
+		next = tx.change(settled, value, null);
+		if (next.subject !== subject || next.revision !== settled.revision + 1 || next.appliedRevision !== next.revision || next.pending !== null || !sameJson(next.value, value)) throw new Error("storage permission archive invariant failed");
+	} else {
+		if (row.appliedRevision !== row.revision) throw new Error("member permission revision is inconsistent");
+		const current = openOf(row.value);
+		if (current === null) throw new Error("member permission value is invalid");
+		if (current === open) {
+			ensureActivationLease(tx, subject, actor, row.revision);
+			return;
+		}
+		const value = Object.freeze({
+			...row.value,
+			open
+		});
+		next = tx.change(row, value, null);
+		if (next.subject !== subject || next.revision !== row.revision + 1 || next.appliedRevision !== next.revision || next.pending !== null || !sameJson(next.value, value)) throw new Error("storage permission archive invariant failed");
+	}
+	ensureActivationLease(tx, subject, actor, next.revision);
+}
+function closePermissionForArchive(tx, subject, actor) {
+	rewritePermissionState(tx, subject, actor, false);
+	retirePendingApprovalsIn(tx, subject);
+}
+function reopenPermissionForRestore(tx, subject, actor) {
+	rewritePermissionState(tx, subject, actor, true);
+}
+function allocate(gate, row, expected) {
+	try {
+		return gate.repository.transaction((tx) => {
+			if (!actorMatches(gate, tx) || gate.state.open !== null) throw new Error("permission gate changed during reservation");
+			const current = tx.get(gate.subject);
+			if (current === null || !sameMain(gate, current, row)) throw new Error("permission subject changed during reservation");
+			const existing = tx.get(gate.activationSubject);
+			const value = activationValue(gate, row.revision);
+			let saved;
+			if (expected === null) {
+				if (existing !== null) throw new Error("reserved activation namespace is occupied");
+				saved = tx.create(gate.activationSubject, value);
+			} else {
+				const lease = readActivation(existing, gate.activationSubject, gate.subject);
+				if (existing === null || lease === null || !sameBinding(lease.value, gate.actor) || lease.value.policyRevision !== expected.policyRevision || existing.revision !== expected.generation) throw new Error("activation lease changed during reservation");
+				saved = tx.change(existing, value, null);
+			}
+			const wantedRevision = expected === null ? 1 : expected.generation + 1;
+			const lease = readActivation(saved, gate.activationSubject, gate.subject);
+			if (saved.subject !== gate.activationSubject || saved.revision !== wantedRevision || saved.appliedRevision !== wantedRevision || saved.pending !== null || lease === null || !sameBinding(lease.value, gate.actor) || lease.value.policyRevision !== row.revision) throw new Error("activation reservation invariant failed");
+			retirePendingApprovalsIn(tx, gate.subject);
+			return {
+				status: "ok",
+				generation: saved.revision
+			};
+		});
+	} catch (error) {
+		return {
+			status: "failed",
+			reason: detail$1(error, "activation generation reservation failed")
+		};
+	}
+}
+function applyPending(gate, row, generation) {
+	try {
+		gate.repository.transaction((tx) => {
+			if (!actorMatches(gate, tx) || gate.state.open !== null) throw new Error("permission gate changed during apply");
+			if (!currentLease(gate, tx, row.revision, generation)) throw new Error("activation lease changed during apply");
+			const current = tx.get(gate.subject);
+			if (current === null || !sameMain(gate, current, row) || current.pending === null) throw new Error("pending permission revision changed");
+			const saved = tx.applied(row);
+			if (!settled(gate, saved, row.revision) || !sameJson(saved.value, row.value)) throw new Error("storage apply invariant failed");
+		});
+		return null;
+	} catch (error) {
+		return detail$1(error, "permission apply was not confirmed");
+	}
+}
+function applyArchive(gate, row, expected) {
+	try {
+		gate.repository.transaction((tx) => {
+			if (!actorMatches(gate, tx) || gate.state.open !== null) throw new Error("permission gate changed during archive");
+			const current = tx.get(gate.subject);
+			if (current === null || !sameMain(gate, current, row) || openOf(current.value) !== false) throw new Error("pending archive revision changed");
+			if (!currentLease(gate, tx, expected.policyRevision, expected.generation)) throw new Error("activation lease changed during archive");
+			const saved = tx.applied(row);
+			if (!settled(gate, saved, row.revision) || !sameJson(saved.value, row.value) || openOf(saved.value) !== false) throw new Error("storage archive invariant failed");
+		});
+		return null;
+	} catch (error) {
+		return detail$1(error, "permission archive was not confirmed");
+	}
+}
+function readyForActivation(gate, row, generation, applied) {
+	try {
+		return gate.repository.transaction((tx) => {
+			if (!actorMatches(gate, tx) || gate.state.open !== null) return false;
+			if (!currentLease(gate, tx, row.revision, generation)) return false;
+			const current = tx.get(gate.subject);
+			return current !== null && usable(gate, current, row.revision) && readyMatches(gate, current, row, applied);
+		}) ? null : "activation lease or permission revision changed before activation";
+	} catch (error) {
+		return detail$1(error, "activation verification failed");
+	}
+}
+async function activateReserved(gate, row, apply, accepted, generation) {
+	const prepared = await invoke("prepare", () => gate.runtime.prepare({
+		subject: gate.subject,
+		revision: row.revision,
+		generation,
+		value: structuredClone(row.value)
+	}));
+	if (prepared.status !== "ok") {
+		const cleanup = await closeChecked(gate, row.revision, generation);
+		const unknown = prepared.status === "unknown" || cleanup.status !== "ok";
+		return paused(gate, accepted, row.revision, generation, unknown, withCleanup(prepared.reason, cleanup));
+	}
+	if (apply) {
+		const failure = applyPending(gate, row, generation);
+		if (failure !== null) {
+			const cleanup = await closeChecked(gate, row.revision, generation);
+			return paused(gate, accepted, row.revision, generation, true, withCleanup(failure, cleanup));
+		}
+	}
+	const unready = readyForActivation(gate, row, generation, apply);
+	if (unready !== null) {
+		const cleanup = await closeChecked(gate, row.revision, generation);
+		return paused(gate, accepted, row.revision, generation, true, withCleanup(unready, cleanup));
+	}
+	let running;
+	try {
+		running = gate.runtime.active();
+	} catch (error) {
+		const cleanup = await closeChecked(gate, row.revision, generation);
+		return paused(gate, accepted, row.revision, generation, true, withCleanup(detail$1(error, "runtime state is unavailable before activation"), cleanup));
+	}
+	if (running !== null) {
+		const cleanup = await closeChecked(gate, row.revision, generation);
+		return paused(gate, accepted, row.revision, generation, true, withCleanup("another activation is present before activation", cleanup));
+	}
+	let activated;
+	try {
+		activated = outcome(gate.runtime.activate({
+			subject: gate.subject,
+			revision: row.revision,
+			generation
+		}), "activate");
+	} catch (error) {
+		activated = {
+			status: "unknown",
+			reason: detail$1(error, "activate failed")
+		};
+	}
+	if (activated.status !== "ok") {
+		const cleanup = await closeChecked(gate, row.revision, generation);
+		const unknown = activated.status === "unknown" || cleanup.status !== "ok";
+		return paused(gate, accepted, row.revision, generation, unknown, withCleanup(activated.reason, cleanup));
+	}
+	const lost = readyForActivation(gate, row, generation, apply);
+	let current = null;
+	let activeError = null;
+	try {
+		current = gate.runtime.active();
+	} catch (error) {
+		activeError = detail$1(error, "runtime state is unavailable after activation");
+	}
+	if (lost !== null || activeError !== null || current !== generation) {
+		const cleanup = await closeChecked(gate, row.revision, generation);
+		const reason = lost ?? activeError ?? "runtime did not confirm the activated generation";
+		return paused(gate, accepted, row.revision, generation, true, withCleanup(reason, cleanup));
+	}
+	gate.state.open = Object.freeze({
+		revision: row.revision,
+		generation,
+		value: row.value
+	});
+	return {
+		status: "applied",
+		subject: gate.subject,
+		revision: row.revision,
+		generation
+	};
+}
+async function continueFrom(gate, row, apply, accepted, expected) {
+	const value = openOf(row.value);
+	if (value === null) return paused(gate, accepted, row.revision, expected?.generation ?? null, true, "stored permission value is invalid");
+	if (apply && value === false) {
+		if (expected === null) return paused(gate, accepted, row.revision, null, true, "archived permission has no activation lease");
+		const failure = applyArchive(gate, row, expected);
+		if (failure !== null) return paused(gate, accepted, row.revision, expected.generation, true, failure);
+		return paused(gate, accepted, row.revision, null, false, "permission subject is archived");
+	}
+	if (!value) return paused(gate, accepted, row.revision, null, false, "permission subject is archived");
+	const allocation = allocate(gate, row, expected);
+	if (allocation.status !== "ok") return paused(gate, accepted, row.revision, expected?.generation ?? null, true, allocation.reason);
+	return await activateReserved(gate, row, apply, accepted, allocation.generation);
+}
+function valid(gate, tx, state) {
+	try {
+		if (gate.state.busy || gate.state.open !== state || !actorMatches(gate, tx)) return false;
+		const row = tx.get(gate.subject);
+		if (row === null || !usable(gate, row, state.revision) || !sameJson(row.value, state.value)) return false;
+		if (!currentLease(gate, tx, state.revision, state.generation)) return false;
+		return gate.runtime.active() === state.generation;
+	} catch {
+		return false;
+	}
+}
+function admitPermissionIn(gate, tx) {
+	const state = gate.state.open;
+	if (gate.state.busy || state === null) return null;
+	if (!valid(gate, tx, state)) {
+		if (gate.state.open === state) reset(gate);
+		return null;
+	}
+	const ticket = Object.freeze({
+		subject: gate.subject,
+		team: gate.team,
+		revision: state.revision,
+		generation: state.generation,
+		actor: gate.actor
+	});
+	gate.state.issued.add(ticket);
+	return ticket;
+}
+function admitPermission(gate, admitIn) {
+	if (gate.state.busy || gate.state.open === null) return null;
+	const state = gate.state.open;
+	try {
+		const ticket = gate.repository.transaction(admitIn);
+		return gate.state.busy || gate.state.open !== state ? null : ticket;
+	} catch {
+		if (gate.state.open === state) reset(gate);
+		return null;
+	}
+}
+function isCurrentPermission(gate, candidate) {
+	if (gate.state.busy || gate.state.open === null || !gate.state.issued.has(candidate)) return false;
+	const state = gate.state.open;
+	try {
+		const current = gate.repository.transaction((tx) => valid(gate, tx, state));
+		if (!current && gate.state.open === state) reset(gate);
+		return current;
+	} catch {
+		if (gate.state.open === state) reset(gate);
+		return false;
+	}
+}
+async function replacePermission(gate, raw) {
+	if (gate.state.busy) return {
+		status: "busy",
+		subject: gate.subject
+	};
+	const input = parseReplace(raw);
+	if (input === null) return {
+		status: "refused",
+		reason: "invalid permission replacement"
+	};
+	const state = gate.state.open;
+	if (state === null) return {
+		status: "refused",
+		reason: "permission gate is not open"
+	};
+	gate.state.busy = true;
+	try {
+		let result;
+		try {
+			result = gate.repository.transaction((tx) => {
+				if (!actorMatches(gate, tx) || gate.state.open !== state) return { kind: "stale" };
+				if (archivedMember(gate, tx)) return { kind: "archived" };
+				const current = tx.get(gate.subject);
+				if (current === null || current.subject !== gate.subject || !usable(gate, current, state.revision) || !sameJson(current.value, state.value) || !currentLease(gate, tx, state.revision, state.generation)) return { kind: "stale" };
+				if (current.revision !== input.expectedRevision) return { kind: "refused" };
+				const storedIntent = Object.freeze({
+					...input.intent,
+					[PREVIOUS_VALUE]: current.value
+				});
+				const next = tx.change(current, input.value, storedIntent);
+				if (next.subject !== gate.subject || next.revision !== state.revision + 1 || next.appliedRevision !== state.revision || next.pending === null || !sameJson(next.value, input.value) || !sameJson(next.pending, storedIntent) || openOf(next.value) !== openOf(input.value)) throw new Error("storage change invariant failed");
+				return {
+					kind: "pending",
+					row: next
+				};
+			});
+		} catch (error) {
+			reset(gate);
+			const cleanup = await closeChecked(gate, state.revision, state.generation);
+			return paused(gate, false, null, state.generation, true, withCleanup(detail$1(error, "revocation intent was not recorded"), cleanup));
+		}
+		if (result.kind === "refused") return {
+			status: "refused",
+			reason: "permission revision conflict"
+		};
+		if (result.kind === "archived") {
+			reset(gate);
+			return {
+				status: "refused",
+				reason: "member is archived"
+			};
+		}
+		if (result.kind === "stale") {
+			reset(gate);
+			const cleanup = await closeChecked(gate, state.revision, state.generation);
+			const unknown = cleanup.status !== "ok";
+			return paused(gate, false, null, state.generation, unknown, withCleanup("permission subject is no longer open at the stored revision", cleanup));
+		}
+		reset(gate);
+		const closed = await closeChecked(gate, state.revision, state.generation);
+		if (closed.status !== "ok") return paused(gate, true, result.row.revision, state.generation, true, withCleanup("old activation could not be stopped", closed));
+		return await continueFrom(gate, result.row, true, true, {
+			generation: state.generation,
+			policyRevision: state.revision
+		});
+	} finally {
+		gate.state.busy = false;
+	}
+}
+async function recoverPermission(gate) {
+	if (gate.state.busy) return {
+		status: "busy",
+		subject: gate.subject
+	};
+	const previous = gate.state.open;
+	gate.state.busy = true;
+	reset(gate);
+	try {
+		let snapshot;
+		try {
+			snapshot = gate.repository.transaction((tx) => {
+				if (!actorMatches(gate, tx)) return { kind: "binding" };
+				return {
+					kind: "rows",
+					row: tx.get(gate.subject),
+					leaseRow: tx.get(gate.activationSubject)
+				};
+			});
+		} catch (error) {
+			const cleanup = await stopPrevious(gate, previous);
+			const reason = withCleanup(detail$1(error, "permission state could not be read"), cleanup);
+			return paused(gate, false, previous?.revision ?? null, previous?.generation ?? null, true, reason);
+		}
+		if (snapshot.kind === "binding") return paused(gate, false, null, null, true, withCleanup("stored actor binding does not match", await stopPrevious(gate, previous)));
+		if (snapshot.row !== null && snapshot.row.subject !== gate.subject) {
+			const cleanup = await stopPrevious(gate, previous);
+			return paused(gate, false, snapshot.row.revision, null, true, withCleanup("stored permission subject is invalid", cleanup));
+		}
+		const row = snapshot.row;
+		let lease = null;
+		if (snapshot.leaseRow !== null) {
+			lease = readActivation(snapshot.leaseRow, gate.activationSubject, gate.subject);
+			if (lease === null) {
+				const cleanup = await stopPrevious(gate, previous);
+				return paused(gate, false, row?.revision ?? null, null, true, withCleanup("reserved activation subject contains invalid or unrelated data", cleanup));
+			}
+			if (!sameBinding(lease.value, gate.actor)) {
+				const cleanup = await stopPrevious(gate, previous);
+				return paused(gate, false, row?.revision ?? null, null, true, withCleanup("activation lease belongs to a different actor", cleanup));
+			}
+		}
+		if (row === null) {
+			if (lease === null) return paused(gate, false, null, null, true, withCleanup("permission subject and activation lease were not found", await stopPrevious(gate, previous)));
+			const cleanup = await stopOwned(gate, lease);
+			if (cleanup.status !== "ok") {
+				let reason = withCleanup("permission subject was not found; owned activation could not be stopped", cleanup);
+				if (previous !== null && previous.generation !== lease.row.revision) reason = withCleanup(reason, await stopPrevious(gate, previous));
+				return paused(gate, false, null, lease.row.revision, true, reason);
+			}
+			return paused(gate, false, null, null, false, "permission subject was not found");
+		}
+		if (lease !== null) {
+			const stopped = await stopOwned(gate, lease);
+			if (stopped.status !== "ok") {
+				let reason = withCleanup("previous activation could not be stopped", stopped);
+				if (previous !== null && previous.generation !== lease.row.revision) reason = withCleanup(reason, await stopPrevious(gate, previous));
+				return paused(gate, false, row.revision, lease.row.revision, true, reason);
+			}
+			const expected = {
+				generation: lease.row.revision,
+				policyRevision: lease.value.policyRevision
+			};
+			if (row.pending !== null) {
+				if (row.revision < 2 || row.appliedRevision !== row.revision - 1) return paused(gate, false, row.revision, lease.row.revision, false, "pending permission revision is inconsistent");
+				if (openOf(row.value) === null) return paused(gate, false, row.revision, lease.row.revision, false, "stored permission value is invalid");
+				return await continueFrom(gate, row, true, true, expected);
+			}
+			if (row.appliedRevision !== row.revision) return paused(gate, false, row.revision, lease.row.revision, false, "applied permission revision is inconsistent");
+			const value = openOf(row.value);
+			if (value === null) return paused(gate, false, row.revision, lease.row.revision, false, "stored permission value is invalid");
+			if (!value) return paused(gate, false, row.revision, null, false, "permission subject is archived");
+			return await continueFrom(gate, row, false, false, expected);
+		}
+		const cleanup = await stopPrevious(gate, previous);
+		if (cleanup.status !== "ok") return paused(gate, false, row.revision, null, true, withCleanup("previous activation could not be stopped", cleanup));
+		const proof = await proveEmpty(gate, row.revision);
+		if (proof.status !== "ok") return paused(gate, false, row.revision, null, true, withCleanup("runtime emptiness could not be proven without a lease", proof));
+		if (row.pending !== null || row.appliedRevision !== row.revision) return paused(gate, false, row.revision, null, true, "activation lease is missing for a changing permission record");
+		const value = openOf(row.value);
+		if (value === null) return paused(gate, false, row.revision, null, true, "stored permission value is invalid");
+		if (!value) return paused(gate, false, row.revision, null, false, "permission subject is archived");
+		if (row.revision !== 1) return paused(gate, false, row.revision, null, true, "activation lease is missing for an existing permission history");
+		return await continueFrom(gate, row, false, false, null);
+	} finally {
+		gate.state.busy = false;
+	}
+}
+function createPermissions(options) {
+	const gate = {
+		...readOptions(options),
+		state: {
+			open: null,
+			issued: /* @__PURE__ */ new WeakSet(),
+			busy: false
+		}
+	};
+	const replace = (raw) => replacePermission(gate, raw);
+	const recover = () => recoverPermission(gate);
+	const admitIn = (tx) => admitPermissionIn(gate, tx);
+	const admit = () => admitPermission(gate, admitIn);
+	const isCurrent = (candidate) => isCurrentPermission(gate, candidate);
+	return Object.freeze({
+		replace,
+		revoke: replace,
+		recover,
+		admit,
+		admitIn,
+		isCurrent
+	});
+}
+//#endregion
 //#region packages/runtime/src/composition/member-lifecycle.ts
 function checkAuthority(leader, action, auth) {
 	if ("owner" in auth) {
@@ -24123,29 +25108,44 @@ async function memberLife(pool, leader, input, auth) {
 	].includes(key) || !("value" in (Object.getOwnPropertyDescriptor(input, key) ?? {})))) throw new TypeError("invalid member lifecycle command");
 	const { action, member, commandId, expectedRevision } = input;
 	if (action !== "archive" && action !== "restore") throw new TypeError("invalid member lifecycle action");
-	const { binding, work } = leader.channel;
+	const { binding } = leader.channel;
 	checkAuthority(leader, action, auth);
 	if (binding.role !== "leader" || member === binding.member || leader.record.entry.leaderSessionId !== binding.sessionId || pool.sessions.get(binding.sessionId) !== leader || !leader.access.ready()) throw new Error("Team leader identity changed");
 	if (action === "restore") {
-		const now = work.get();
+		const now = leader.channel.work.get();
 		const candidate = now?.members.find((item) => item.id === member);
 		if (now && candidate?.status === "ARCHIVED") assertVacancy(leader.record.blueprint, now, candidate.template);
 	}
-	const state = work.evolve({
-		kind: action,
-		id: member,
-		commandId,
-		expectedRevision
+	let state;
+	let link;
+	leader.signals.repository.transaction((tx) => {
+		const storageScope = { transaction(operation) {
+			return operation(tx);
+		} };
+		const next = createWorkService({ transaction(operation) {
+			return operation(tx);
+		} }, leader.channel.binding, { current: () => true }).evolve({
+			kind: action,
+			id: member,
+			commandId,
+			expectedRevision
+		});
+		const item = next.members.find((candidate) => candidate.id === member);
+		if (!item) throw new Error("Team member unavailable");
+		const current = memberLink(storageScope, {
+			...leader.record,
+			state: next
+		}, member);
+		const subject = permissionSubject(current.team, current.member);
+		if (action === "archive" && item.status === "ARCHIVED") closePermissionForArchive(tx, subject, current);
+		if (action === "restore" && item.status !== "ARCHIVED") reopenPermissionForRestore(tx, subject, current);
+		state = next;
+		link = current;
 	});
+	if (state === void 0 || link === void 0) throw new Error("Team member unavailable");
 	const item = state.members.find((candidate) => candidate.id === member);
 	if (!item) throw new Error("Team member unavailable");
-	if (action === "archive" && item.status === "ARCHIVED") {
-		const link = memberLink(leader.signals.repository, {
-			...leader.record,
-			state
-		}, member);
-		await pool.retire(link.sessionId);
-	}
+	if (action === "archive" && item.status === "ARCHIVED") await pool.retire(link.sessionId);
 	return {
 		team: state.id,
 		member,
@@ -24944,684 +25944,6 @@ function createModelGuard(scope, agent, routes) {
 	});
 }
 //#endregion
-//#region packages/runtime/src/application/permissions.ts
-const UUID$1 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const ACTIVATION_PREFIX = "activation:";
-const MAX_SUBJECT_LENGTH = 244;
-const MAX_REASON = 256;
-const ACTIVATION_KEYS = [
-	"kind",
-	"subject",
-	"sessionId",
-	"instanceId",
-	"role",
-	"team",
-	"member",
-	"policyRevision"
-];
-function own(value, key) {
-	const descriptor = Object.getOwnPropertyDescriptor(value, key);
-	return descriptor !== void 0 && descriptor.enumerable && "value" in descriptor ? descriptor.value : void 0;
-}
-function record$2(value) {
-	if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
-	const prototype = Object.getPrototypeOf(value);
-	return prototype === Object.prototype || prototype === null;
-}
-function sameJson(left, right) {
-	if (left === right) return true;
-	if (typeof left !== "object" || left === null || typeof right !== "object" || right === null) return false;
-	if (Array.isArray(left) || Array.isArray(right)) {
-		if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
-		for (let index = 0; index < left.length; index += 1) if (!sameJson(own(left, String(index)), own(right, String(index)))) return false;
-		return true;
-	}
-	if (!record$2(left) || !record$2(right)) return false;
-	const leftKeys = Object.keys(left);
-	const rightKeys = Object.keys(right);
-	if (leftKeys.length !== rightKeys.length) return false;
-	for (const key of leftKeys) {
-		const leftDescriptor = Object.getOwnPropertyDescriptor(left, key);
-		const rightDescriptor = Object.getOwnPropertyDescriptor(right, key);
-		if (leftDescriptor === void 0 || rightDescriptor === void 0 || !("value" in leftDescriptor) || !("value" in rightDescriptor)) return false;
-		if (!sameJson(leftDescriptor.value, rightDescriptor.value)) return false;
-	}
-	return true;
-}
-function token(value, max = 255) {
-	return typeof value === "string" && value.length > 0 && value.length <= max && value.trim().length > 0 ? value : null;
-}
-function uint(value, min = 0) {
-	return typeof value === "number" && Number.isSafeInteger(value) && value >= min ? value : null;
-}
-function readBinding(value) {
-	if (!record$2(value)) return null;
-	const sessionId = token(own(value, "sessionId"), 512);
-	const instanceId = token(own(value, "instanceId"), 36);
-	const role = own(value, "role");
-	const team = token(own(value, "team"));
-	const member = token(own(value, "member"));
-	if (sessionId === null || instanceId === null || !UUID$1.test(instanceId) || team === null || member === null) return null;
-	if (role !== "leader" && role !== "member") return null;
-	return Object.freeze({
-		sessionId,
-		instanceId,
-		role,
-		team,
-		member
-	});
-}
-function sameBinding(left, right) {
-	return left.sessionId === right.sessionId && left.instanceId === right.instanceId && left.role === right.role && left.team === right.team && left.member === right.member;
-}
-function openOf(value) {
-	const open = own(value, "open");
-	return typeof open === "boolean" ? open : null;
-}
-function bounded(value) {
-	const trimmed = value.trim();
-	return trimmed.length > MAX_REASON ? trimmed.slice(0, MAX_REASON) : trimmed;
-}
-function detail$1(error, fallback) {
-	return bounded(error instanceof Error && error.message.trim().length > 0 ? error.message : fallback);
-}
-function withCleanup(reason, cleanup) {
-	return cleanup.status === "ok" ? bounded(reason) : bounded(`${reason}; ${cleanup.reason}`);
-}
-function outcome(value, step) {
-	if (!record$2(value)) return {
-		status: "unknown",
-		reason: bounded(`${step} returned an invalid result`)
-	};
-	const status = own(value, "status");
-	if (status === "ok") return { status: "ok" };
-	if (status !== "failed" && status !== "unknown") return {
-		status: "unknown",
-		reason: bounded(`${step} returned an invalid result`)
-	};
-	const rawReason = own(value, "reason");
-	return {
-		status,
-		reason: typeof rawReason === "string" && rawReason.trim().length > 0 ? bounded(rawReason) : bounded(`${step} did not complete`)
-	};
-}
-async function invoke(step, action) {
-	try {
-		return outcome(await action(), step);
-	} catch (error) {
-		return {
-			status: "unknown",
-			reason: detail$1(error, `${step} failed`)
-		};
-	}
-}
-function parseReplace(value) {
-	if (!record$2(value)) return null;
-	const expectedRevision = uint(own(value, "expectedRevision"), 1);
-	const next = own(value, "value");
-	const intent = own(value, "intent");
-	if (expectedRevision === null || !record$2(next) || !record$2(intent) || typeof own(next, "open") !== "boolean") return null;
-	return Object.freeze({
-		expectedRevision,
-		value: next,
-		intent
-	});
-}
-function readActivation(row, key, subject) {
-	if (row === null || row.subject !== key || row.pending !== null || row.appliedRevision !== row.revision) return null;
-	if (uint(row.revision, 1) === null) return null;
-	const value = row.value;
-	if (!record$2(value)) return null;
-	const fields = Object.keys(value);
-	if (fields.length !== ACTIVATION_KEYS.length || !ACTIVATION_KEYS.every((field) => fields.includes(field))) return null;
-	if (own(value, "kind") !== "permission-activation" || own(value, "subject") !== subject) return null;
-	const owner = readBinding(value);
-	const policyRevision = uint(own(value, "policyRevision"), 1);
-	if (owner === null || policyRevision === null) return null;
-	const activation = Object.freeze({
-		kind: "permission-activation",
-		subject,
-		policyRevision,
-		sessionId: owner.sessionId,
-		instanceId: owner.instanceId,
-		role: owner.role,
-		team: owner.team,
-		member: owner.member
-	});
-	return Object.freeze({
-		row,
-		value: activation
-	});
-}
-function readOptions(options) {
-	if (typeof options !== "object" || options === null) throw new TypeError("invalid permission options");
-	const repository = options.repository;
-	const runtime = options.runtime;
-	if (typeof repository?.transaction !== "function") throw new TypeError("invalid permission repository");
-	if (typeof runtime?.active !== "function" || typeof runtime?.close !== "function" || typeof runtime?.prepare !== "function" || typeof runtime?.activate !== "function") throw new TypeError("invalid permission runtime");
-	const key = token(options.subject, 512);
-	const teamId = token(options.team, 255);
-	const link = readBinding(options.actor);
-	if (key === null || teamId === null || link === null || link.team !== teamId || key === link.sessionId) throw new TypeError("invalid permission identity");
-	if (key.startsWith(ACTIVATION_PREFIX) || key.length > MAX_SUBJECT_LENGTH) throw new TypeError("invalid permission identity");
-	return {
-		repository,
-		runtime,
-		subject: key,
-		team: teamId,
-		actor: link,
-		activationSubject: `${ACTIVATION_PREFIX}${key}`
-	};
-}
-function reset(gate) {
-	gate.state.open = null;
-	gate.state.issued = /* @__PURE__ */ new WeakSet();
-}
-function paused(gate, accepted, revision, generation, unknown, reason) {
-	reset(gate);
-	return {
-		status: "paused",
-		accepted,
-		revision,
-		generation,
-		unknown,
-		reason: bounded(reason)
-	};
-}
-function actorMatches(gate, tx) {
-	const stored = readBinding(tx.binding(gate.actor.sessionId));
-	return stored !== null && stored.team === gate.team && sameBinding(stored, gate.actor);
-}
-function settled(gate, row, revision) {
-	return row.subject === gate.subject && row.revision === revision && row.appliedRevision === revision && row.pending === null;
-}
-function usable(gate, row, revision) {
-	return settled(gate, row, revision) && openOf(row.value) === true;
-}
-function activationValue(gate, policyRevision) {
-	return Object.freeze({
-		kind: "permission-activation",
-		subject: gate.subject,
-		sessionId: gate.actor.sessionId,
-		instanceId: gate.actor.instanceId,
-		role: gate.actor.role,
-		team: gate.actor.team,
-		member: gate.actor.member,
-		policyRevision
-	});
-}
-function currentLease(gate, tx, revision, generation) {
-	const lease = readActivation(tx.get(gate.activationSubject), gate.activationSubject, gate.subject);
-	return lease !== null && sameBinding(lease.value, gate.actor) && lease.value.policyRevision === revision && lease.row.revision === generation;
-}
-function sameMain(gate, current, expected) {
-	return current.subject === gate.subject && expected.subject === gate.subject && current.revision === expected.revision && current.appliedRevision === expected.appliedRevision && sameJson(current.value, expected.value) && sameJson(current.pending, expected.pending);
-}
-function readyMatches(gate, current, expected, applied) {
-	if (current.subject !== gate.subject || expected.subject !== gate.subject || current.revision !== expected.revision) return false;
-	if (current.pending !== null || !sameJson(current.value, expected.value)) return false;
-	return applied ? expected.pending !== null && current.appliedRevision === expected.revision : expected.pending === null && current.appliedRevision === expected.appliedRevision;
-}
-function closeKnown(gate, revision, generation) {
-	return invoke("close", () => gate.runtime.close({
-		subject: gate.subject,
-		revision,
-		generation
-	}));
-}
-async function closeChecked(gate, revision, generation) {
-	const closed = await closeKnown(gate, revision, generation);
-	if (closed.status !== "ok") return closed;
-	try {
-		if (gate.runtime.active() !== null) return {
-			status: "unknown",
-			reason: "runtime still reports an activation after close"
-		};
-	} catch (error) {
-		return {
-			status: "unknown",
-			reason: detail$1(error, "runtime state is unavailable after close")
-		};
-	}
-	return { status: "ok" };
-}
-async function proveEmpty(gate, revision) {
-	let active;
-	try {
-		active = gate.runtime.active();
-	} catch (error) {
-		return {
-			status: "unknown",
-			reason: detail$1(error, "runtime state is unavailable")
-		};
-	}
-	if (active !== null) return {
-		status: "unknown",
-		reason: "runtime still reports an activation; empty-runtime proof is unavailable"
-	};
-	return closeChecked(gate, revision, null);
-}
-async function stopOwned(gate, lease) {
-	let active;
-	try {
-		active = gate.runtime.active();
-	} catch (error) {
-		return {
-			status: "unknown",
-			reason: detail$1(error, "runtime state is unavailable")
-		};
-	}
-	if (active === null) return proveEmpty(gate, lease.value.policyRevision);
-	if (uint(active, 1) === null) return {
-		status: "unknown",
-		reason: "runtime reported an invalid activation generation"
-	};
-	if (active !== lease.row.revision) return {
-		status: "unknown",
-		reason: "runtime activation does not belong to the owned activation lease"
-	};
-	return closeChecked(gate, lease.value.policyRevision, active);
-}
-async function stopPrevious(gate, previous) {
-	if (previous === null) return { status: "ok" };
-	let active;
-	try {
-		active = gate.runtime.active();
-	} catch (error) {
-		return {
-			status: "unknown",
-			reason: detail$1(error, "runtime state is unavailable while checking the previous activation")
-		};
-	}
-	if (active !== previous.generation) return { status: "ok" };
-	return closeChecked(gate, previous.revision, previous.generation);
-}
-function allocate(gate, row, expected) {
-	try {
-		return gate.repository.transaction((tx) => {
-			if (!actorMatches(gate, tx) || gate.state.open !== null) throw new Error("permission gate changed during reservation");
-			const current = tx.get(gate.subject);
-			if (current === null || !sameMain(gate, current, row)) throw new Error("permission subject changed during reservation");
-			const existing = tx.get(gate.activationSubject);
-			const value = activationValue(gate, row.revision);
-			let saved;
-			if (expected === null) {
-				if (existing !== null) throw new Error("reserved activation namespace is occupied");
-				saved = tx.create(gate.activationSubject, value);
-			} else {
-				const lease = readActivation(existing, gate.activationSubject, gate.subject);
-				if (existing === null || lease === null || !sameBinding(lease.value, gate.actor) || lease.value.policyRevision !== expected.policyRevision || existing.revision !== expected.generation) throw new Error("activation lease changed during reservation");
-				saved = tx.change(existing, value, null);
-			}
-			const wantedRevision = expected === null ? 1 : expected.generation + 1;
-			const lease = readActivation(saved, gate.activationSubject, gate.subject);
-			if (saved.subject !== gate.activationSubject || saved.revision !== wantedRevision || saved.appliedRevision !== wantedRevision || saved.pending !== null || lease === null || !sameBinding(lease.value, gate.actor) || lease.value.policyRevision !== row.revision) throw new Error("activation reservation invariant failed");
-			return {
-				status: "ok",
-				generation: saved.revision
-			};
-		});
-	} catch (error) {
-		return {
-			status: "failed",
-			reason: detail$1(error, "activation generation reservation failed")
-		};
-	}
-}
-function applyPending(gate, row, generation) {
-	try {
-		gate.repository.transaction((tx) => {
-			if (!actorMatches(gate, tx) || gate.state.open !== null) throw new Error("permission gate changed during apply");
-			if (!currentLease(gate, tx, row.revision, generation)) throw new Error("activation lease changed during apply");
-			const current = tx.get(gate.subject);
-			if (current === null || !sameMain(gate, current, row) || current.pending === null) throw new Error("pending permission revision changed");
-			const saved = tx.applied(row);
-			if (!settled(gate, saved, row.revision) || !sameJson(saved.value, row.value)) throw new Error("storage apply invariant failed");
-		});
-		return null;
-	} catch (error) {
-		return detail$1(error, "permission apply was not confirmed");
-	}
-}
-function applyArchive(gate, row, expected) {
-	try {
-		gate.repository.transaction((tx) => {
-			if (!actorMatches(gate, tx) || gate.state.open !== null) throw new Error("permission gate changed during archive");
-			const current = tx.get(gate.subject);
-			if (current === null || !sameMain(gate, current, row) || openOf(current.value) !== false) throw new Error("pending archive revision changed");
-			if (!currentLease(gate, tx, expected.policyRevision, expected.generation)) throw new Error("activation lease changed during archive");
-			const saved = tx.applied(row);
-			if (!settled(gate, saved, row.revision) || !sameJson(saved.value, row.value) || openOf(saved.value) !== false) throw new Error("storage archive invariant failed");
-		});
-		return null;
-	} catch (error) {
-		return detail$1(error, "permission archive was not confirmed");
-	}
-}
-function readyForActivation(gate, row, generation, applied) {
-	try {
-		return gate.repository.transaction((tx) => {
-			if (!actorMatches(gate, tx) || gate.state.open !== null) return false;
-			if (!currentLease(gate, tx, row.revision, generation)) return false;
-			const current = tx.get(gate.subject);
-			return current !== null && usable(gate, current, row.revision) && readyMatches(gate, current, row, applied);
-		}) ? null : "activation lease or permission revision changed before activation";
-	} catch (error) {
-		return detail$1(error, "activation verification failed");
-	}
-}
-async function activateReserved(gate, row, apply, accepted, generation) {
-	const prepared = await invoke("prepare", () => gate.runtime.prepare({
-		subject: gate.subject,
-		revision: row.revision,
-		generation,
-		value: structuredClone(row.value)
-	}));
-	if (prepared.status !== "ok") {
-		const cleanup = await closeChecked(gate, row.revision, generation);
-		const unknown = prepared.status === "unknown" || cleanup.status !== "ok";
-		return paused(gate, accepted, row.revision, generation, unknown, withCleanup(prepared.reason, cleanup));
-	}
-	if (apply) {
-		const failure = applyPending(gate, row, generation);
-		if (failure !== null) {
-			const cleanup = await closeChecked(gate, row.revision, generation);
-			return paused(gate, accepted, row.revision, generation, true, withCleanup(failure, cleanup));
-		}
-	}
-	const unready = readyForActivation(gate, row, generation, apply);
-	if (unready !== null) {
-		const cleanup = await closeChecked(gate, row.revision, generation);
-		return paused(gate, accepted, row.revision, generation, true, withCleanup(unready, cleanup));
-	}
-	let running;
-	try {
-		running = gate.runtime.active();
-	} catch (error) {
-		const cleanup = await closeChecked(gate, row.revision, generation);
-		return paused(gate, accepted, row.revision, generation, true, withCleanup(detail$1(error, "runtime state is unavailable before activation"), cleanup));
-	}
-	if (running !== null) {
-		const cleanup = await closeChecked(gate, row.revision, generation);
-		return paused(gate, accepted, row.revision, generation, true, withCleanup("another activation is present before activation", cleanup));
-	}
-	let activated;
-	try {
-		activated = outcome(gate.runtime.activate({
-			subject: gate.subject,
-			revision: row.revision,
-			generation
-		}), "activate");
-	} catch (error) {
-		activated = {
-			status: "unknown",
-			reason: detail$1(error, "activate failed")
-		};
-	}
-	if (activated.status !== "ok") {
-		const cleanup = await closeChecked(gate, row.revision, generation);
-		const unknown = activated.status === "unknown" || cleanup.status !== "ok";
-		return paused(gate, accepted, row.revision, generation, unknown, withCleanup(activated.reason, cleanup));
-	}
-	const lost = readyForActivation(gate, row, generation, apply);
-	let current = null;
-	let activeError = null;
-	try {
-		current = gate.runtime.active();
-	} catch (error) {
-		activeError = detail$1(error, "runtime state is unavailable after activation");
-	}
-	if (lost !== null || activeError !== null || current !== generation) {
-		const cleanup = await closeChecked(gate, row.revision, generation);
-		const reason = lost ?? activeError ?? "runtime did not confirm the activated generation";
-		return paused(gate, accepted, row.revision, generation, true, withCleanup(reason, cleanup));
-	}
-	gate.state.open = Object.freeze({
-		revision: row.revision,
-		generation,
-		value: row.value
-	});
-	return {
-		status: "applied",
-		subject: gate.subject,
-		revision: row.revision,
-		generation
-	};
-}
-async function continueFrom(gate, row, apply, accepted, expected) {
-	const value = openOf(row.value);
-	if (value === null) return paused(gate, accepted, row.revision, expected?.generation ?? null, true, "stored permission value is invalid");
-	if (apply && value === false) {
-		if (expected === null) return paused(gate, accepted, row.revision, null, true, "archived permission has no activation lease");
-		const failure = applyArchive(gate, row, expected);
-		if (failure !== null) return paused(gate, accepted, row.revision, expected.generation, true, failure);
-		return paused(gate, accepted, row.revision, null, false, "permission subject is archived");
-	}
-	if (!value) return paused(gate, accepted, row.revision, null, false, "permission subject is archived");
-	const allocation = allocate(gate, row, expected);
-	if (allocation.status !== "ok") return paused(gate, accepted, row.revision, expected?.generation ?? null, true, allocation.reason);
-	return await activateReserved(gate, row, apply, accepted, allocation.generation);
-}
-function valid(gate, tx, state) {
-	try {
-		if (gate.state.busy || gate.state.open !== state || !actorMatches(gate, tx)) return false;
-		const row = tx.get(gate.subject);
-		if (row === null || !usable(gate, row, state.revision) || !sameJson(row.value, state.value)) return false;
-		if (!currentLease(gate, tx, state.revision, state.generation)) return false;
-		return gate.runtime.active() === state.generation;
-	} catch {
-		return false;
-	}
-}
-function admitPermissionIn(gate, tx) {
-	const state = gate.state.open;
-	if (gate.state.busy || state === null) return null;
-	if (!valid(gate, tx, state)) {
-		if (gate.state.open === state) reset(gate);
-		return null;
-	}
-	const ticket = Object.freeze({
-		subject: gate.subject,
-		team: gate.team,
-		revision: state.revision,
-		generation: state.generation,
-		actor: gate.actor
-	});
-	gate.state.issued.add(ticket);
-	return ticket;
-}
-function admitPermission(gate, admitIn) {
-	if (gate.state.busy || gate.state.open === null) return null;
-	const state = gate.state.open;
-	try {
-		const ticket = gate.repository.transaction(admitIn);
-		return gate.state.busy || gate.state.open !== state ? null : ticket;
-	} catch {
-		if (gate.state.open === state) reset(gate);
-		return null;
-	}
-}
-function isCurrentPermission(gate, candidate) {
-	if (gate.state.busy || gate.state.open === null || !gate.state.issued.has(candidate)) return false;
-	const state = gate.state.open;
-	try {
-		const current = gate.repository.transaction((tx) => valid(gate, tx, state));
-		if (!current && gate.state.open === state) reset(gate);
-		return current;
-	} catch {
-		if (gate.state.open === state) reset(gate);
-		return false;
-	}
-}
-async function replacePermission(gate, raw) {
-	if (gate.state.busy) return {
-		status: "busy",
-		subject: gate.subject
-	};
-	const input = parseReplace(raw);
-	if (input === null) return {
-		status: "refused",
-		reason: "invalid permission replacement"
-	};
-	const state = gate.state.open;
-	if (state === null) return {
-		status: "refused",
-		reason: "permission gate is not open"
-	};
-	gate.state.busy = true;
-	try {
-		let result;
-		try {
-			result = gate.repository.transaction((tx) => {
-				if (!actorMatches(gate, tx) || gate.state.open !== state) return { kind: "stale" };
-				const current = tx.get(gate.subject);
-				if (current === null || current.subject !== gate.subject || !usable(gate, current, state.revision) || !sameJson(current.value, state.value) || !currentLease(gate, tx, state.revision, state.generation)) return { kind: "stale" };
-				if (current.revision !== input.expectedRevision) return { kind: "refused" };
-				const next = tx.change(current, input.value, input.intent);
-				if (next.subject !== gate.subject || next.revision !== state.revision + 1 || next.appliedRevision !== state.revision || next.pending === null || !sameJson(next.value, input.value) || !sameJson(next.pending, input.intent) || openOf(next.value) !== openOf(input.value)) throw new Error("storage change invariant failed");
-				return {
-					kind: "pending",
-					row: next
-				};
-			});
-		} catch (error) {
-			reset(gate);
-			const cleanup = await closeChecked(gate, state.revision, state.generation);
-			return paused(gate, false, null, state.generation, true, withCleanup(detail$1(error, "revocation intent was not recorded"), cleanup));
-		}
-		if (result.kind === "refused") return {
-			status: "refused",
-			reason: "permission revision conflict"
-		};
-		if (result.kind === "stale") {
-			reset(gate);
-			const cleanup = await closeChecked(gate, state.revision, state.generation);
-			const unknown = cleanup.status !== "ok";
-			return paused(gate, false, null, state.generation, unknown, withCleanup("permission subject is no longer open at the stored revision", cleanup));
-		}
-		reset(gate);
-		const closed = await closeChecked(gate, state.revision, state.generation);
-		if (closed.status !== "ok") return paused(gate, true, result.row.revision, state.generation, true, withCleanup("old activation could not be stopped", closed));
-		return await continueFrom(gate, result.row, true, true, {
-			generation: state.generation,
-			policyRevision: state.revision
-		});
-	} finally {
-		gate.state.busy = false;
-	}
-}
-async function recoverPermission(gate) {
-	if (gate.state.busy) return {
-		status: "busy",
-		subject: gate.subject
-	};
-	const previous = gate.state.open;
-	gate.state.busy = true;
-	reset(gate);
-	try {
-		let snapshot;
-		try {
-			snapshot = gate.repository.transaction((tx) => {
-				if (!actorMatches(gate, tx)) return { kind: "binding" };
-				return {
-					kind: "rows",
-					row: tx.get(gate.subject),
-					leaseRow: tx.get(gate.activationSubject)
-				};
-			});
-		} catch (error) {
-			const cleanup = await stopPrevious(gate, previous);
-			const reason = withCleanup(detail$1(error, "permission state could not be read"), cleanup);
-			return paused(gate, false, previous?.revision ?? null, previous?.generation ?? null, true, reason);
-		}
-		if (snapshot.kind === "binding") return paused(gate, false, null, null, true, withCleanup("stored actor binding does not match", await stopPrevious(gate, previous)));
-		if (snapshot.row !== null && snapshot.row.subject !== gate.subject) {
-			const cleanup = await stopPrevious(gate, previous);
-			return paused(gate, false, snapshot.row.revision, null, true, withCleanup("stored permission subject is invalid", cleanup));
-		}
-		const row = snapshot.row;
-		let lease = null;
-		if (snapshot.leaseRow !== null) {
-			lease = readActivation(snapshot.leaseRow, gate.activationSubject, gate.subject);
-			if (lease === null) {
-				const cleanup = await stopPrevious(gate, previous);
-				return paused(gate, false, row?.revision ?? null, null, true, withCleanup("reserved activation subject contains invalid or unrelated data", cleanup));
-			}
-			if (!sameBinding(lease.value, gate.actor)) {
-				const cleanup = await stopPrevious(gate, previous);
-				return paused(gate, false, row?.revision ?? null, null, true, withCleanup("activation lease belongs to a different actor", cleanup));
-			}
-		}
-		if (row === null) {
-			if (lease === null) return paused(gate, false, null, null, true, withCleanup("permission subject and activation lease were not found", await stopPrevious(gate, previous)));
-			const cleanup = await stopOwned(gate, lease);
-			if (cleanup.status !== "ok") {
-				let reason = withCleanup("permission subject was not found; owned activation could not be stopped", cleanup);
-				if (previous !== null && previous.generation !== lease.row.revision) reason = withCleanup(reason, await stopPrevious(gate, previous));
-				return paused(gate, false, null, lease.row.revision, true, reason);
-			}
-			return paused(gate, false, null, null, false, "permission subject was not found");
-		}
-		if (lease !== null) {
-			const stopped = await stopOwned(gate, lease);
-			if (stopped.status !== "ok") {
-				let reason = withCleanup("previous activation could not be stopped", stopped);
-				if (previous !== null && previous.generation !== lease.row.revision) reason = withCleanup(reason, await stopPrevious(gate, previous));
-				return paused(gate, false, row.revision, lease.row.revision, true, reason);
-			}
-			const expected = {
-				generation: lease.row.revision,
-				policyRevision: lease.value.policyRevision
-			};
-			if (row.pending !== null) {
-				if (row.revision < 2 || row.appliedRevision !== row.revision - 1) return paused(gate, false, row.revision, lease.row.revision, false, "pending permission revision is inconsistent");
-				if (openOf(row.value) === null) return paused(gate, false, row.revision, lease.row.revision, false, "stored permission value is invalid");
-				return await continueFrom(gate, row, true, true, expected);
-			}
-			if (row.appliedRevision !== row.revision) return paused(gate, false, row.revision, lease.row.revision, false, "applied permission revision is inconsistent");
-			const value = openOf(row.value);
-			if (value === null) return paused(gate, false, row.revision, lease.row.revision, false, "stored permission value is invalid");
-			if (!value) return paused(gate, false, row.revision, null, false, "permission subject is archived");
-			return await continueFrom(gate, row, false, false, expected);
-		}
-		const cleanup = await stopPrevious(gate, previous);
-		if (cleanup.status !== "ok") return paused(gate, false, row.revision, null, true, withCleanup("previous activation could not be stopped", cleanup));
-		const proof = await proveEmpty(gate, row.revision);
-		if (proof.status !== "ok") return paused(gate, false, row.revision, null, true, withCleanup("runtime emptiness could not be proven without a lease", proof));
-		if (row.pending !== null || row.appliedRevision !== row.revision) return paused(gate, false, row.revision, null, true, "activation lease is missing for a changing permission record");
-		const value = openOf(row.value);
-		if (value === null) return paused(gate, false, row.revision, null, true, "stored permission value is invalid");
-		if (!value) return paused(gate, false, row.revision, null, false, "permission subject is archived");
-		if (row.revision !== 1) return paused(gate, false, row.revision, null, true, "activation lease is missing for an existing permission history");
-		return await continueFrom(gate, row, false, false, null);
-	} finally {
-		gate.state.busy = false;
-	}
-}
-function createPermissions(options) {
-	const gate = {
-		...readOptions(options),
-		state: {
-			open: null,
-			issued: /* @__PURE__ */ new WeakSet(),
-			busy: false
-		}
-	};
-	const replace = (raw) => replacePermission(gate, raw);
-	const recover = () => recoverPermission(gate);
-	const admitIn = (tx) => admitPermissionIn(gate, tx);
-	const admit = () => admitPermission(gate, admitIn);
-	const isCurrent = (candidate) => isCurrentPermission(gate, candidate);
-	return Object.freeze({
-		replace,
-		revoke: replace,
-		recover,
-		admit,
-		admitIn,
-		isCurrent
-	});
-}
-//#endregion
 //#region packages/runtime/src/composition/permission-lifetime.ts
 const OK = Object.freeze({ status: "ok" });
 const fail = (reason) => ({
@@ -25892,6 +26214,7 @@ function createSessionAccess(options) {
 		team: link.team
 	});
 	let pending = false;
+	let settling = Promise.resolve();
 	async function apply(change) {
 		if (!current()) throw new Error("Team session no longer current");
 		if (pending) return {
@@ -25899,6 +26222,10 @@ function createSessionAccess(options) {
 			subject
 		};
 		pending = true;
+		let settled;
+		settling = new Promise((resolve) => {
+			settled = resolve;
+		});
 		try {
 			if (!enabled) await registration.retire(agent);
 			const result = await (change ? permissions.replace(change) : permissions.recover());
@@ -25918,6 +26245,7 @@ function createSessionAccess(options) {
 			throw error;
 		} finally {
 			pending = false;
+			settled();
 		}
 	}
 	async function stop() {
@@ -25933,6 +26261,8 @@ function createSessionAccess(options) {
 	return Object.freeze({
 		permissions,
 		ready,
+		applying: () => pending,
+		settled: () => settling,
 		generation,
 		modelActivity: () => snapshot() ? active?.modelActivity?.() : void 0,
 		snapshot,
@@ -26764,6 +27094,12 @@ function createTeamSpace(host, runtime, definitions) {
 	function check(current) {
 		if (closed || !current()) throw new Error("Team operation cancelled");
 	}
+	async function settle(access, current) {
+		while (access.applying()) {
+			await access.settled();
+			check(current);
+		}
+	}
 	function track(task) {
 		if (closed) return Promise.reject(/* @__PURE__ */ new Error("Team is stopped"));
 		const result = Promise.resolve().then(task);
@@ -26816,6 +27152,12 @@ function createTeamSpace(host, runtime, definitions) {
 		const template = templateOf(record, link);
 		const active = sessions.get(id);
 		if (active?.access.ready()) return active;
+		if (active && active.signals === signals && host.agents.get(id) === active.agent) {
+			check(current);
+			await settle(active.access, current);
+			if (active.access.ready()) return active;
+			throw new Error("Team session not ready");
+		}
 		await pool.retire(id);
 		check(current);
 		const plan = await planTeam(host, record.blueprint.source, record.plan);
@@ -26855,6 +27197,7 @@ function createTeamSpace(host, runtime, definitions) {
 		} else pending.callers.add(current);
 		const session = await pending.task;
 		check(current);
+		if (sessions.get(key) === session) await settle(session.access, current);
 		if (sessions.get(key) !== session || !session.access.ready()) throw new Error("Team session retired");
 		return session;
 	}
@@ -26936,6 +27279,49 @@ function createTeamSpace(host, runtime, definitions) {
 		const generation = active?.access.generation();
 		if (!active || active.signals !== signals || !generation || !runtime.installation) return null;
 		return shellAccess(active, generation, runtime.installation);
+	}
+	async function recipient(target, member, current) {
+		const { signals, record } = await locate(target, current);
+		const link = memberLink(signals.repository, record, member);
+		templateOf(record, link);
+		check(current);
+		const active = sessions.get(link.sessionId);
+		if (!active || active.signals !== signals) return null;
+		if (active.access.ready()) return active;
+		await settle(active.access, current);
+		if (active.access.ready()) return active;
+		return null;
+	}
+	async function permissionFacts(target, member, current) {
+		const { signals, record } = await locate(target, current);
+		const link = memberLink(signals.repository, record, member);
+		if (link.role !== "member") throw new Error("Expected a Team member");
+		const subject = permissionSubject(link.team, member);
+		const { row, lease } = signals.repository.transaction((tx) => ({
+			row: tx.get(subject),
+			lease: tx.get("activation:" + subject)
+		}));
+		if (!row || row.pending !== null || row.appliedRevision !== row.revision || row.value.open !== true) throw new Error("Member permissions unavailable");
+		check(current);
+		const template = templateOf(record, link);
+		const generation = lease && Number.isSafeInteger(lease.revision) && lease.revision > 0 ? lease.revision : 0;
+		const binding = teamBinding({
+			link,
+			template,
+			workspace: record.entry.workspace,
+			installation: runtime.installation,
+			blueprint: record.blueprint,
+			webAvailable: !!host.web
+		}, {
+			subject,
+			revision: row.revision,
+			generation,
+			value: row.value
+		});
+		return {
+			revision: row.revision,
+			tools: binding.snapshot.tools.map((tool) => tool.capability.key)
+		};
 	}
 	async function stop() {
 		closed = true;
@@ -27042,6 +27428,8 @@ function createTeamSpace(host, runtime, definitions) {
 			check(current);
 			return inspectPermissions(signals, record, sessions, member);
 		}),
+		permissionFacts: (target, member, current) => track(() => permissionFacts(target, member, current)),
+		recipient: (target, member, current) => track(() => recipient(target, member, current)),
 		read: (target, current) => track(() => locate(target, current)),
 		open: (target, current, member) => track(async () => {
 			const { signals, record } = await locate(target, current);
