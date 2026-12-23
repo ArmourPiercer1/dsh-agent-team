@@ -14607,3 +14607,7 @@ c7a982be90bd109d0daa255dfd5a0a6fd0979c8c 在隔离的 rc.1 上复现旧入口丢
 ## 2026-12-23　alpha.5 试用修复交付
 
 - R7.4 实现提交 679c01a7e9fa496fa62d55e10b6a091d50377f5d 独立复核通过：team 3084a69a…、guard 59e0711d…，release digest 16e28891…；10 个聚焦用例与 203 个扩展用例通过。交付 alpha.5 试用；旧 alpha.3/alpha.4 回执与标签不改。
+
+## 2026-12-23　alpha.6 规划切换许可
+
+- 沿共享链登记 `shared-alpha6-grant`，记录独立评审通过的 alpha.6 计划提案 `9f974d22920c9b44e1f15144c973426b2aba2d54`；此前批准为 `0f4ebb23a74e1246b7b74dabaa26378b5ed9e3a1`，计划、排程与发布检查在本提交前保持不变。
