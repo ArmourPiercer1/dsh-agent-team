@@ -6,6 +6,8 @@ import { css } from './portal.ts'
 import { Diagnostics } from './Diagnostics.tsx'
 import { History } from './History.tsx'
 
+const fetchArchived = (workspace: string) => rpc('archived', { workspace })
+
 export function Launch({
   open,
   wide,
@@ -115,6 +117,14 @@ function LaunchDialog({ open, close, history, browse }: Dialog & {
     },
     [workspace, open, close],
   )
+  const revisitArchived = React.useCallback(
+    async (sessionId: string) => {
+      const token = ++visit.current
+      await open(sessionId)
+      if (token === visit.current) close()
+    },
+    [open, close],
+  )
   return (
     <dialog
       aria-label={history ? '历史团队' : '新建团队'}
@@ -145,6 +155,8 @@ function LaunchDialog({ open, close, history, browse }: Dialog & {
               workspace={workspace}
               page={page}
               open={revisit}
+              archived={fetchArchived}
+              openArchived={revisitArchived}
               newTeam={() => browse(false)}
             />
             <div className="tc-actions">
