@@ -106,7 +106,8 @@ export function teamCommands(space: TeamSpace, inspect?: () => Promise<Diagnosti
     {
       name: 'change', fields: ['workspace', 'team', 'member', 'change'],
       async run(data, current) {
-        const member = await space.open(target(data), current, text(data.member))
+        const member = await space.recipient(target(data), text(data.member), current)
+        if (!member) throw new Error('member permissions unavailable')
         return mutation(member.scope, member, { kind: 'owner', current }, data.change)
       },
     },
