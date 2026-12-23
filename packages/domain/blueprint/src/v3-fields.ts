@@ -460,7 +460,7 @@ export function parseAuthorityEnvelope(
     const matcher: AuthorityMatcherData = kind === 'subtree'
       ? { kind: 'subtree', path: normalized }
       : { kind: 'exact', path: normalized };
-    const identity = matcher.kind === 'fingerprint' ? matcher.fingerprint : matcher.path;
+    const identity = matcher.path;
     pairKeys.push(`${operationClass}\u0000${kind}\u0000${identity}`);
     rules.push({ operationClass, matcher, maximumEffect });
   });
