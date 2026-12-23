@@ -24,7 +24,11 @@ function pathRule(value: unknown, path: string, workspace: string): PathRule {
 function networkRule(value: unknown, path: string): Verdict {
   const lane = record(value, path), mode = oneOf(lane['mode'], `${path}.mode`, ['allow', 'restricted', 'deny'] as const)
   if (mode === 'restricted') invalid(`${path}.mode`, 'target filtering is unsupported', 'UNSUPPORTED_NETWORK_FILTERING')
-  return mode === 'allow' ? 'allow' : oneOf(lane['default'], `${path}.default`, ['deny', 'ask'] as const)
+  if (mode === 'allow') return 'allow'
+  const fallback = oneOf(lane['default'], `${path}.default`, ['deny', 'ask'] as const)
+  if (fallback === 'ask') invalid(`${path}.default`,
+    "network default 'ask' has no approval consumer in this version; declare network access as 'deny'", 'UNSUPPORTED_NETWORK_ASK')
+  return fallback
 }
 function ioRules(value: unknown, path: string, workspace: string): Rules {
   const io = record(value, path)
@@ -56,6 +60,9 @@ function memberDenies(member: Obj, capability: Capability): boolean {
     if (names.includes(capability.key.name)) return true
   }
   return false
+}
+function shellCapability(capability: Capability): boolean {
+  return capability.executor === 'terminal' && (capability.key.name === 'bash' || capability.key.name === 'pwsh')
 }
 function asked(rule: PathRule | undefined, path: string): PathRule {
   if (rule === undefined) invalid(path, 'authorization ask cannot be represented for this effect')
@@ -124,6 +131,8 @@ export function memberPolicy(
     if (registered.length !== 1 || capability === undefined) invalid(`${path}.name`,
       `binding requires exactly one capability (found ${registered.length})`, registered.length > 1 ? 'AMBIGUOUS_TOOL_BINDING' : 'UNKNOWN_TOOL_BINDING')
     if (expectedBoundary(capability.executor) !== boundary) invalid(`${path}.execution.executionBoundary`, `executor '${capability.executor}' does not match declared boundary '${boundary}'`, 'EXECUTION_BOUNDARY_MISMATCH')
+    if (authorization === 'ask' && !shellCapability(capability)) invalid(`${path}.authorization`,
+      `authorization 'ask' is only consumable for shell tools (bash, pwsh); '${capability.key.name}' has no approval consumer`, 'UNSUPPORTED_ASK_AUTHORIZATION')
     if (authorization === 'deny' || memberDenies(member, capability)) continue
     const permissions = memberPermissions(member, capability, workspace)
     const bound = ioRules(binding['io'], `${path}.io`, workspace)
@@ -147,6 +156,9 @@ export function memberPolicy(
       hard: [{ source: 'deployment', rules: applicable(deployment, capability.effects) }, { source: 'tool-binding', rules: base },
         { source: 'member-ceiling', rules: capCeiling },
         ...(narrow ? [{source: 'tool-restriction', rules: applicable(narrow.rules, capability.effects)}] : []),
+        // This row carries the authored initial rules. The mutation compiler
+        // relaxes one action at a time when an instance override replaces it;
+        // it never becomes an unreplaceable hard ceiling.
         ...(permissions ? [{source: 'member-permissions', rules: permissions}] : [])],
       template,
     })

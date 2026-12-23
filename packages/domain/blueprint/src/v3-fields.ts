@@ -435,35 +435,31 @@ export function parseAuthorityEnvelope(
       `${rulePath}.maximumEffect`,
       AUTHORITY_EFFECTS,
     );
+    const shell = operationClass === 'bash' || operationClass === 'pwsh';
+    if (shell) {
+      invalid(
+        `${rulePath}.operationClass`,
+        `${carrier} cannot declare '${operationClass}' rules: shell permission changes have no mutation ceiling in this version`,
+        'UNSUPPORTED_SHELL_AUTHORITY',
+      );
+    }
     const matcherPath = `${rulePath}.matcher`;
     const matcherSource = record(requiredField(rule, 'matcher', rulePath), matcherPath);
     const kind = oneOf(requiredField(matcherSource, 'kind', matcherPath), `${matcherPath}.kind`, AUTHORITY_MATCHER_KINDS);
-    const shell = operationClass === 'bash' || operationClass === 'pwsh';
-    let matcher: AuthorityMatcherData;
-    if (shell) {
-      record(matcherSource, matcherPath, ['kind', 'fingerprint']);
-      if (kind !== 'fingerprint') {
-        invalid(`${matcherPath}.kind`, `${operationClass} requires a fingerprint matcher`);
-      }
-      const fingerprint = requiredField(matcherSource, 'fingerprint', matcherPath);
-      if (typeof fingerprint !== 'string' || fingerprint.trim().length === 0) {
-        invalid(`${matcherPath}.fingerprint`, 'must be a non-empty string');
-      }
-      if (CONTROL.test(fingerprint)) invalid(`${matcherPath}.fingerprint`, 'contains control characters');
-      if (fingerprint.length > 256) invalid(`${matcherPath}.fingerprint`, 'exceeds maximum length 256');
-      matcher = { kind: 'fingerprint', fingerprint };
-    } else {
-      record(matcherSource, matcherPath, ['kind', 'path']);
-      if (kind === 'fingerprint') {
-        invalid(`${matcherPath}.kind`, `${operationClass} requires an exact or subtree path matcher`);
-      }
-      const normalized = parsePermissionPath(
-        requiredField(matcherSource, 'path', matcherPath), `${matcherPath}.path`,
+    if (kind === 'fingerprint') {
+      invalid(
+        `${matcherPath}.kind`,
+        `${operationClass} requires an exact or subtree path matcher`,
+        'UNSUPPORTED_FINGERPRINT_MATCHER',
       );
-      matcher = kind === 'subtree'
-        ? { kind: 'subtree', path: normalized }
-        : { kind: 'exact', path: normalized };
     }
+    record(matcherSource, matcherPath, ['kind', 'path']);
+    const normalized = parsePermissionPath(
+      requiredField(matcherSource, 'path', matcherPath), `${matcherPath}.path`,
+    );
+    const matcher: AuthorityMatcherData = kind === 'subtree'
+      ? { kind: 'subtree', path: normalized }
+      : { kind: 'exact', path: normalized };
     const identity = matcher.kind === 'fingerprint' ? matcher.fingerprint : matcher.path;
     pairKeys.push(`${operationClass}\u0000${kind}\u0000${identity}`);
     rules.push({ operationClass, matcher, maximumEffect });
