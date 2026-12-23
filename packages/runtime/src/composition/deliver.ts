@@ -9,8 +9,13 @@ export type HostRefusal = Readonly<{ refused: HostRefusalCode; detail?: string }
 export type HostSendResult = readonly HostReceipt[] | HostRefusal | null | undefined
 export type HostSend = (batch: readonly Message[], signal: AbortSignal) => HostSendResult | Promise<HostSendResult>
 export type DeliveryHost = HostSend | Readonly<{ send: HostSend }>
-export type DeliveryOptions = Readonly<{ claimId?: string; limit?: number; signal?: AbortSignal }>
-export type DeliveryStatus = 'recorded' | 'empty' | 'busy' | 'canceled' | 'released' | 'stale'
+export type DeliveryOptions = Readonly<{
+  claimId?: string; limit?: number; signal?: AbortSignal
+  // A host refusal proves the batch was never submitted. The caller may
+  // return it to the queue for a later delivery instead of failing it.
+  releaseUncommitted?: boolean
+}>
+export type DeliveryStatus = 'recorded' | 'empty' | 'busy' | 'canceled' | 'released' | 'requeued' | 'stale'
 export type DeliveryReport = Readonly<{ status: DeliveryStatus; claimId: string | null; outcomes: readonly MessageOutcome[] }>
 export interface MessageDelivery {
   deliver(options?: DeliveryOptions): Promise<DeliveryReport>
@@ -106,6 +111,15 @@ function thrownOutcomes(error: unknown, signal: AbortSignal, claim: ClaimReceipt
   }
   return unknownAll(claim.messages, 'send-error', claim)
 }
+function thrownRefusal(error: unknown, signal: AbortSignal): HostRefusalCode | null {
+  if (signal.aborted || !isRecord(error)) return null
+  try {
+    const code = error.code ?? error.status
+    return isRefusal(code) ? code : null
+  } catch {
+    return null
+  }
+}
 function report(status: DeliveryStatus, claimId: string | null, outcomes: readonly MessageOutcome[] = []): DeliveryReport {
   return Object.freeze({ status, claimId, outcomes: Object.freeze(outcomes.slice()) })
 }
@@ -130,6 +144,16 @@ export function createMessageDelivery(service: MessageService, target: DeliveryH
     }
     return report('recorded', claim.claimId, outcomes)
   }
+  const requeue = (claim: ClaimReceipt): DeliveryReport => {
+    if (released) return report('released', claim.claimId)
+    try {
+      service.release({ claimId: claim.claimId, fence: claim.fence })
+    } catch (error) {
+      if (error instanceof MessageError && error.code === 'BINDING_MISMATCH') return report('stale', claim.claimId)
+      throw error
+    }
+    return report('requeued', claim.claimId)
+  }
   const deliver = async (options: DeliveryOptions = {}): Promise<DeliveryReport> => {
     if (released) return report('released', null)
     if (active !== null) return report('busy', null)
@@ -147,10 +171,15 @@ export function createMessageDelivery(service: MessageService, target: DeliveryH
         reply = await send(claim.messages, signal)
       } catch (error) {
         if (released) return report('released', claim.claimId)
+        if (options.releaseUncommitted === true && thrownRefusal(error, signal) !== null) return requeue(claim)
         return commit(claim, thrownOutcomes(error, signal, claim))
       }
       if (released) return report('released', claim.claimId)
       if (caller?.aborted) return commit(claim, unknownAll(claim.messages, 'canceled', claim))
+      if (options.releaseUncommitted === true) {
+        const refusal = isRecord(reply) ? parseRefusal(reply) : null
+        if (refusal !== null) return requeue(claim)
+      }
       let outcomes: readonly MessageOutcome[]
       try {
         outcomes = normalize(reply, claim)

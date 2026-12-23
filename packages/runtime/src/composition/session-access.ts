@@ -132,10 +132,13 @@ export function createSessionAccess(options: SessionOptions) {
     team: link.team,
   })
   let pending = false
+  let settling: Promise<void> = Promise.resolve()
   async function apply(change?: ReplaceInput): Promise<RevocationResult> {
     if (!current()) throw new Error('Team session no longer current')
     if (pending) return { status: 'busy', subject }
     pending = true
+    let settled!: () => void
+    settling = new Promise<void>(resolve => { settled = resolve })
     try {
       if (!enabled) await registration.retire(agent)
       const result = await (change ? permissions.replace(change) : permissions.recover())
@@ -155,6 +158,7 @@ export function createSessionAccess(options: SessionOptions) {
       throw error
     } finally {
       pending = false
+      settled()
     }
   }
   async function stop(): Promise<void> {
@@ -174,6 +178,8 @@ export function createSessionAccess(options: SessionOptions) {
   return Object.freeze({
     permissions,
     ready,
+    applying: () => pending,
+    settled: () => settling,
     generation,
     modelActivity: () => (snapshot() ? active?.modelActivity?.() : undefined),
     snapshot,

@@ -66,19 +66,11 @@ export function collaboration(
     memberPermissions:
       leader && permits('team_member_permissions', 'resolve-control')
         ? async id => {
-            const member = await space.open(entry, current, id)
-            const access = member.access.generation()
-            if (
-              member.channel.binding.role !== 'member' ||
-              !member.access.ready() ||
-              !access?.allowed() ||
-              !current() ||
-              !permits('team_member_permissions', 'resolve-control')
-            ) {
+            const facts = await space.permissionFacts(entry, id, current)
+            if (!current() || !permits('team_member_permissions', 'resolve-control')) {
               throw new Error('member permissions unavailable')
             }
-            const { context, snapshot } = access.binding
-            return { revision: context.revision, tools: snapshot.tools.map(tool => tool.capability.key) }
+            return facts
           }
         : undefined,
     mayChange: tool => leader && permits(tool, 'resolve-control'),
@@ -86,7 +78,8 @@ export function collaboration(
       leader && teamActions(blueprint, binding, record.state).includes('resolve-control')
         ? async (id, tool, change) => {
             if (!permits(tool)) throw new Error('unavailable control')
-            const member = await space.open(entry, current, id)
+            const member = await space.recipient(entry, id, current)
+            if (!member) throw new Error('member permissions unavailable')
             const session = space.live(channel)
             return mutation(member.scope, member, { kind: 'leader', session, tool }, change)
           }
@@ -146,24 +139,30 @@ export function collaboration(
     send: permits('team_send_message', 'send-message')
       ? async (call, to, body, abort) => {
           const live = () => !abort?.aborted && current()
-          const peer = await space.open(entry, live, to)
-          if (!live() || !peer.access.ready() || peer.channel === channel)
-            throw new Error('unavailable recipient')
+          const peer = await space.recipient(entry, to, live)
+          if (!live() || (peer && peer.channel === channel)) throw new Error('unavailable recipient')
           const item = messages.submit({ id: id(call, 'mail'), recipient: to, body })
           if (item.status !== 'queued') return item
+          // No current ready session: keep the durable message queued instead
+          // of waking or rebuilding the recipient.
+          if (!peer) return item
           const delivery = createMessageDelivery(peer.channel.messages, batch => {
             const sent = post(
               peer.agent,
               JSON.stringify(batch.map(({ sender, body }) => ({ sender, body }))),
               () => live() && peer.access.ready(),
             )
+            if (sent === 'offline') return { refused: 'offline', detail: 'unavailable recipient' }
             return batch.map(row => ({
               id: row.id,
-              status: sent === 'submitted' ? 'delivered' : sent === 'offline' ? 'offline' : 'unknown',
+              status: sent === 'submitted' ? 'delivered' : 'unknown',
             }))
           })
           try {
-            const result = await delivery.deliver({ signal: generation.signal })
+            // The host post is the only submission point. A refusal before it
+            // returns the whole unsubmitted batch to the queue; a caller abort
+            // that happens after submission must not rewrite delivered facts.
+            const result = await delivery.deliver({ releaseUncommitted: true })
             return {
               id: item.id,
               status: result.outcomes.find(row => row.id === item.id)?.status ?? 'queued',
