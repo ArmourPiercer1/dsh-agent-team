@@ -1,0 +1,12 @@
+{
+  "node": "shared-alpha7-grant",
+  "actor": "alpha7lead",
+  "previous": "shared-alpha6-release",
+  "paths": [
+    "dev/engineering/v040/targets/operational-handoff.json"
+  ],
+  "base": "eaf13ef6898ab067a0743b6fc9fc967e34aa1255",
+  "upstream": {
+    "shared-alpha6-release": "3bbbe357df2ef48e9704e086d929e50ad7e0338d"
+  }
+}
