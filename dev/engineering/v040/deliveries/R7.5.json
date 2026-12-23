@@ -1,0 +1,95 @@
+{
+  "node": "R7.5",
+  "base": "d3faaea3a54ed54714c40792c9d70bed8debef3c",
+  "start": "b3f801008203ab6ab8feaa0bf58f64cef63b2c31",
+  "commit": "90713fdaf453892305a27c150c2a192c8ff26e30",
+  "paths": [
+    "README.md",
+    "dist/index.mjs",
+    "docs/INSTALL.en.md",
+    "docs/INSTALL.md",
+    "docs/STATUS.md",
+    "docs/developer/v040-issues.md",
+    "docs/developer/v040-trial.md",
+    "package.json",
+    "packages/domain/blueprint/src/effect.ts",
+    "packages/domain/blueprint/src/mapping.ts",
+    "packages/domain/blueprint/src/v3-fields.ts",
+    "packages/domain/blueprint/src/version4.ts",
+    "packages/runtime/governance/permission-mutation.ts",
+    "packages/runtime/src/application/approval.ts",
+    "packages/runtime/src/application/messages.ts",
+    "packages/runtime/src/application/permissions.ts",
+    "packages/runtime/src/composition/collaboration.ts",
+    "packages/runtime/src/composition/deliver.ts",
+    "packages/runtime/src/composition/member-lifecycle.ts",
+    "packages/runtime/src/composition/session-access.ts",
+    "packages/runtime/src/composition/team-commands.ts",
+    "packages/runtime/src/composition/team-http.ts",
+    "packages/runtime/src/composition/team-reviews.ts",
+    "packages/runtime/src/composition/team-space.ts",
+    "packages/session-guard/package.json",
+    "packages/storage/src/approvals.ts",
+    "tests/v040/control/approval-retention.test.ts",
+    "tests/v040/control/permission-archive-race.test.mjs",
+    "tests/v040/domain/mutation-envelope-shell.test.ts",
+    "tests/v040/domain/unsupported-ask.test.ts",
+    "tests/v040/governance/member-permissions-initial.test.ts",
+    "tests/v040/host/team-http-chunks.test.mjs",
+    "tests/v040/team/a6-archive-permissions.test.mjs",
+    "tests/v040/team/a6-owner-permissions-offline.test.mjs",
+    "tests/v040/team/a6-stale-approval-recovery.test.mjs",
+    "tests/v040/team/member-permissions-offline.test.mjs",
+    "tests/v040/team/send-message-release.test.mjs",
+    "tests/v040/team/send-permission-window.test.mjs"
+  ],
+  "version": "0.4.0-alpha.6",
+  "authors": [
+    "codex:/root",
+    "alpha6lead"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash:independent-alpha6",
+  "operations": [
+    "Reject unconsumable non-shell ask and network default ask, reject unsupported shell fingerprint mutation rules, and treat capabilities.permissions as initial replaceable rules within real ceilings.",
+    "Reconcile member archive/restore permissions with durable open state and pending permission changes, retire stale pending approvals on generation changes, and bound approval records without losing consumed facts.",
+    "Keep read-only permission queries and offline changes from waking members, avoid retiring sessions during permission replacement, isolate uncommitted message claims per sender, bound team-http parsing, rebuild bundles, and document alpha.6."
+  ],
+  "upstream": {
+    "R7.4": "679c01a7e9fa496fa62d55e10b6a091d50377f5d"
+  },
+  "actor": "alpha6lead",
+  "branch": "codex/v040-alpha6",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node scripts/v040/build.mjs --verify-git",
+      "node --test --test-timeout=120000 tests/v040/control/*.test.ts tests/v040/control/*.test.mjs tests/v040/domain/*.test.ts tests/v040/domain/*.test.mjs tests/v040/governance/*.test.ts tests/v040/policy/*.test.ts tests/v040/team/*.test.mjs",
+      "node --test --test-timeout=120000 tests/v040/collaboration/*.test.ts tests/v040/execution/*.test.ts tests/v040/ordinary/*.test.mjs tests/v040/guard/*.test.ts tests/v040/guard/*.test.mjs tests/v040/support/*.selfcheck.mjs tests/v040/host/team-http-chunks.test.mjs",
+      "node --test --test-timeout=120000 tests/v040/host/deliver.test.mjs tests/v040/host/approval-wake.test.mjs tests/v040/host/approval-expiry.test.mjs tests/v040/host/permission-lifetime.test.mjs tests/v040/host/session-release.test.mjs tests/v040/host/team-space.test.mjs tests/v040/host/team-http.test.mjs tests/v040/host/team-http-blueprint-errors.test.mjs tests/v040/team/wait.test.mjs tests/v040/journeys/inbox.test.mjs"
+    ],
+    "observed": "Independent review verified F5 for all eleven issue repairs with 340 passing tests, no failures, release tree digest db5a23116108aa26460040070d7c4eccf9b238b19e6baea36470709fea0d364c, team hash 9d1cc62a242bd70176e0108b03eac2b9c41c3433bf14295fa0df304ec3f52889, guard hash 5b9fc022e91b79d38cfd45fe21edf983b2d985d472f206cd9c7f5f9361b90db0; git diff --check passed."
+  },
+  "judgment": {
+    "role": "independent",
+    "reviewer": "opencode-go/deepseek-v4.1-flash:independent-alpha6",
+    "commit": "90713fdaf453892305a27c150c2a192c8ff26e30",
+    "verdict": "pass",
+    "digests": {
+      "team": "9d1cc62a242bd70176e0108b03eac2b9c41c3433bf14295fa0df304ec3f52889",
+      "guard": "5b9fc022e91b79d38cfd45fe21edf983b2d985d472f206cd9c7f5f9361b90db0"
+    },
+    "evidence": {
+      "attempt": "alpha6-independent-verify",
+      "host": "Linux x64 rc31",
+      "commands": [
+        "node scripts/v040/build.mjs --verify-git",
+        "node --test --test-timeout=120000 (control/domain/governance/policy/team)",
+        "node --test --test-timeout=120000 (collaboration/execution/ordinary/guard/support)",
+        "node --test --test-timeout=120000 (host/team focused)"
+      ],
+      "observed": "340 focused and extended tests passed with no failures; all eleven issue fixes inspected; package hashes and release digest matched; no unowned or out-of-scope changes found in F5."
+    },
+    "rerun": "node scripts/v040/build.mjs --verify-git && node --test --test-timeout=120000 tests/v040/control/*.test.ts tests/v040/control/*.test.mjs tests/v040/domain/*.test.ts tests/v040/domain/*.test.mjs tests/v040/governance/*.test.ts tests/v040/policy/*.test.ts tests/v040/team/*.test.mjs"
+  }
+}

@@ -14615,3 +14615,7 @@ c7a982be90bd109d0daa255dfd5a0a6fd0979c8c 在隔离的 rc.1 上复现旧入口丢
 ## 2026-12-23　alpha.6 版本识别与发布证据映射
 
 - 沿共享链登记 `shared-alpha6-release`：版本识别改为 alpha.6，旧 alpha.3/alpha.4/alpha.5 仍可构建且不能重打标签；新增 `dev/engineering/v040/targets/release-evidence.json` 统一映射试用/修复/复验/二次修复/正式回执；alpha.6 试用标签要求 R7.5 独立判定，正式版另行要求 R7.2。
+
+## 2026-12-23　alpha.6 试用修复交付
+
+- R7.5 实现提交 `90713fdaf453892305a27c150c2a192c8ff26e30` 独立复核通过：team `9d1cc62a…`、guard `5b9fc022…`，release digest `db5a2311…`；340 个聚焦与扩展用例通过。交付 alpha.6 试用，覆盖 #998、#1002、#1003、#1005–#1007、#1009–#1012；alpha.3–alpha.5 旧回执与标签不改。

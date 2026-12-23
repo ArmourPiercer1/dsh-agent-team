@@ -1221,6 +1221,358 @@
     ]
   },
   {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "a6-member-permissions",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-a6-1006-offline",
+    "name": "Read-only permission queries and rejected changes do not wake an offline member",
+    "assertions": [
+      "Read a retired member's durable revision and tool bindings, reject offline grant and revoke attempts without creating a host agent or permission generation, and confirm the explicit open path still restores the member"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "a6-owner-change-offline",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-a6-1006-owner",
+    "name": "Owner permission changes do not wake or retire an offline member",
+    "assertions": [
+      "The owner dispatcher refuses an offline member permission change without creating a host agent or advancing the durable permission record"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "a6-send-release",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-a6-1008-offline-send",
+    "name": "Sending to an offline member queues without waking or rebuilding it",
+    "assertions": [
+      "Send to a retired member without a host agent and confirm the message stays queued until the member is explicitly opened"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "a6-send-window",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-a6-1008-window",
+    "name": "Opening or messaging a member during a permission replacement waits instead of retiring the session",
+    "assertions": [
+      "Hold a real permission preparation, race the owner open and a sender message against it, then confirm the same host agent survives, the replacement applies, and the message is delivered"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "a6-send-release",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-a6-1010-release",
+    "name": "An unsubmitted claim release keeps messages queued without reusing its fence",
+    "assertions": [
+      "Release a claimed multi-sender batch back to the queue, reject stale outcomes, and redeliver with a newer fence"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.2",
+    "variant": "a6-send-release",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-a6-1010-senders",
+    "name": "A cancelled or blocked sender does not fail another sender's queued message",
+    "assertions": [
+      "Cancel one sender's tool call and make the recipient temporarily unavailable, then confirm the other sender's queued message stays retryable while unknown submissions are never replayed"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.1",
+    "variant": "a6-team-http-chunks",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-a6-1012-chunks",
+    "name": "Team HTTP parses a large multibyte JSON body from many tiny chunks",
+    "assertions": [
+      "Reject quadratic chunk accumulation by parsing a near-limit UTF-8 body split across hundreds of thousands of one-byte chunks without losing the JSON value or the time bound"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R5.1",
+    "variant": "a6-team-http-chunks",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-a6-1012-invalid",
+    "name": "Team HTTP keeps the size, UTF-8 and JSON request failures",
+    "assertions": [
+      "Oversized bodies, invalid UTF-8, empty bodies and malformed JSON are rejected before dispatch with the existing bounded response"
+    ]
+  },
+  {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "A6",
+    "variant": "approval-retention",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-a6-approval-active-cap",
+    "name": "A6 control team none: active approval cap rejects without writing and permits progress after withdrawal",
+    "assertions": [
+      "bounded active requests per member, recognizable limit refusal and no half-created row"
+    ]
+  },
+  {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "A6",
+    "variant": "approval-retention",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-a6-approval-record-cleanup",
+    "name": "A6 control team none: record caps prune only stale terminal approvals and preserve consumed facts",
+    "assertions": [
+      "prune expired or revoked rows under subject and team caps while keeping consumed approvals and invocations"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "A6",
+    "variant": "archive-permissions",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-a6-archive-permissions",
+    "name": "A6 team rc31 none: archiving persists a closed permission record, offline archive and restore reopen it, and the retired permission gate cannot readmit",
+    "assertions": [
+      "durable open false and true transitions with activation lease continuity and closed old gate path"
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "A6",
+    "variant": "member-permissions-initial",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-a6-member-permissions-action-scope",
+    "name": "keeps untouched actions on their initial rules",
+    "assertions": [
+      "An instance override replaces only its own action while sibling actions on the same tool continue to inherit capabilities.permissions"
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "A6",
+    "variant": "member-permissions-initial",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-a6-member-permissions-hard-limits",
+    "name": "keeps real ceilings and governance ceilings authoritative",
+    "assertions": [
+      "Overrides beyond the member io ceiling fail compilation, overrides beyond the mutation envelope are denied, and a leader expansion without an envelope is refused"
+    ]
+  },
+  {
+    "group": "governance",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "A6",
+    "variant": "member-permissions-initial",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-a6-member-permissions-initial",
+    "name": "treats template capabilities.permissions as replaceable initial rules",
+    "assertions": [
+      "Without an instance override the template permission restriction still denies src/b, while an authorized override to src/b compiles and is accepted inside the mutation envelope"
+    ]
+  },
+  {
+    "group": "domain",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "A6",
+    "variant": "mutation-envelope-shell",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-a6-mutation-envelope-file-retained",
+    "name": "retains file permission mutation ceilings",
+    "assertions": [
+      "A read subtree permissionMutationEnvelope still decodes and yields a leader ceiling for the read capability"
+    ]
+  },
+  {
+    "group": "domain",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "A6",
+    "variant": "mutation-envelope-shell",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-a6-mutation-envelope-shell-rejected",
+    "name": "rejects shell permission mutation envelopes before mapping",
+    "assertions": [
+      "v3 through v7 reject bash and pwsh permissionMutationEnvelope rules with a field path while file operation classes still decode"
+    ]
+  },
+  {
+    "group": "control",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "A6",
+    "variant": "permission-archive-race",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-a6-permission-archive-race",
+    "name": "A6 control team none: archive discards an in-flight pending permission change and an archived member rejects later replacement",
+    "assertions": [
+      "pending revision is reverted to the prior value on archive and archive-first replacement is refused without durable writes"
+    ]
+  },
+  {
+    "group": "domain",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "A6",
+    "variant": "unsupported-ask",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-a6-shell-ask-valid",
+    "name": "keeps shell authorization ask representable",
+    "assertions": [
+      "A bash binding with authorization ask still decodes and compiles its execution ask"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "A6",
+    "variant": "stale-approval-recovery",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-a6-stale-approval",
+    "name": "A6 team rc31 none: reopening a member retires old-generation pending shell approvals durably and restores a complete dashboard",
+    "assertions": [
+      "generation increment revokes stale pending approval rows without hiding them and dashboard show is complete"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "A6",
+    "variant": "stale-approval-recovery",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-a6-stale-approval-absent",
+    "name": "A6 team rc31 none: dashboard reconciliation retires pending approvals for absent member sessions",
+    "assertions": [
+      "an absent session cannot consume its old approval generation and the read path commits a durable retirement"
+    ]
+  },
+  {
+    "group": "domain",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "A6",
+    "variant": "unsupported-ask",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-a6-unsupported-network-ask",
+    "name": "rejects network default ask across supported schemas",
+    "assertions": [
+      "v4 through v7 reject web network default ask on bindings and member ceilings with the exact field path"
+    ]
+  },
+  {
+    "group": "domain",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "A6",
+    "variant": "unsupported-ask",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-a6-unsupported-nonshell-ask",
+    "name": "rejects non-shell authorization ask across supported schemas",
+    "assertions": [
+      "v4 through v7 reject read and web authorization ask with the binding field path before mapping while shell bash ask still compiles"
+    ]
+  },
+  {
     "group": "execution",
     "product": "shared",
     "host": "none",
