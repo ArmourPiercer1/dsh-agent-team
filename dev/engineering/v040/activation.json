@@ -5,7 +5,7 @@
   "decision": "approve",
   "reviewer": "opencode-go/deepseek-v4.1-flash",
   "integrator": "codex",
-  "previousReceipt": "1b783eb52becf8cc485cd5b4707c58a687cccf2a",
+  "previousReceipt": "2adfb3f6c32df1f16d8a82371e3b5c37ae5c01aa",
   "scopeSha256": "4e5104a677f4618b077eacb8714d1227da0ed103fb0ee0de14e9c4c3b69b7ced",
   "reviewSha256": "c3dbfbc9ee59b88cf7ec2cc5fa05b4e0486703d1a6928e354b955596f716cf44",
   "manifest": {
