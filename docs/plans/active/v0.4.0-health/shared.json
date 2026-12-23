@@ -82,8 +82,6 @@
     "packages/execution/src/process.ts",
     "packages/execution/src/runtime.ts",
     "packages/execution/src/sandbox/landlock.ts",
-    "packages/domain/blueprint/src/blueprint-v7.ts",
-    "packages/domain/blueprint/src/v3-fields.ts",
     "tests/v040/domain/external-tools.test.ts",
     "scripts/v040/release.mjs",
     "scripts/v040/evidence.mjs",
