@@ -1,0 +1,32 @@
+{
+  "node": "R7.6",
+  "actor": "alpha7lead",
+  "base": "dffb158be6c277d5622de152921c66e1432b924f",
+  "paths": [
+    "package.json",
+    "pnpm-lock.yaml",
+    "README.md",
+    "AGENTS.md",
+    "docs/",
+    "dist/",
+    "packages/session-guard/package.json",
+    "packages/session-guard/src/",
+    "packages/session-guard/dist/",
+    "packages/client/composition-shim/",
+    "packages/client/src/",
+    "packages/contracts/src/",
+    "packages/dsh-adapter/src/",
+    "packages/domain/",
+    "packages/execution/src/",
+    "packages/policy/src/",
+    "packages/remote/src/",
+    "packages/runtime/src/",
+    "packages/runtime/governance/",
+    "packages/storage/src/",
+    "tests/v040/",
+    ".gitignore"
+  ],
+  "upstream": {
+    "R7.5": "8d78a0a87c35e70f2e715f347469d9521bbf5aa3"
+  }
+}
