@@ -324,13 +324,15 @@ export function verifyEntrypoints(read, exists = existsSync, publication = {}) {
   const productExports = { '.': './dist/index.mjs', './package.json': './package.json' }
   // The two Git manifests are an input to the independent packaging check.
   // That check runs before its delivery receipt can exist.
+  const evidence = JSON.parse(read('dev/engineering/v040/targets/release-evidence.json'))
   const version = releaseVersion({
     team: JSON.parse(read('package.json')).version,
     guard: JSON.parse(read('packages/session-guard/package.json')).version,
-    formal: exists('dev/engineering/v040/deliveries/R7.2.json'),
-    repair: exists('dev/engineering/v040/deliveries/R7.3.json'),
-    retrial: exists('dev/engineering/v040/deliveries/R7.4.json'),
-    trial: exists('dev/engineering/v040/deliveries/R7.2首.json'),
+    formal: exists(evidence.formal),
+    repair: exists(evidence.repair),
+    retrial: exists(evidence.retrial),
+    second: exists(evidence.second),
+    trial: exists(evidence.trial),
     tag: publication.tag, mainline: publication.cutover,
   })
   if (version !== devVersion) productExports['./client'] = './dist/client.js'

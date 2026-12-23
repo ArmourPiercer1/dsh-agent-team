@@ -230,7 +230,7 @@ test('the installed composition resolves both input ports without a workspace cy
 
 test('both Git clients match the release inputs before and after the independent receipt', () => {
   const products = ['package.json', 'packages/session-guard/package.json']
-  function check(released, clients, version = released ? '0.4.0' : '0.4.0-alpha.0', trial = released, repair = released, retrial = released) {
+  function check(released, clients, version = released ? '0.4.0' : '0.4.0-alpha.0', trial = released, repair = released, retrial = released, second = released) {
     verifyEntrypoints(file => {
       const index = products.indexOf(file)
       if (index < 0) return read(file)
@@ -244,6 +244,7 @@ test('both Git clients match the release inputs before and after the independent
       if (file === 'dev/engineering/v040/deliveries/R7.2首.json') return trial
       if (file === 'dev/engineering/v040/deliveries/R7.3.json') return repair
       if (file === 'dev/engineering/v040/deliveries/R7.4.json') return retrial
+      if (file === 'dev/engineering/v040/deliveries/R7.5.json') return second
       return existsSync(file)
     })
   }
@@ -256,9 +257,12 @@ test('both Git clients match the release inputs before and after the independent
   check(false, [client, client], '0.4.0-alpha.4', true, true)
   check(false, [client, client], '0.4.0-alpha.5', true, true)
   check(false, [client, client], '0.4.0-alpha.5', true, true, true)
-  check(false, [client, client], '0.4.0', true, true, true)
-  check(true, [client, client], '0.4.1', true, true, true)
-  assert.throws(() => check(false, [], '0.4.0', true, true, true), /unexpected public entry/)
+  check(false, [client, client], '0.4.0-alpha.5', true, true, true, true)
+  check(false, [client, client], '0.4.0-alpha.6', true, true, true)
+  check(false, [client, client], '0.4.0-alpha.6', true, true, true, true)
+  check(false, [client, client], '0.4.0', true, true, true, true)
+  check(true, [client, client], '0.4.1', true, true, true, true)
+  assert.throws(() => check(false, [], '0.4.0', true, true, true, true), /unexpected public entry/)
   assert.throws(() => check(true, [], '0.4.0-alpha.0'), /cannot restore/)
   assert.throws(() => check(false, [client, client], ['0.4.0', '0.4.0-alpha.0']), /versions must match/)
   assert.throws(() => check(false, [client, client], '0.4.1'), /unexpected first Git release/)

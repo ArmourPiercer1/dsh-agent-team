@@ -2,24 +2,27 @@ import assert from 'node:assert/strict'
 
 export const originalTrial = '0.4.0-alpha.3'
 export const repairTrial = '0.4.0-alpha.4'
-export const trialVersion = '0.4.0-alpha.5'
+export const retrialTrial = '0.4.0-alpha.5'
+export const trialVersion = '0.4.0-alpha.6'
 export const formalVersion = '0.4.0'
 export const devVersion = '0.4.0-alpha.0'
 
 // Building the payload must precede signing it. Neither the cutover nor
 // the tag is authorized by a build in progress.
-export function releaseVersion({ team, guard, formal, trial, repair = false, retrial = false, tag, mainline = false }) {
+export function releaseVersion({ team, guard, formal, trial, repair = false, retrial = false, second = false, tag, mainline = false }) {
   assert.equal(team, guard, 'product versions must match')
   assert.equal(typeof team, 'string')
   assert(!repair || trial, 'missing trial evidence')
   assert(!retrial || repair, 'missing repair evidence')
-  assert(!formal || retrial, 'missing latest trial evidence')
+  assert(!second || retrial, 'missing retrial evidence')
+  assert(!formal || second, 'missing latest trial evidence')
   if (team === devVersion) assert(!trial, 'cannot restore pre-release exports')
   else if (team === originalTrial) {
-    assert(!trial || (!repair && !retrial && !formal), 'cannot restore the trial checkout')
+    assert(!trial || (!repair && !retrial && !second && !formal), 'cannot restore the trial checkout')
   } else if (team === repairTrial) assert(trial, 'missing original trial or already released')
-  else if (team === trialVersion) assert(trial && repair, 'missing original trial or already released')
-  else if (team === formalVersion) assert(trial && repair && retrial, 'missing trial evidence')
+  else if (team === retrialTrial) assert(trial && repair, 'missing original trial or already released')
+  else if (team === trialVersion) assert(trial && repair && retrial, 'missing earlier trial evidence')
+  else if (team === formalVersion) assert(trial && repair && retrial && second, 'missing trial evidence')
   else {
     assert(formal, 'unexpected first Git release')
     assert.match(
@@ -34,8 +37,9 @@ export function releaseVersion({ team, guard, formal, trial, repair = false, ret
   if (tag !== undefined) {
     assert.equal(tag, 'v' + team, 'tag differs from release manifests')
     if (team === formalVersion) assert(formal, 'missing release evidence')
-    else if (team === trialVersion) assert(retrial && !formal, 'missing release evidence')
-    else if (team === repairTrial) assert(repair && !retrial, 'missing release evidence')
+    else if (team === trialVersion) assert(second && !formal, 'missing release evidence')
+    else if (team === retrialTrial) assert(retrial && !second && !formal, 'missing release evidence')
+    else if (team === repairTrial) assert(repair && !retrial && !second && !formal, 'missing release evidence')
     else assert.fail('release tag requires a current release')
   }
   return team
