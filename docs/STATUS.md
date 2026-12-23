@@ -1,8 +1,8 @@
 # 当前状态
 
-v0.4.0-alpha.6 是独立重构线的完整功能试用版。以[远端标签](https://github.com/ArmourPiercer1/dsh-agent-team/tags)和[相应标签的验证结果](https://github.com/ArmourPiercer1/dsh-agent-team/actions/workflows/v040-release.yml)为准。看到同名标签并确认检查通过后，请按[安装说明](INSTALL.md)在空环境中[试用小任务](developer/v040-trial.md)。原有环境继续使用 [v0.3.6](https://github.com/ArmourPiercer1/dsh-agent-team/tree/v0.3.6)。两代数据不互通。
+v0.4.0-alpha.7 是独立重构线的完整功能试用版，主要新增同一 `DSH_HOME` 升级兼容与旧 Team 会话归档。以[远端标签](https://github.com/ArmourPiercer1/dsh-agent-team/tags)和[相应标签的验证结果](https://github.com/ArmourPiercer1/dsh-agent-team/actions/workflows/v040-release.yml)为准。看到同名标签并确认检查通过后，请按[安装说明](INSTALL.md)试用：首次验证可用独立空环境；已知合法 v0.3.6 旧 Team 数据也可在原 Home 只读共存、旧会话归档，新团队在独立数据域运行。未知/损坏/链接/不完整的旧数据仍保留原样并改用独立空位置；旧版与新版本不得同时运行。原有环境继续使用 [v0.3.6](https://github.com/ArmourPiercer1/dsh-agent-team/tree/v0.3.6)。
 
-从旧版环境误装新版时，请查看[恢复步骤](INSTALL.md#目录不兼容或需要切回)。本次在 alpha.5 基础上修复了不可兑现的 ask、网络默认 ask 与 shell fingerprint 权限变更配置的提前拒绝，模板初始权限与实例变更边界，重启/重开后的旧 pending 审批终结，只读权限查询与离线成员归档，权限替换与归档并发，消息批次隔离、审批记录上限及 team-http 请求体解析。
+从旧版环境误装新版时，请查看[恢复步骤](INSTALL.md#同-home-升级目录不兼容与切回)。alpha.7 保留 alpha.6 的审计与并发修复，并新增已知 v0.3.6 旧 Team 数据只读识别、旧会话宿主历史只读归档与模型/工具执行保护、Team 标签不兼容说明、历史团队新旧分组以及 v3–v7 独立蓝图复用校验；旧数据不迁移，旧授权/任务/蓝图快照不接续。
 
 ## 验收
 

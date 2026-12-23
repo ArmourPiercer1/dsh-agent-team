@@ -14,32 +14,37 @@
 
 使用 Linux x64 和 DSH 0.3.0-rc.1。其他版本的[宿主能力](developer/host-support.md)不同。使用前确认所选后端可用。默认使用 Landlock。显式选用 bwrap 时，系统需要安装 bubblewrap，并允许创建所需的命名空间。环境不满足策略要求时，受限操作会停止，不会自动换后端。
 
-**旧版团队、会话和授权不迁移。** 先停止旧实例和任务，保留原数据。为新版准备独立的空 `DSH_HOME` 和空工作区。配置测试用模型时，避免使用生产凭据。
+**旧版团队、会话和授权不迁移。** 停止旧实例和任务并保留原数据。已知合法 v0.3.6 旧 Team 数据可以留在原 `DSH_HOME`：新版使用独立的 `dsh-team-v040` 数据域，旧数据只读保留；旧 Team 会话只可在宿主中查看历史，禁止新的模型步骤、原生/Team 工具、后台恢复或继承旧授权，团队标签显示不兼容说明并可新建团队；历史团队按新旧分组，旧团队标记为已归档。独立且符合当前 v3–v7 规范的蓝图文件仍可新建团队，旧版保存的蓝图快照、权限和审批永不接续。旧版与新版插件不能同时运行。
+
+未知、损坏、链接、不完整或与新版混合的旧数据不宣称已归档：保留原文件，改用独立空 `DSH_HOME` 和空工作区。首次试用也建议使用独立空环境。配置测试用模型时，避免使用生产凭据。
 
 ## 从试用标签安装
 
-在[远端标签](https://github.com/ArmourPiercer1/dsh-agent-team/tags)中看到 `v0.4.0-alpha.6` 后，即可从该标签安装。使用已安装的 rc.1 命令行，令 `DSH_CLI` 指向它的 JavaScript 入口，`DSH_HOME` 指向单独的空目录。以下步骤不需要开发依赖或本地编译。
+在[远端标签](https://github.com/ArmourPiercer1/dsh-agent-team/tags)中看到 `v0.4.0-alpha.7` 后，即可从该标签安装。使用已安装的 rc.1 命令行，令 `DSH_CLI` 指向它的 JavaScript 入口。独立试用时令 `DSH_HOME` 指向单独的空目录；升级已停止的已知 v0.3.6 旧环境时，可以先保留该目录并把 `DSH_HOME` 指向原 Home（不要同时运行旧版）。以下步骤不需要开发依赖或本地编译。
 
-优先从[预发布附件](https://github.com/ArmourPiercer1/dsh-agent-team/releases/tag/v0.4.0-alpha.6)下载对应的 `.tgz` 和 `SHA256SUMS`，在下载目录运行 `sha256sum --check --ignore-missing SHA256SUMS`，确认所选文件显示 OK。保留安装包，在试用实例的插件页输入它的绝对路径。也可以在新终端中将 `ARCHIVE` 设为安装包绝对路径，运行下面的命令。请记下打印的目录，后续在同一终端启动 Web，重启时继续使用这个目录。
+优先从[预发布附件](https://github.com/ArmourPiercer1/dsh-agent-team/releases/tag/v0.4.0-alpha.7)下载对应的 `.tgz` 和 `SHA256SUMS`，在下载目录运行 `sha256sum --check --ignore-missing SHA256SUMS`，确认所选文件显示 OK。保留安装包，在试用实例的插件页输入它的绝对路径。也可以在新终端中将 `ARCHIVE` 设为安装包绝对路径，运行下面的命令。请记下打印的目录，后续在同一终端启动 Web，重启时继续使用这个目录。
 
 ```sh
+# 独立空环境试用：
 trial_home=$(mktemp -d) && export DSH_HOME="$trial_home"
 printf '%s\n' "${trial_home:?}"
-DSH_HOME="${trial_home:?}" node "${DSH_CLI:?}" plugin --profile web add --offline --ignore-scripts "${ARCHIVE:?}"
+# 原地升级已停止的已知 v0.3.6 旧环境时改为：
+# export DSH_HOME=/absolute/path/to/existing-dsh-home
+DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --offline --ignore-scripts "${ARCHIVE:?}"
 ```
 
-只用团队功能时，在 DSH 插件页添加 `github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.6`，或者用命令行安装。
+只用团队功能时，在 DSH 插件页添加 `github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.7`，或者用命令行安装。
 
 ```sh
 DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --ignore-scripts \
-  'github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.6'
+  'github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.7'
 ```
 
 需要限制普通会话时，单独安装 Session Guard。仓库根目录对应 Team。以下命令从同一标签提取 Session Guard 的清单和已构建文件。请在临时目录中运行。
 
 ```sh
 set -eu
-tag=v0.4.0-alpha.6
+tag=v0.4.0-alpha.7
 cache=$(mktemp -d)
 git -C "$cache" init -q
 git -C "$cache" fetch --depth=1 https://github.com/ArmourPiercer1/dsh-agent-team.git "refs/tags/$tag:refs/tags/$tag"
@@ -68,12 +73,14 @@ DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --offline 
 
 使用同一个 `DSH_HOME` 启动 DSH 的 web 配置，在插件页确认所选产品已启用。Team 应显示“新建团队”，Session Guard 应在新建会话时提供“受限会话”。没有看到对应入口时，先核对运行目录、配置和插件启用状态。
 
-## 目录不兼容或需要切回
+## 同 Home 升级、目录不兼容与切回
 
-如果你刚在旧环境中换装新版，发现启用时找不到 `composition-shim/index.js`，或重启时报 `TEAM_STORAGE_FAILED`，先停止使用这个目录的 DSH。下面的命令适用于从 DSH 仓库运行的 Web 实例。在原来的终端、仓库和数据目录下，单独卸载 Team，然后按原命令重启。保留 `storages/team_domain.json`。
+**已知合法 v0.3.6 旧 Team 数据**（`storages/team_domain.json` 单文件或 `storages/team_domain/` 逐记录目录，`team_domain` 版本 2）可以保留在原 `DSH_HOME` 升级：先停止旧 DSH 和旧插件、确认任务已结束，再安装并启用 alpha.7。新版不读取旧权限/审批/任务，只在独立数据域保存新团队；旧 Team 会话在宿主中可看历史、团队标签显示“此团队由旧版 Team 创建”的说明，但不能继续新的模型步骤、工具执行、后台恢复或继承旧授权。重启后新版团队恢复，旧团队保持归档，旧文件字节不变。旧版插件和 alpha.7 不能同时运行；切回先停止 alpha.7，再由旧版打开原环境。两边的新写入不互通。
+
+**未知、损坏、不完整、链接、混合或初始化中断的旧数据**，以及出现 `TEAM_STORAGE_FAILED`、旧入口缓存或 `composition-shim/index.js` 缺失提示时，不要声称已归档或安全升级。先停止使用该目录的 DSH，保留原目录和文件；为 alpha.7 改用独立空 `DSH_HOME` 重新安装。下面的命令适用于从 DSH 仓库运行的 Web 实例：在原来的终端、仓库和数据目录下单独卸载 Team，再按原命令重启，普通工作区仍可用；保留旧数据。
 
 ```sh
 pnpm dsh plugin --profile web remove dsh-agent-team
 ```
 
-alpha.6 沿用旧入口兼容与旧目录保护，能在旧入口被缓存时加载新版。只检测到旧版团队数据时，普通工作区仍可用，点击“新建团队”会显示换目录的提示，旧任务不会接续。看到旧版、未知、混合或初始化中断的提示时，保留原目录，换用新的空目录重新安装。不要尝试清空、改名、降级或合并原数据。切回时先停新版并确认任务已结束，再用旧版打开它自己的原环境。两边的新写入互不相通。
+不要尝试清空、改名、降级或合并原数据。单文件或目录旧数据损坏时，只能恢复原备份/原版本再读取，或改用独立空环境验证新版；alpha.7 不会猜测旧会话身份，也不会用拦截所有普通会话代替识别。

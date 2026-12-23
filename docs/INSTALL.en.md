@@ -14,32 +14,37 @@ Check [project status](STATUS.md) for released versions and versions under revie
 
 Use Linux x64 and DSH 0.3.0-rc.1. Other versions have different [host capabilities](developer/host-support.md). Check your backend before you start. Landlock is the default. If you select bwrap, install bubblewrap and allow the required namespaces. A restricted operation stops if the backend cannot enforce the policy. The product never switches backends automatically.
 
-**Old teams, sessions and grants are not migrated.** Stop the previous instance and its tasks and keep its data. Use a separate empty `DSH_HOME` and an empty workspace for the new version. Keep production credentials out of the test profile.
+**Old teams, sessions and grants are not migrated.** Stop the previous instance and its tasks and keep its data. Recognized valid v0.3.6 Team data may remain in the same `DSH_HOME`: the new version uses its own `dsh-team-v040` data domain and leaves old files read-only. Old Team sessions retain host history but cannot start new model steps, run native or Team tools, resume background work or inherit old grants. The Team tab explains the incompatibility and offers a new-team action; history groups new and archived legacy teams. Standalone v3-v7 blueprints can still create new teams; stored old snapshots, permissions and approvals never carry over. Never run the old and new plugins together.
+
+Unknown, corrupt, linked, incomplete or mixed old data is not claimed to be archived: preserve it and use a separate empty `DSH_HOME` and workspace. A separate empty environment is also the recommended first trial. Keep production credentials out of the test profile.
 
 ## Install from a trial tag
 
-Use these steps once `v0.4.0-alpha.6` appears in the [remote tags](https://github.com/ArmourPiercer1/dsh-agent-team/tags). Set `DSH_CLI` to the JavaScript entry point of your installed rc.1 CLI. Use a separate empty directory for `DSH_HOME`. You can install either product without development dependencies or a local build.
+Use these steps once `v0.4.0-alpha.7` appears in the [remote tags](https://github.com/ArmourPiercer1/dsh-agent-team/tags). Set `DSH_CLI` to the JavaScript entry point of your installed rc.1 CLI. For an isolated trial, point `DSH_HOME` to a separate empty directory. To upgrade a stopped recognized v0.3.6 environment, keep that directory and point `DSH_HOME` to the existing home instead (never run both versions together). You can install either product without development dependencies or a local build.
 
-For a smaller download, get the product's `.tgz` and `SHA256SUMS` from the [prerelease](https://github.com/ArmourPiercer1/dsh-agent-team/releases/tag/v0.4.0-alpha.6). Run `sha256sum --check --ignore-missing SHA256SUMS` in the download directory. Check that your chosen file reports OK. Keep the archive and enter its absolute path on the trial instance's plugin page. Alternatively, in a fresh terminal set `ARCHIVE` to that path and use the commands below. Save the printed directory and use it for subsequent Web starts.
+For a smaller download, get the product's `.tgz` and `SHA256SUMS` from the [prerelease](https://github.com/ArmourPiercer1/dsh-agent-team/releases/tag/v0.4.0-alpha.7). Run `sha256sum --check --ignore-missing SHA256SUMS` in the download directory. Check that your chosen file reports OK. Keep the archive and enter its absolute path on the trial instance's plugin page. Alternatively, in a fresh terminal set `ARCHIVE` to that path and use the commands below. Save the printed directory and use it for subsequent Web starts.
 
 ```sh
+# Isolated empty-environment trial:
 trial_home=$(mktemp -d) && export DSH_HOME="$trial_home"
 printf '%s\n' "${trial_home:?}"
-DSH_HOME="${trial_home:?}" node "${DSH_CLI:?}" plugin --profile web add --offline --ignore-scripts "${ARCHIVE:?}"
+# For an in-place upgrade of stopped recognized v0.3.6 data instead:
+# export DSH_HOME=/absolute/path/to/existing-dsh-home
+DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --offline --ignore-scripts "${ARCHIVE:?}"
 ```
 
-For Team, add `github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.6` on the DSH plugin page or run the following command.
+For Team, add `github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.7` on the DSH plugin page or run the following command.
 
 ```sh
 DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --ignore-scripts \
-  'github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.6'
+  'github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.7'
 ```
 
 For an ordinary restricted session, install Session Guard separately. The repository root installs Team. These commands extract the Guard manifest and compiled files from the same tag. Run them in a temporary directory.
 
 ```sh
 set -eu
-tag=v0.4.0-alpha.6
+tag=v0.4.0-alpha.7
 cache=$(mktemp -d)
 git -C "$cache" init -q
 git -C "$cache" fetch --depth=1 https://github.com/ArmourPiercer1/dsh-agent-team.git "refs/tags/$tag:refs/tags/$tag"
@@ -68,12 +73,14 @@ DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --offline 
 
 Start the web profile with the same `DSH_HOME`. Check that the selected products are enabled on the Plugins page. Team adds a New Team action. Session Guard offers a Restricted Session preset when you create a session. If an entry is missing, check the active directory, profile and plugin status first.
 
-## Resolve a directory mismatch or switch back
+## Same-home upgrade, directory mismatch and switching back
 
-If the plugin page reports a missing `composition-shim/index.js` or a restart fails with `TEAM_STORAGE_FAILED` after replacing an old version, stop DSH first. For Web instances launched from the DSH repository, use the original terminal, checkout and data directory to remove just Team. Keep `storages/team_domain.json` intact and restart DSH as usual.
+**Recognized valid v0.3.6 Team data** (`storages/team_domain.json` or the per-record `storages/team_domain/` directory, `team_domain` version 2) may remain in the same `DSH_HOME`: stop the old DSH and plugin and confirm its tasks are stopped, then install and enable alpha.7. The new version never imports old permissions, approvals or jobs; it keeps new teams in its own data domain. Old Team sessions retain readable host history, while the Team tab explains that they were created by the old Team and cannot run new model steps, execute tools, restore background work or inherit old grants. After restart, new teams recover and legacy teams remain archived with old bytes unchanged. The old plugin and alpha.7 must never run together; to switch back, stop alpha.7 first and open the original environment with the old version. New writes from the two versions do not interoperate.
+
+**Unknown, corrupt, incomplete, linked, mixed or interrupted old data**, or a `TEAM_STORAGE_FAILED`, cached-entry or missing `composition-shim/index.js` notice, is not a claimed archived upgrade. Stop DSH using that directory and preserve all files; install alpha.7 with a separate empty `DSH_HOME`. For Web instances launched from the DSH repository, use the original terminal, checkout and data directory to remove just Team and restart as usual, leaving ordinary workspaces available:
 
 ```sh
 pnpm dsh plugin --profile web remove dsh-agent-team
 ```
 
-Alpha.6 keeps the previous-entry compatibility and forwards the previous entry when DSH has cached it. In a legacy-only Team home, ordinary workspaces remain available. New Team explains how to switch directories. No old task resumes. If DSH reports older, unknown, mixed or partially initialized data, keep the directory intact. Install in a new empty directory. Avoid clearing, renaming, downgrading or merging data. Before switching back, stop the new instance and verify its tasks have stopped. Open the original environment only with the original version. Each version keeps its own changes.
+Avoid clearing, renaming, downgrading or merging data. If the old file or directory is damaged, restore the original backup/version or verify the new version in a separate empty environment. Alpha.7 does not guess legacy session identities or block every ordinary session in place of recognition.
