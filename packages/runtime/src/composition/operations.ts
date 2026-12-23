@@ -23,6 +23,7 @@ import type {
   TeamTaskMode,
   WebServiceStatus,
 } from './config.ts'
+import type { LegacyTeamArchive } from './legacy-team.ts'
 
 type CurrentAgent = NonNullable<ReturnType<Host['agents']['get']>>
 type TeamStore = TeamOpened['store']
@@ -343,6 +344,7 @@ export function createTeamOperations(
   config: TeamRootConfig,
   resolveHome: HomeResolver,
   registration: Registration,
+  legacy: LegacyTeamArchive,
 ): TeamOperations {
   const runtime: RuntimeState = {
     store: undefined,
@@ -355,6 +357,7 @@ export function createTeamOperations(
   return Object.freeze({
     config,
     registration,
+    legacy,
 
     async workspaceStore(workspace: string, create: boolean): Promise<TeamStore | undefined> {
       ensureReady(runtime)
@@ -365,8 +368,10 @@ export function createTeamOperations(
       }
 
       // A view of an empty workspace may not initialize the data domain.
-      // Only an explicit create operation can select initialize. All identity,
-      // legacy-data and file checks remain in the single storage entry.
+      // Only an explicit create operation can select initialize. Known v0.3.6
+      // Team data was verified read-only before startup, so the new domain
+      // opens with the explicit allowLegacy flag; all new-domain identity,
+      // format and file checks remain in the single storage entry.
       const path = join(config.home, 'dsh-team-v040')
       let empty = false
       try {
@@ -389,11 +394,14 @@ export function createTeamOperations(
       if (empty && !create) return undefined
       return openRuntimeStore(runtime, () => startStorage({
         configuredHome: config.home, workspace: root, resolveDshHome, hostSession: () => undefined,
-      }, { mode: empty ? 'initialize' : 'new-team' })).store
+      }, { mode: empty ? 'initialize' : 'new-team', allowLegacy: true })).store
     },
 
     startTask(sessionId: string, mode: TeamTaskMode): TeamOpened {
       ensureReady(runtime)
+      if (legacy.has(sessionId)) {
+        failTeam('TEAM_LEGACY_CONFLICT', 'storage', 'session belongs to an archived legacy Team')
+      }
       if (mode !== 'initialize' && mode !== 'new-team') {
         failTeam('TEAM_REQUEST_INVALID', 'storage', 'unknown storage mode')
       }
@@ -402,17 +410,21 @@ export function createTeamOperations(
         if (mode === 'initialize') return failTeam('TEAM_REQUEST_INVALID', 'storage', 'Team Home already initialized')
         return reuseStore(runtime, config, prepared.services, sessionId)
       }
-      return openRuntimeStore(runtime, () => startStorage(prepared.services, { mode }))
+      return openRuntimeStore(runtime, () => startStorage(prepared.services, { mode, allowLegacy: true }))
     },
 
     restore(sessionId: string, instanceId: string): TeamOpened {
       ensureReady(runtime)
+      if (legacy.has(sessionId)) {
+        failTeam('TEAM_LEGACY_CONFLICT', 'storage', 'session belongs to an archived legacy Team')
+      }
       const prepared = prepareOperation(host, config, resolveHome, sessionId, instanceId)
       if (runtime.store) return reuseStore(runtime, config, prepared.services, sessionId, instanceId)
       return openRuntimeStore(runtime, () => startStorage(prepared.services, {
         mode: 'resume',
         sessionId,
         instanceId,
+        allowLegacy: true,
       }))
     },
 

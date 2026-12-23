@@ -10,7 +10,7 @@ const DEFINITIONS: Readonly<Record<CheckId, Phrases>> = Object.freeze({
   installation: Object.freeze(['安装', '请确认宿主版本受支持并安装完整发布包，然后重新打开宿主。']),
   configuration: Object.freeze(['配置', '请检查团队插件的配置项。']),
   backend: Object.freeze(['后端', '请在 Linux x64 环境中检查沙箱启动器和所选后端。']),
-  storage: Object.freeze(['存储', '请检查数据目录位置与权限。旧版或来源不明的数据应保持不动并改用新的空位置。']),
+  storage: Object.freeze(['存储', '请检查数据目录位置与权限。已知旧版 Team 数据只读归档，损坏或来源不明的数据应保持不动并改用新的空位置。']),
   tools: Object.freeze(['工具', '请移除重复或不支持的插件入口，重新打开宿主后再检查工具装配。']),
   routing: Object.freeze(['路由', '请由宿主管理员确认模型路由与权限可用。诊断不会读取或显示凭据。']),
   recovery: Object.freeze(['恢复', '请确认受管作业已停止并完成受支持的恢复检查，再重新打开会话。']),
@@ -29,7 +29,7 @@ const REASONS: Readonly<Record<CheckId, Readonly<Record<string, Phrases>>>> = Ob
     'no-backend': Object.freeze(['未发现可用的沙箱后端。', '请确认系统与权限满足部署要求，并按说明启用受支持的沙箱后端。']),
   }),
   storage: Object.freeze({
-    'legacy-data': Object.freeze(['数据目录属于旧版或无法确认来源。', '请保持旧数据不动并改用新的空数据位置。此版本不支持导入或续跑。']),
+    'legacy-data': Object.freeze(['数据目录包含无法确认的旧版 Team 数据。', '请保持旧数据不动；已知旧版 Team 数据可只读归档共存，无法确认来源的数据请改用新的空数据位置。']),
     'storage-unavailable': Object.freeze(['存储当前不可用。', '请检查数据目录位置与访问权限后重试。']),
   }),
   tools: Object.freeze({

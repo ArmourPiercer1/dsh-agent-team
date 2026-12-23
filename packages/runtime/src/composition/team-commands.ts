@@ -48,6 +48,14 @@ export function teamCommands(space: TeamSpace, inspect?: () => Promise<Diagnosti
       run(data, current) { return space.identify(text(data.sessionId), current) },
     },
     {
+      name: 'compatibility', fields: ['sessionId'],
+      async run(data, current) { return space.compatibility(text(data.sessionId), current) },
+    },
+    {
+      name: 'archived', fields: ['workspace'],
+      async run(data, current) { return space.archived(text(data.workspace), current) },
+    },
+    {
       name: 'list', fields: ['workspace'], optional: ['after'],
       async run(data, current) {
         const { after } = data

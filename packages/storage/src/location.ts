@@ -129,7 +129,8 @@ function inside(parent: string, child: string): boolean {
 // No legacy record is opened, even to identify its version.
 export class LegacyTeamDataError extends Error {}
 
-function assertNoLegacy(home: string): void {
+function assertNoLegacy(home: string, allowLegacy: boolean): void {
+  if (allowLegacy) return
   const storage = optionalLstat(join(home, 'storages'))
   if (storage?.isSymbolicLink()) stop('legacy storage parent is a symlink')
   for (const item of legacyPaths) {
@@ -174,8 +175,8 @@ function lockHome(fd: number): void {
   if (child.status !== 0) stop('home is already locked')
 }
 
-function domainPosition(home: string) {
-  assertNoLegacy(home)
+function domainPosition(home: string, allowLegacy: boolean) {
+  assertNoLegacy(home, allowLegacy)
   const directory = join(home, domainName)
   const existing = optionalLstat(directory)
   if (existing !== undefined) {
@@ -188,15 +189,20 @@ function domainPosition(home: string) {
 
 // Startup has no selected workspace yet. Never open SQLite, create the
 // directory or claim any session here. An actual open must claim it again.
-export function inspectLocation(home: string): string | undefined {
+export function inspectLocation(home: string, allowLegacy = false): string | undefined {
   const info = canonicalDirectory(home, 'home')
   assertPrivate(info, 'home')
-  const { directory, existing } = domainPosition(home)
+  const { directory, existing } = domainPosition(home, allowLegacy)
   if (!existing || !readEntries(directory, false).length) return undefined
   return directory
 }
 
-export function claimLocation(home: string, workspace: string, mode: 'initialize' | 'resume'): Location {
+export function claimLocation(
+  home: string,
+  workspace: string,
+  mode: 'initialize' | 'resume',
+  allowLegacy = false,
+): Location {
   if (mode !== 'initialize' && mode !== 'resume') stop('invalid storage mode')
   const homeInfo = canonicalDirectory(home, 'home')
   assertPrivate(homeInfo, 'home')
@@ -213,7 +219,7 @@ export function claimLocation(home: string, workspace: string, mode: 'initialize
   ) {
     stop('workspace overlaps home')
   }
-  const { directory, existing } = domainPosition(home)
+  const { directory, existing } = domainPosition(home, allowLegacy)
   if (mode === 'resume' && !existing) stop('cannot resume missing storage')
   const homeHeld = holdDirectory(home, 'home')
   let domainHeld: Held | undefined
@@ -223,7 +229,7 @@ export function claimLocation(home: string, workspace: string, mode: 'initialize
     lockHome(homeHeld.fd)
     if (!sameChain(readChain(home), homeChain)) stop('home path ancestors changed')
     if (!sameChain(readChain(workspace), workspaceChain)) stop('workspace path ancestors changed')
-    assertNoLegacy(home)
+    assertNoLegacy(home, allowLegacy)
     const current = optionalLstat(directory)
     if (existing === undefined) {
       if (current !== undefined) stop('storage appeared concurrently')
@@ -270,7 +276,7 @@ export function claimLocation(home: string, workspace: string, mode: 'initialize
       if (realpathSync(home) !== home) stop('home path is no longer canonical')
       if (!sameChain(readChain(home), homeChain)) stop('home path ancestors changed')
       if (!sameChain(readChain(workspace), workspaceChain)) stop('workspace path ancestors changed')
-      assertNoLegacy(home)
+      assertNoLegacy(home, allowLegacy)
       const namedDomain = lstatSync(directory, { bigint: true })
       const heldDomain = fstatSync(domain.fd, { bigint: true })
       if (identity(namedDomain) !== domainId || identity(heldDomain) !== domainId)

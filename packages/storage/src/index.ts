@@ -7,8 +7,26 @@ import type { Repository } from './records.ts'
 export { LegacyTeamDataError } from './location.ts'
 export type * from './records.ts'
 
-export function inspectStore(home: string): 'empty' | 'present' {
-  const directory = inspectLocation(home)
+export type InspectStoreOptions = Readonly<{ allowLegacy?: boolean }>
+
+function inspectOptions(value: unknown): boolean {
+  if (value === undefined) return false
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new TypeError('invalid storage inspection options')
+  }
+  for (const key of Reflect.ownKeys(value)) {
+    if (key !== 'allowLegacy') throw new TypeError(`unexpected storage inspection option: ${String(key)}`)
+  }
+  const allowLegacy = Object.getOwnPropertyDescriptor(value, 'allowLegacy')
+  if (allowLegacy === undefined) return false
+  if (!('value' in allowLegacy) || typeof allowLegacy.value !== 'boolean') {
+    throw new TypeError('invalid allowLegacy option')
+  }
+  return allowLegacy.value
+}
+
+export function inspectStore(home: string, options?: InspectStoreOptions): 'empty' | 'present' {
+  const directory = inspectLocation(home, inspectOptions(options))
   if (!directory) return 'empty'
   checkStoredFormat(directory)
   return 'present'
@@ -30,6 +48,7 @@ type OpenStoreRequest = {
   mode: 'initialize' | 'resume'
   expectedInstanceId?: string
   sessionId?: string
+  allowLegacy?: boolean
 }
 function invalid(message: string): never {
   throw new TypeError(`invalid storage request: ${message}`)
@@ -83,7 +102,7 @@ export function openStore(request: OpenStoreRequest): {
   close(): void
 } {
   if (typeof request !== 'object' || request === null || Array.isArray(request)) invalid('request')
-  const { home, workspace, mode, expectedInstanceId, sessionId } = request
+  const { home, workspace, mode, expectedInstanceId, sessionId, allowLegacy } = request
   if (typeof home !== 'string' || home.length === 0) invalid('home')
   if (typeof workspace !== 'string' || workspace.length === 0) invalid('workspace')
   if (mode !== 'initialize' && mode !== 'resume') invalid('mode')
@@ -99,6 +118,7 @@ export function openStore(request: OpenStoreRequest): {
     (typeof sessionId !== 'string' || sessionId.trim().length === 0 || sessionId.trim().length > 512)
   )
     invalid('sessionId')
+  if (allowLegacy !== undefined && typeof allowLegacy !== 'boolean') invalid('allowLegacy')
   const requestedSession = sessionId
   const proof: { value: Binding | null } = { value: null }
   const verify =
@@ -118,7 +138,7 @@ export function openStore(request: OpenStoreRequest): {
             throw new Error('session binding changed during storage open')
           proof.value = next
         }
-  const location = claimLocation(home, workspace, mode)
+  const location = claimLocation(home, workspace, mode, allowLegacy === true)
   let opened: { db: DatabaseSync; instanceId: string } | undefined
   try {
     opened = openDatabase(location, mode, expectedInstanceId, verify)

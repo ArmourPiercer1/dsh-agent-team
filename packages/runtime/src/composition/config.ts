@@ -3,6 +3,7 @@ import type { Blueprint } from '@dsh-agent-team/domain'
 import type { Agent, Binding, Host, Installation, Registration } from '@dsh-agent-team/dsh-adapter'
 import type { ReadinessSnapshot, ReadinessStep } from './readiness.ts'
 import type { startStorage } from './start-storage.ts'
+import type { LegacyTeamArchive } from './legacy-team.ts'
 
 export type TeamCompositionPhase =
   | 'config'
@@ -27,6 +28,7 @@ export type TeamCompositionErrorCode =
   | 'TEAM_PRESET_UNAVAILABLE'
   | 'TEAM_LIFECYCLE_UNAVAILABLE'
   | 'TEAM_STORAGE_FAILED'
+  | 'TEAM_LEGACY_CONFLICT'
   | 'TEAM_DISPOSED'
   | 'TEAM_CLEANUP_FAILED'
 
@@ -58,6 +60,7 @@ export type TeamRuntime = Readonly<{
   workspaceStore(workspace: string, create: boolean): Promise<TeamOpened['store'] | undefined>
   startTask(sessionId: string, mode: TeamTaskMode): TeamOpened
   restore(sessionId: string, instanceId: string): TeamOpened
+  legacy: LegacyTeamArchive
   diagnostics(): TeamRuntimeDiagnostics
   dispose(): Promise<void>
 }>
@@ -89,6 +92,7 @@ export type TeamOperations = Readonly<{
   workspaceStore(workspace: string, create: boolean): Promise<TeamOpened['store'] | undefined>
   startTask(sessionId: string, mode: TeamTaskMode): TeamOpened
   restore(sessionId: string, instanceId: string): TeamOpened
+  legacy: LegacyTeamArchive
   diagnostics(): TeamRuntimeDiagnostics
   shutdown(): Promise<void>
 }>
@@ -126,6 +130,7 @@ const CODES: ReadonlySet<string> = new Set<string>([
   'TEAM_PRESET_UNAVAILABLE',
   'TEAM_LIFECYCLE_UNAVAILABLE',
   'TEAM_STORAGE_FAILED',
+  'TEAM_LEGACY_CONFLICT',
   'TEAM_DISPOSED',
   'TEAM_CLEANUP_FAILED',
 ])

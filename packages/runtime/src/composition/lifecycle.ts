@@ -31,6 +31,8 @@ import type {
   WebServiceStatus,
 } from './config.ts'
 import { createTeamOperations, registerManaged, webStatusOf } from './operations.ts'
+import { inspectLegacyTeam, type LegacyTeamArchive } from './legacy-team.ts'
+import { installLegacyArchiveGuard } from './legacy-sessions.ts'
 
 export { webServiceStatus } from './operations.ts'
 export type { TeamController, TeamStartOptions, WebServiceStatus }
@@ -76,6 +78,7 @@ export function startTeam(ctx: Host, options?: TeamStartOptions): TeamController
   let verifiedHost: ManagedHost | undefined
   let verifiedConfig: TeamRootConfig | undefined
   let verifiedResolver: HomeResolver | undefined
+  let verifiedLegacy: LegacyTeamArchive | undefined
   let operations: TeamOperations | undefined
   let runtime: TeamRuntime | undefined
   let stopping: Promise<ReadinessSnapshot> | undefined
@@ -125,7 +128,10 @@ export function startTeam(ctx: Host, options?: TeamStartOptions): TeamController
         }
         if (stopRequested) return
         try {
-          inspectStore(config.home)
+          // The new domain is checked first. Known v0.3.6 Team data may share
+          // the home; any unknown or malformed old marker is rejected by the
+          // read-only legacy reader below before Team services are installed.
+          inspectStore(config.home, { allowLegacy: true })
         } catch (error) {
           return failTeam(
             'TEAM_STORAGE_FAILED',
@@ -134,9 +140,34 @@ export function startTeam(ctx: Host, options?: TeamStartOptions): TeamController
             error,
           )
         }
+        let legacy: LegacyTeamArchive
+        try {
+          legacy = await inspectLegacyTeam(config.home)
+        } catch (error) {
+          return failTeam(
+            'TEAM_STORAGE_FAILED',
+            'storage',
+            '无法确认团队数据版本。请保留原目录，选择空的 DSH 数据目录或已验证的同版本目录。',
+            error,
+          )
+        }
+        if (legacy.hasSessions) {
+          try {
+            const release = installLegacyArchiveGuard(host, legacy)
+            stage(release)
+          } catch (error) {
+            return failTeam(
+              'TEAM_STORAGE_FAILED',
+              'storage',
+              '无法安装旧版 Team 会话保护。请保留原目录并确认宿主支持会话与工具保护接口。',
+              error,
+            )
+          }
+        }
         verifiedHost = await teamHost(host, stage)
         verifiedConfig = config
         verifiedResolver = resolver
+        verifiedLegacy = legacy
       },
 
       registerServices: async stage => {
@@ -144,7 +175,8 @@ export function startTeam(ctx: Host, options?: TeamStartOptions): TeamController
         const host = verifiedHost
         const config = verifiedConfig
         const resolver = verifiedResolver
-        if (host === undefined || config === undefined || resolver === undefined) {
+        const legacy = verifiedLegacy
+        if (host === undefined || config === undefined || resolver === undefined || legacy === undefined) {
           return failTeam('TEAM_STORAGE_FAILED', 'storage', 'team storage startup did not complete')
         }
         let registration: Registration
@@ -159,7 +191,7 @@ export function startTeam(ctx: Host, options?: TeamStartOptions): TeamController
         }
         stage(() => registration.dispose())
         if (stopRequested) return
-        const created = createTeamOperations(host, config, resolver, registration)
+        const created = createTeamOperations(host, config, resolver, registration, legacy)
         stage(created.shutdown)
         operations = created
         const value: TeamRuntime = Object.freeze({
@@ -169,6 +201,7 @@ export function startTeam(ctx: Host, options?: TeamStartOptions): TeamController
           workspaceStore: created.workspaceStore,
           startTask: created.startTask,
           restore: created.restore,
+          legacy: created.legacy,
           diagnostics: (): TeamRuntimeDiagnostics => teamDiagnostics(created),
           dispose: async (): Promise<void> => {
             await stop()

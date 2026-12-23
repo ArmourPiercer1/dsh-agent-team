@@ -92,6 +92,39 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     return { record, signals }
   }
 
+  async function newBinding(id: string, current: Confirmation) {
+    const registry = host.workspaceRegistry?.list() ?? []
+    const paths: string[] = []
+    for (const entry of registry) {
+      if (typeof entry.path === 'string' && !paths.includes(entry.path)) paths.push(entry.path)
+    }
+    let state: Data | undefined
+    let opened: string | undefined
+    for (const path of paths) {
+      check(current)
+      const found = await workspace(path, false, current)
+      if (found) {
+        state = found
+        opened = path
+        break
+      }
+    }
+    if (!state || opened === undefined) return undefined
+    const { repository } = state.signals
+    const { instanceId } = state
+    const binding = repository.transaction(tx => tx.binding(id))
+    if (!binding || binding.instanceId !== instanceId) return undefined
+    const entry = createTeamDirectory(repository).list({
+      canView: e => e.team === binding.team && e.instanceId === instanceId,
+      limit: 1000,
+    }).items[0]
+    const attached = registry.find(item => Array.isArray(item.sessionIds) && item.sessionIds.includes(id))?.path
+    return {
+      team: binding.team,
+      workspace: entry?.workspace ?? attached ?? opened,
+    }
+  }
+
   async function activate(
     signals: Signals,
     previous: TeamRecord,
@@ -101,6 +134,7 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
   ): Promise<ActiveSession> {
     check(current)
     const { sessionId: id, team, instanceId } = link
+    if (runtime.legacy.has(id)) throw new Error('TEAM_LEGACY_CONFLICT')
     const epoch = epochs.get(id)
     const present = () => !closed && epochs.get(id) === epoch && host.agents.get(id) === managed.agent
     const restored = runtime.restore(id, instanceId)
@@ -122,6 +156,7 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     return session
   }
   async function reopen(signals: Signals, record: TeamRecord, link: Link, current: Confirmation) {
+    if (runtime.legacy.has(link.sessionId)) throw new Error('TEAM_LEGACY_CONFLICT')
     const { sessionId: id, team } = link
     const template = templateOf(record, link)
     const active = sessions.get(id)
@@ -155,6 +190,7 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
   }
   async function obtain(signals: Signals, record: TeamRecord, link: Link, current: Confirmation) {
     check(current)
+    if (runtime.legacy.has(link.sessionId)) throw new Error('TEAM_LEGACY_CONFLICT')
     const key = link.sessionId
     let pending = opening.get(key)
     if (!pending) {
@@ -332,6 +368,8 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     },
     identify: (id: string, current: Confirmation) =>
       track(async () => {
+        check(current)
+        if (runtime.legacy.has(id)) return null
         const roots = host.workspaceRegistry?.list().filter(w => w.sessionIds.includes(id)) ?? []
         const path = roots.length === 1 ? roots[0]?.path : undefined
         if (!path) return null
@@ -350,6 +388,29 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
           name: record.entry.name,
           leaderSessionId: record.entry.leaderSessionId,
         }
+      }),
+    compatibility: (id: string, current: Confirmation) =>
+      track(async () => {
+        check(current)
+        const legacy = runtime.legacy.identity(id)
+        const found = await newBinding(id, current)
+        check(current)
+        if (legacy !== undefined && found !== undefined) {
+          return {
+            kind: 'conflict' as const,
+            reason: '此会话同时存在旧版 Team 记录与新版 Team 绑定，无法确认归属；新版 Team 不会接管该会话。',
+          }
+        }
+        if (legacy !== undefined) {
+          return { kind: 'legacy' as const, role: legacy.role, rootSessionId: legacy.rootSessionId }
+        }
+        if (found !== undefined) return { kind: 'new' as const, team: found.team, workspace: found.workspace }
+        return { kind: 'ordinary' as const }
+      }),
+    archived: (path: string, current: Confirmation) =>
+      track(async () => {
+        check(current)
+        return runtime.legacy.teamsFor(path)
       }),
     preview: (source: string, path: string) =>
       track(async () => (await prepareTeam(host, runtime, path, source)).summary),
