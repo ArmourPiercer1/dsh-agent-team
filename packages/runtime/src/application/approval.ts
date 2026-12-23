@@ -41,6 +41,7 @@ export type ApprovalTx = Readonly<{
   get(subject: string): SubjectRow | null
   binding(sessionId: string): Link | null
   approval(id: string): ApprovalRow | null
+  approvals?(subject: string): readonly ApprovalRow[]
   request(input: ApprovalRow): ApprovalRow
   decide(expected: ApprovalRow, next: ApprovalDecision): ApprovalRow
   consume(expected: ApprovalRow, callId: string): InvocationRow
@@ -187,6 +188,10 @@ type ConsumeOutcome =
   | Readonly<{ status: 'commit'; committed: Committed }>
 
 const MAX = Number.MAX_SAFE_INTEGER
+// Shell approvals are bounded per member before persistence. Active requests
+// are those still actionable; total record caps and cleanup live in storage.
+export const APPROVAL_ACTIVE_LIMIT = 16
+export const APPROVAL_LIMIT_CODE = 'APPROVAL_LIMIT'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 const BAD = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/
 const STATUSES = ['pending', 'approved', 'denied', 'consumed', 'expired', 'revoked'] as const
@@ -204,6 +209,15 @@ const INVOCATION_KEYS = ['callId', 'approvalId', 'outcome', 'result'] as const
 const PROOF_KEYS = ['action', 'target', 'payload', 'digest', 'summary'] as const
 
 class Refused extends Error {}
+
+function approvalLimit(reason: string): Error {
+  return Object.assign(new Error(reason), { code: APPROVAL_LIMIT_CODE })
+}
+
+function isApprovalLimit(error: unknown): boolean {
+  return typeof error === 'object' && error !== null
+    && (error as { code?: unknown }).code === APPROVAL_LIMIT_CODE
+}
 
 function refuse(): never {
   throw new Refused('approval refused')
@@ -585,6 +599,26 @@ export function createApprovals(deps: ApprovalDependencies): ApprovalService {
     demand(now !== null)
     const deadline = now + ttl
     demand(Number.isSafeInteger(deadline))
+    if (typeof tx.approvals === 'function') {
+      let active = 0
+      for (const row of tx.approvals(subject)) {
+        if (row.status === 'approved') {
+          active += 1
+          continue
+        }
+        if (row.status !== 'pending') continue
+        let rowDeadline: unknown
+        try {
+          rowDeadline = own(row.payload, 'deadline')
+        } catch {
+          rowDeadline = undefined
+        }
+        // A pending row past its deadline can no longer run, but it still
+        // occupies storage until a reviewer or cleanup finalizes it.
+        if (typeof rowDeadline !== 'number' || !Number.isFinite(rowDeadline) || now < rowDeadline) active += 1
+      }
+      if (active >= APPROVAL_ACTIVE_LIMIT) throw approvalLimit('approval active request limit reached')
+    }
     const approvalId = next('approval')
     const callId = next('call')
     demand(approvalId !== null && callId !== null)
@@ -756,7 +790,12 @@ export function createApprovals(deps: ApprovalDependencies): ApprovalService {
       if (caller === null) return null
       const input = parse(() => requestOf(raw))
       if (input === null) return null
-      return parse(() => deps.repository.transaction((tx) => requestIn(tx, caller, input)))
+      try {
+        return deps.repository.transaction((tx) => requestIn(tx, caller, input))
+      } catch (error) {
+        if (isApprovalLimit(error)) throw error
+        return null
+      }
     },
 
     approve: (auth, id, revision) => update(auth, 'approve', id, revision, 'approved'),
