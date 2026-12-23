@@ -14619,3 +14619,5 @@ c7a982be90bd109d0daa255dfd5a0a6fd0979c8c 在隔离的 rc.1 上复现旧入口丢
 ## 2026-12-23　alpha.6 试用修复交付
 
 - R7.5 实现提交 `8d78a0a87c35e70f2e715f347469d9521bbf5aa3` 独立复核通过：team `6e3ef001…`、guard `5b9fc022…`，release digest `0aeac6c6…`；独立测试批次与新增用例通过（含 125 条 host 测试）。交付 alpha.6 试用，覆盖 #998、#1002、#1003、#1005–#1007、#1009–#1012；alpha.3–alpha.5 旧回执与标签不改。首次候选 `90713fdaf4` 因 TypeScript 收窄错误未合入，已保持旧分支不改写并以包含类型修复的新分支交付。
+
+- 2026-12-23：登记 shared-alpha7-grant；依据独立复核 `045f713f16d9dd463f3121ec2fbb61305f969e6c` 的计划提案记录 alpha.7/R7.6 同 Home 升级兼容切换许可，保留 alpha.3–alpha.6 回执与标签。
