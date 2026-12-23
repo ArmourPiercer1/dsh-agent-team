@@ -53,14 +53,20 @@ function blueprintFailure(error: unknown): Readonly<{ code: string; path: string
 
 async function parse(req: Request): Promise<unknown> {
   const decoder = new TextDecoder('utf-8', { fatal: true })
-  let text = '', size = 0
+  const encoder = new TextEncoder()
+  const parts: string[] = []
+  let size = 0
   for await (const part of req) {
-    const bytes = typeof part === 'string' ? new TextEncoder().encode(part) : part
+    const bytes = typeof part === 'string' ? encoder.encode(part) : part
     size += bytes.byteLength
     if (size > limit) throw new Error('request too large')
-    text += decoder.decode(bytes, { stream: true })
+    parts.push(decoder.decode(bytes, { stream: true }))
   }
-  return JSON.parse(text + decoder.decode())
+  parts.push(decoder.decode())
+  // One join after bounded collection avoids quadratic string growth when a
+  // client sends many tiny chunks. The streaming decoder still preserves
+  // multi-byte sequences split across chunk boundaries.
+  return JSON.parse(parts.join(''))
 }
 
 function human(hub: Hub, peer: Peer): boolean {

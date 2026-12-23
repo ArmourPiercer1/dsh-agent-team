@@ -9,6 +9,7 @@ export type MailboxProjection = Readonly<{ messages: readonly Message[], counts:
 export type MessageEventRow = Readonly<{ subject: string, sequence: number, id: string, type: string, body: Readonly<Record<string, unknown>> }>
 export type ClaimRequest = Readonly<{ claimId: string, limit?: number }>
 export type ClaimReceipt = Readonly<{ claimId: string, fence: number, messages: readonly Message[] }>
+export type ClaimRelease = Readonly<{ claimId: string, fence: number }>
 export type MessageBinding = Readonly<{ sessionId: string, instanceId: string, role: 'leader' | 'member', team: string, member: string }>
 export type MessageData = Readonly<Record<string, unknown>>
 export type MessageRow = Readonly<{ subject: string, revision: number, appliedRevision: number, value: MessageData, pending: MessageData | null }>
@@ -336,8 +337,60 @@ function claimMessages(tx: MessageTransaction, subject: string, binding: Message
     ? changeQueue(state, target.index, batch.queue, claims, state.nextSequence, fence + 1)
     : stateWith(state, state.queues, claims, state.nextSequence, fence + 1)
   save(tx, subject, loaded.row, next)
-  if (batch !== null) for (const message of batch.claimed) tx.append(subject, `message:${message.id}:claimed`, 'message.claimed', Object.freeze({ id: message.id, sequence: message.sequence, recipient: message.recipient, claimId, fence }))
+  if (batch !== null) for (const message of batch.claimed) tx.append(subject, `message:${message.id}:claimed:${fence}`, 'message.claimed', Object.freeze({ id: message.id, sequence: message.sequence, recipient: message.recipient, claimId, fence }))
   return receiptOf(record, next)
+}
+// A delivery that was never handed to the host may return its claimed batch to
+// the queue. The claim record stays as an empty tombstone: its fence is a
+// one-way high-water mark, so a delayed outcome can never confirm a later
+// claim that reused the same fence. Already submitted messages are never here.
+function releaseMessages(tx: MessageTransaction, subject: string, binding: MessageBinding, owner: string, input: ClaimRelease): readonly Message[] {
+  if (!isPlain(input) || !exact(input, ['claimId', 'fence'])) fail(INVALID_INPUT, 'invalid claim release')
+  const claimId = str(input.claimId, INVALID_INPUT, MAX_ID)
+  const fence = int(input.fence, INVALID_INPUT, 1, MAX_SAFE - 1)
+  const loaded = load(tx, subject, binding.team)
+  if (loaded.state === null) return Object.freeze([])
+  const state = loaded.state
+  const key = claimKey(binding, owner, claimId)
+  const record = state.claims[key]
+  if (record === undefined) return Object.freeze([])
+  if (record.fence !== fence) fail(OUTCOME_CONFLICT, 'claim fence mismatch')
+  if (record.ids.length === 0) return Object.freeze([])
+  const target = memberQueue(state, binding.member)
+  if (target === null) fail(MESSAGE_NOT_FOUND, 'message not found')
+  const messages = target.queue.messages.slice()
+  const released: StoredMessage[] = []
+  for (const messageId of record.ids) {
+    const found = locate(state.queues, messageId)
+    if (found === null || found.qi !== target.index) fail(INVALID_STATE, 'claim receipt message missing')
+    const current = messages[found.mi]
+    if (current === undefined) fail(INVALID_STATE, 'claim receipt message missing')
+    const meta = current.claim
+    if (
+      current.status !== 'claimed' || meta === null || meta.id !== claimId ||
+      meta.owner !== owner || meta.fence !== fence
+    ) fail(OUTCOME_CONFLICT, 'claim cannot be released')
+    const updated: StoredMessage = Object.freeze({ ...current, status: 'queued', detail: null, claim: null })
+    messages[found.mi] = updated
+    released.push(updated)
+  }
+  const claims = Object.freeze({
+    ...state.claims,
+    [key]: Object.freeze({ ...record, ids: Object.freeze([]) }),
+  })
+  const next = changeQueue(
+    state,
+    target.index,
+    withQueue(target.queue, messages, target.queue.head),
+    claims,
+  )
+  save(tx, subject, loaded.row, next)
+  for (const message of released) {
+    tx.append(subject, `message:${message.id}:released:${fence}`, 'message.released', Object.freeze({
+      id: message.id, sequence: message.sequence, recipient: message.recipient, claimId, fence,
+    }))
+  }
+  return Object.freeze(released.map(publicOf))
 }
 function applyOutcomes(tx: MessageTransaction, subject: string, binding: MessageBinding, owner: string, input: readonly MessageOutcome[]): readonly Message[] {
   if (!Array.isArray(input) || input.length > MAX_BATCH) fail(INVALID_INPUT, 'invalid outcomes')
@@ -437,6 +490,7 @@ export function createMessages(repository: MessageRepository, options: Readonly<
   const run = <T>(action: (tx: MessageTransaction, binding: MessageBinding, directory: ReadonlySet<string>) => T): T => repository.transaction((tx) => action(tx, injected, verify(tx)))
   const submit = (input: SubmitMessage): Message => run((tx, binding, directory) => submitMessage(tx, subject, binding, input, directory))
   const claim = (input: ClaimRequest): ClaimReceipt => run((tx, binding) => claimMessages(tx, subject, binding, owner, input))
+  const release = (input: ClaimRelease): readonly Message[] => run((tx, binding) => releaseMessages(tx, subject, binding, owner, input))
   const recordOutcomes = (input: readonly MessageOutcome[]): readonly Message[] => run((tx, binding) => applyOutcomes(tx, subject, binding, owner, input))
   const recoverUnknown = (...args: readonly never[]): readonly Message[] => repository.transaction((tx) => {
     if (args.length) fail(INVALID_INPUT, 'recovery accepts no user input')
@@ -445,6 +499,6 @@ export function createMessages(repository: MessageRepository, options: Readonly<
   })
   const query = (input?: Readonly<{ recipient?: string, afterSequence?: number, limit?: number }>): MailboxProjection => run((tx, binding) => queryMessages(tx, subject, binding, input))
   const events = (after?: number, limit?: number): readonly MessageEventRow[] => run((tx, binding) => readEvents(tx, subject, binding, after, limit))
-  return Object.freeze({ submit, claim, recordOutcomes, recoverUnknown, query, events })
+  return Object.freeze({ submit, claim, release, recordOutcomes, recoverUnknown, query, events })
 }
 export type MessageService = ReturnType<typeof createMessages>

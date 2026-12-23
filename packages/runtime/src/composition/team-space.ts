@@ -8,9 +8,10 @@ import { prepareSession, templateOf, type ActiveSession, type Definitions } from
 import { createAgent, resumeAgent, type ManagedAgent, type ManagedHost } from './agents.ts'
 import type { TeamRuntime } from './config.ts'
 import { createTeamDirectory } from './directory.ts'
+import { permissionSubject } from './membership.ts'
 import { createSignals, type Signals } from './signals.ts'
 import { choiceOf, planTeam } from './team-plan.ts'
-import { closedBinding } from './team-policy.ts'
+import { closedBinding, teamBinding } from './team-policy.ts'
 import { teamDashboard } from './team-dashboard.ts'
 import { rememberEvent } from './team-events.ts'
 import type { PulseSample } from './pulse.ts'
@@ -53,6 +54,12 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
 
   function check(current: Confirmation): void {
     if (closed || !current()) throw new Error('Team operation cancelled')
+  }
+  async function settle(access: ActiveSession['access'], current: Confirmation): Promise<void> {
+    while (access.applying()) {
+      await access.settled()
+      check(current)
+    }
   }
   function track<T>(task: () => Promise<T>): Promise<T> {
     if (closed) return Promise.reject(new Error('Team is stopped'))
@@ -119,6 +126,15 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     const template = templateOf(record, link)
     const active = sessions.get(id)
     if (active?.access.ready()) return active
+    // A published session that still owns the host agent is not stale. It may
+    // be in the middle of a permission replacement; destroying it here would
+    // cancel that work. Wait for the replacement and otherwise leave it intact.
+    if (active && active.signals === signals && host.agents.get(id) === active.agent) {
+      check(current)
+      await settle(active.access, current)
+      if (active.access.ready()) return active
+      throw new Error('Team session not ready')
+    }
     await pool.retire(id)
     check(current)
     const plan = await planTeam(host, record.blueprint.source, record.plan)
@@ -157,6 +173,7 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     } else pending.callers.add(current)
     const session = await pending.task
     check(current)
+    if (sessions.get(key) === session) await settle(session.access, current)
     if (sessions.get(key) !== session || !session.access.ready()) throw new Error('Team session retired')
     return session
   }
@@ -241,6 +258,58 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     const generation = active?.access.generation()
     if (!active || active.signals !== signals || !generation || !runtime.installation) return null
     return shellAccess(active, generation, runtime.installation)
+  }
+
+  // Resolve an existing member session without creating, resuming or retiring
+  // anything. A permission replacement that is still running is allowed to
+  // finish first; a replacement that ended without a ready session stays
+  // untouched and is reported as unavailable.
+  async function recipient(target: Target, member: string, current: Confirmation) {
+    const { signals, record } = await locate(target, current)
+    const link = memberLink(signals.repository, record, member)
+    templateOf(record, link)
+    check(current)
+    const active = sessions.get(link.sessionId)
+    if (!active || active.signals !== signals) return null
+    if (active.access.ready()) return active
+    await settle(active.access, current)
+    if (active.access.ready()) return active
+    return null
+  }
+
+  // Read the durable permission snapshot without opening or resuming the
+  // target session. Pending or archived records are not published as live.
+  async function permissionFacts(target: Target, member: string, current: Confirmation) {
+    const { signals, record } = await locate(target, current)
+    const link = memberLink(signals.repository, record, member)
+    if (link.role !== 'member') throw new Error('Expected a Team member')
+    const subject = permissionSubject(link.team, member)
+    const { row, lease } = signals.repository.transaction(tx => ({
+      row: tx.get(subject),
+      lease: tx.get('activation:' + subject),
+    }))
+    if (
+      !row ||
+      row.pending !== null ||
+      row.appliedRevision !== row.revision ||
+      row.value.open !== true
+    ) throw new Error('Member permissions unavailable')
+    check(current)
+    const template = templateOf(record, link)
+    const generation =
+      lease && Number.isSafeInteger(lease.revision) && lease.revision > 0 ? lease.revision : 0
+    const binding = teamBinding({
+      link,
+      template,
+      workspace: record.entry.workspace,
+      installation: runtime.installation,
+      blueprint: record.blueprint,
+      webAvailable: !!host.web,
+    }, { subject, revision: row.revision, generation, value: row.value })
+    return {
+      revision: row.revision,
+      tools: binding.snapshot.tools.map(tool => tool.capability.key),
+    }
   }
 
   async function stop(): Promise<void> {
@@ -359,6 +428,10 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
         check(current)
         return inspectPermissions(signals, record, sessions, member)
       }),
+    permissionFacts: (target: Target, member: string, current: Confirmation) =>
+      track(() => permissionFacts(target, member, current)),
+    recipient: (target: Target, member: string, current: Confirmation) =>
+      track(() => recipient(target, member, current)),
     read: (target: Target, current: Confirmation) => track(() => locate(target, current)),
     open: (target: Target, current: Confirmation, member?: string) =>
       track(async () => {
