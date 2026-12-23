@@ -3,5 +3,6 @@
   "repair": "dev/engineering/v040/deliveries/R7.3.json",
   "retrial": "dev/engineering/v040/deliveries/R7.4.json",
   "second": "dev/engineering/v040/deliveries/R7.5.json",
+  "upgrade": "dev/engineering/v040/deliveries/R7.6.json",
   "formal": "dev/engineering/v040/deliveries/R7.2.json"
 }
