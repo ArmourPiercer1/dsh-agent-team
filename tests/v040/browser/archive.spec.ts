@@ -7,7 +7,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { withTeamWeb } from '../support/team-web.mjs'
 import { button, inspect, tab } from '../support/review-web.mjs'
-import { source } from '../host/team-kit.mjs'
 
 test('Old team sessions show the archive notice and archived history opens without a Team open call', async () => {
   let models = 0
@@ -17,14 +16,20 @@ test('Old team sessions show the archive notice and archived history opens witho
       return [{ type: 'text', text: 'unexpected turn' }]
     },
     exercise: async ({ page, workspace }) => {
-      const input = { workspace, source: (await source()).source }
-      const { digest } = await inspect(page, 'preview', input)
+      const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+      await click('新建团队')
+      await page.getByRole('radio').first().check()
+      await click('下一步')
       const newTeamName = '新版团队甲'
-      const { sessionId: leaderSessionId } = await inspect(page, 'create', {
-        ...input,
-        digest,
-        name: newTeamName,
-      })
+      await page.getByRole('textbox', { name: '团队名称' }).fill(newTeamName)
+      await click('创建团队')
+      const teamTab = tab(page, '团队')
+      const chatTab = tab(page, '对话')
+      await teamTab.waitFor({ timeout: 9000 })
+      const listed = await inspect(page, 'list', { workspace })
+      const created = listed.items.find((item: { name: string }) => item.name === newTeamName)
+      assert.ok(created, 'created team must be listed')
+      const leaderSessionId = created.leaderSessionId
 
       const endpoint = '**/dsh-agent-team/v040'
       const calls: string[] = []
@@ -74,14 +79,8 @@ test('Old team sessions show the archive notice and archived history opens witho
       }
       await page.route(endpoint, handle)
       try {
-        await button(page, '历史团队').click()
-        const historyDialog = page.getByRole('dialog', { name: '历史团队' })
-        await historyDialog.getByRole('button', { name: newTeamName, exact: true }).click()
-        await historyDialog.waitFor({ state: 'hidden' })
-        const teamTab = tab(page, '团队')
-        const chatTab = tab(page, '对话')
-
         await teamTab.click()
+        await button(page, '刷新团队').click()
         let notice = page.getByRole('region', { name: '此团队由旧版 Team 创建' })
         await notice.waitFor()
         await notice
