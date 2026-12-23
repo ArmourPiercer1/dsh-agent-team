@@ -14611,3 +14611,7 @@ c7a982be90bd109d0daa255dfd5a0a6fd0979c8c 在隔离的 rc.1 上复现旧入口丢
 ## 2026-12-23　alpha.6 规划切换许可
 
 - 沿共享链登记 `shared-alpha6-grant`，记录独立评审通过的 alpha.6 计划提案 `9f974d22920c9b44e1f15144c973426b2aba2d54`；此前批准为 `0f4ebb23a74e1246b7b74dabaa26378b5ed9e3a1`，计划、排程与发布检查在本提交前保持不变。
+
+## 2026-12-23　alpha.6 版本识别与发布证据映射
+
+- 沿共享链登记 `shared-alpha6-release`：版本识别改为 alpha.6，旧 alpha.3/alpha.4/alpha.5 仍可构建且不能重打标签；新增 `dev/engineering/v040/targets/release-evidence.json` 统一映射试用/修复/复验/二次修复/正式回执；alpha.6 试用标签要求 R7.5 独立判定，正式版另行要求 R7.2。

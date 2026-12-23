@@ -1,0 +1,34 @@
+{
+  "node": "shared-alpha6-release",
+  "base": "1b783eb52becf8cc485cd5b4707c58a687cccf2a",
+  "commit": "3bbbe357df2ef48e9704e086d929e50ad7e0338d",
+  "paths": [
+    "dev/engineering/v040/targets/release-evidence.json",
+    "scripts/v040/distribution.mjs",
+    "scripts/v040/release-version.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/distribution.selfcheck.mjs",
+    "tests/v040/support/exports.selfcheck.mjs",
+    "tests/v040/support/mainline.selfcheck.mjs",
+    "tests/v040/support/release-version.selfcheck.mjs"
+  ],
+  "verifier": "Release contract and package closure checks with independent PR replay",
+  "operations": [
+    "Recognize alpha.6 as the next trial version while keeping alpha.3 through alpha.5 buildable and untagged beyond their records.",
+    "Centralize trial evidence paths in dev/engineering/v040/targets/release-evidence.json and require R7.5 independent judgment for alpha.6."
+  ],
+  "upstream": {
+    "shared-alpha6-grant": "1844287d52756fcf20c88ae01d647f1b61d9eaf2"
+  },
+  "actor": "alpha6lead",
+  "start": "fb814c6f77fbf485741b5cac3f0f2dbe2afb12d2",
+  "branch": "codex/v040-alpha6-release",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "97 support selfchecks passed with alpha.6 version recognition, release-evidence mapping, and earlier trial tags preserved; alpha.6 requires separate R7.5 delivery."
+  }
+}
