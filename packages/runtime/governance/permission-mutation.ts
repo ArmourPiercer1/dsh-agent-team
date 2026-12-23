@@ -575,6 +575,14 @@ function parseStored(value: unknown): Override[] {
   return overrides
 }
 
+// capabilities.permissions is the template's initial rule layer. Once an
+// instance override replaces one action, that action must stop being limited
+// by the initial row; the remaining hard rows still bound the replacement.
+function permissiveRule(action: Action): RuleValue {
+  if (action === 'read' || action === 'write') return { allow: ['/'], default: 'deny' }
+  return 'allow'
+}
+
 function parseChange(value: unknown): ChangeInput {
   const raw = exact(value, ['expectedRevision', 'key', 'action', 'value'], [], 'permission change')
   const expectedRevision = raw.expectedRevision
@@ -623,6 +631,16 @@ function compileOverrides(base: PolicyInput, overrides: readonly Override[]): Bu
     const instance = copyInstance(override.instance)
     if (Object.keys(instance).length === 0) fail('override instance must not be empty')
     instances.set(index, instance)
+  }
+  for (const [index, instance] of instances) {
+    const tool = prepared.tools[index]
+    if (tool === undefined) fail('override references an unbound tool')
+    const hard = tool.hard
+    if (!Array.isArray(hard)) continue
+    for (const limit of hard) {
+      if (!isPlainRecord(limit) || limit.source !== 'member-permissions' || !isPlainRecord(limit.rules)) continue
+      for (const action of Object.keys(instance) as Action[]) limit.rules[action] = permissiveRule(action)
+    }
   }
   const tools = prepared.tools.map((tool, index): Record<string, unknown> => {
     const instance = instances.get(index)
@@ -698,6 +716,12 @@ function effectiveRules(snapshot: Snapshot, key: ToolKey, effects: readonly Acti
     if (value !== undefined) putRule(rules, action, value)
   }
   return rules
+}
+
+function memberPermissionRules(base: PolicyInput, key: ToolKey): Rules | undefined {
+  const id = keyId(key)
+  const tool = base.tools.find(item => keyId(item.key) === id)
+  return tool?.hard.find(limit => limit.source === 'member-permissions')?.rules
 }
 
 function callable<T>(owner: object, value: unknown, label: string): T {
@@ -798,13 +822,38 @@ async function executeChange(config: Config, auth: unknown, input: unknown): Pro
     const next = changedOverrides(currentOverrides, request.key, request.action, request.value)
     const target = compileOverrides(base, next)
     const limits = config.envelope(actor, copyKey(request.key))
+    const targetRules = effectiveRules(target.snapshot, request.key, capability.effects)
     const verdict = checkMutation({
       current: effectiveRules(current.snapshot, request.key, capability.effects),
-      target: effectiveRules(target.snapshot, request.key, capability.effects),
+      target: targetRules,
       capability,
       actor,
     }, limits)
     if (!verdict.ok) fail(verdict.reason)
+    // capabilities.permissions is an initial layer. While the action has no
+    // instance override, its effective current rule is the intersection of the
+    // template and that layer. Checking the template alone would miss an
+    // expansion that stays inside the template but exceeds the initial rules.
+    const currentOverride = currentOverrides.find(entry => keyId(entry.key) === keyId(request.key))
+    const inherited = currentOverride === undefined || !Object.hasOwn(currentOverride.instance, request.action)
+    const permissions = inherited ? memberPermissionRules(base, request.key) : undefined
+    if (permissions !== undefined) {
+      const againstPermissions: MutableRules = {}
+      for (const action of ACTIONS) {
+        const value = ruleAt(targetRules, action)
+        if (value !== undefined) putRule(againstPermissions, action, value)
+      }
+      const permissionRule = ruleAt(permissions, request.action)
+      if (permissionRule === undefined) deleteRule(againstPermissions, request.action)
+      else putRule(againstPermissions, request.action, permissionRule)
+      const checked = checkMutation({
+        current: againstPermissions,
+        target: targetRules,
+        capability,
+        actor,
+      }, limits)
+      if (!checked.ok) fail(checked.reason)
+    }
     replacement = {
       expectedRevision: request.expectedRevision,
       value: storedRecord(next),

@@ -8,6 +8,7 @@ const MEMBER_CEILING_FIELDS: readonly string[] = ['templateId', 'io']
 const REMOVED_ENTRY_FIELDS: readonly string[] = ['shadowExecute']
 const REMOVED_EXECUTION_FIELDS: readonly string[] = ['kind', 'adapterId', 'runnerId']
 const AUTHORIZATIONS = ['allow', 'ask', 'deny'] as const
+const SHELL_TOOLS: readonly string[] = ['bash', 'pwsh']
 const IMPLEMENTATION_ORIGINS = [
   'dsh-native',
   'team-trusted-extension',
@@ -89,6 +90,13 @@ function decodeToolBinding(value: unknown, path: string): Obj {
     `${path}.authorization`,
     AUTHORIZATIONS,
   )
+  if (authorization === 'ask' && !SHELL_TOOLS.includes(name)) {
+    invalid(
+      `${path}.authorization`,
+      `authorization 'ask' is only consumable for shell tools (bash, pwsh); '${name}' has no approval consumer`,
+      'UNSUPPORTED_ASK_AUTHORIZATION',
+    )
+  }
   const io = ioBlock(required(entry, 'io', path), `${path}.io`)
   const execution = decodeExecution(required(entry, 'execution', path), `${path}.execution`)
 

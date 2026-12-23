@@ -126,21 +126,24 @@ function networkLane(raw: unknown, path: string): Obj {
   rejectForeignKeys(lane, path, allowed, NETWORK_GROUPS, 'network')
 
   const out: Obj = { mode }
+  const fallback = (value: unknown): 'ask' | 'deny' => {
+    const declared = oneOf(value, `${path}.default`, NETWORK_DEFAULTS)
+    if (declared === 'ask') {
+      invalid(
+        `${path}.default`,
+        "network default 'ask' has no approval consumer in this version; declare network access as 'deny'",
+        'UNSUPPORTED_NETWORK_ASK',
+      )
+    }
+    return declared
+  }
   if (mode === 'restricted') {
     out['allow'] = locatorList(required(lane, 'allow', path), `${path}.allow`)
     out['ask'] = locatorList(required(lane, 'ask', path), `${path}.ask`)
     out['deny'] = locatorList(required(lane, 'deny', path), `${path}.deny`)
-    out['default'] = oneOf(
-      required(lane, 'default', path),
-      `${path}.default`,
-      NETWORK_DEFAULTS,
-    )
+    out['default'] = fallback(required(lane, 'default', path))
   } else if (mode === 'deny') {
-    out['default'] = oneOf(
-      required(lane, 'default', path),
-      `${path}.default`,
-      NETWORK_DEFAULTS,
-    )
+    out['default'] = fallback(required(lane, 'default', path))
   }
 
   return out
