@@ -20,6 +20,7 @@
     "dev/engineering/v040/targets/registration-handoff.json",
     "dev/engineering/v040/targets/operational-handoff.json",
     "dev/engineering/v040/targets/callback-handoff.json",
+    "dev/engineering/v040/targets/release-evidence.json",
     "tests/v040/support/",
     "packages/policy/package.json",
     "packages/execution/package.json",

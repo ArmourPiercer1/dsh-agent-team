@@ -754,6 +754,35 @@
     "judge": "independent"
   },
   {
+    "node": "R7.5",
+    "asOf": "2026-12-23",
+    "paths": [
+      "package.json",
+      "pnpm-lock.yaml",
+      "README.md",
+      "AGENTS.md",
+      "docs/",
+      ".agents/skills/",
+      "dist/",
+      "packages/session-guard/package.json",
+      "packages/session-guard/src/",
+      "packages/session-guard/dist/",
+      "packages/client/composition-shim/",
+      "packages/client/src/",
+      "packages/dsh-adapter/src/",
+      "packages/domain/",
+      "packages/execution/src/",
+      "packages/policy/src/",
+      "packages/runtime/src/",
+      "packages/runtime/governance/",
+      "packages/storage/src/",
+      "tests/v040/",
+      ".gitignore"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R7.5.json",
+    "judge": "independent"
+  },
+  {
     "node": "R7.2",
     "asOf": "2026-12-21",
     "paths": [
