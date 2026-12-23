@@ -49,6 +49,13 @@ test('Old team sessions show the archive notice and archived history opens witho
           return route.fallback()
         }
         if (body?.action) calls.push(body.action)
+        if (body?.action === 'identify') {
+          return route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ value: null }),
+          })
+        }
         if (body?.action === 'compatibility') {
           return route.fulfill({
             status: 200,
@@ -67,6 +74,10 @@ test('Old team sessions show the archive notice and archived history opens witho
       }
       await page.route(endpoint, handle)
       try {
+        await button(page, '历史团队').click()
+        const historyDialog = page.getByRole('dialog', { name: '历史团队' })
+        await historyDialog.getByRole('button', { name: newTeamName, exact: true }).click()
+        await historyDialog.waitFor({ state: 'hidden' })
         const teamTab = tab(page, '团队')
         const chatTab = tab(page, '对话')
 
