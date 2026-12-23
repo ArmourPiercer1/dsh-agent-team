@@ -107,3 +107,13 @@
 | [#1010](https://github.com/ArmourPiercer1/dsh-agent-team/issues/1010) | `v040-a6-1010-release`、`v040-a6-1010-senders` | 未实际提交的 claim 安全释放回队列并保留 fence；取消或阻塞的发送者不连带其他发送者消息失败。 |
 | [#1011](https://github.com/ArmourPiercer1/dsh-agent-team/issues/1011) | `v040-a6-approval-active-cap`、`v040-a6-approval-record-cleanup` | 活动审批上限 16，subject/团队记录上限 256/1024；仅清理无 invocation 的 expired/revoked，已消费事实保留。 |
 | [#1012](https://github.com/ArmourPiercer1/dsh-agent-team/issues/1012) | `v040-a6-1012-chunks`、`v040-a6-1012-invalid` | team-http 分片收集后一次 join，保留 1 MiB 上限、UTF-8 与 JSON 错误语义。 |
+
+## 同 Home 升级兼容与旧会话归档（alpha.7）
+
+| 来源 | 验收场景 | 已核对的范围与限制 |
+| --- | --- | --- |
+| 用户 2026-12-23 升级要求 | `v040-a7-legacy-upgrade`、`v040-storage-legacy-reader-1` | 同一 `DSH_HOME` 中已知合法 v0.3.6 单文件或逐记录旧 Team 数据只读保留，新域独立创建；旧会话历史可读但 follow-up 不触发模型调用、可见工具为空、工具守卫拒绝执行；普通会话和新团队正常；旧文件 bytes/mode/uid/ino/size/mtime 与无新文件校验不变。 |
+| 旧会话归档说明 | `v040-a7-legacy-upgrade`、`v040-r76-archive-ui` | 真实宿主 RPC 返回 ordinary/legacy(Leader+Member)/new/conflict；Team 标签显示“此团队由旧版 Team 创建”和“新建团队”，冲突显示诊断；历史团队按新版/旧版已归档分组，归档条目直接打开宿主会话而不调用 Team open。浏览器用例的 compatibility/archived 响应由测试拦截提供，端到端真实宿主数据由前述主机用例覆盖。 |
+| 未知/损坏旧数据与冲突 | `v040-a7-legacy-malformed`、`v040-storage-legacy-reader-2` | 畸形、不完整、版本不符、身份冲突、符号链接、`team-state` 与未知旧形态抛出 `LegacyTeamDataError`，不安装 Team runtime 且字节不变；冲突绑定拒绝接管并保持归档保护。 |
+| 独立蓝图兼容 | `v040-a7-legacy-blueprint`、`v040-independent-blueprint-grammar` | 独立 v3–v7 蓝图仍可新建团队；v1/v2 保持 `SCHEMA_VERSION_MISMATCH` 与字段拒绝；旧 Team 保存的快照、权限与审批永不接续。 |
+| 验证边界 | `v040-a7-legacy-upgrade` | 归档保证只针对可识别合法 v0.3.6 数据；未知/损坏旧数据不宣称归档并提示恢复或改用独立空位置；旧版与新版不得同时运行是操作前置，新版不探测旧进程也不锁/写旧库。 |
