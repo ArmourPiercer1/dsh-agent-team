@@ -37,4 +37,3 @@ In Leader, open member details and click “归档成员” (Archive member), th
 ## Upgrading from an older Team
 
 Stop the old DSH instance and plugin first. Recognized valid v0.3.6 Team data may remain in the same `DSH_HOME`: old data is preserved read-only, and old Leader or Member sessions keep readable host history but cannot start new model steps or execute tools. The Team tab on an old session explains that it was created by the older Team and offers a New Team action. History groups new teams and archived legacy teams. Old teams, members, tasks, grants and stored blueprint snapshots are not restored or inherited; standalone blueprint files valid for the current v3-v7 format can create new teams. Unknown, corrupt or unidentifiable old data stops Team and asks you to preserve the directory and use a separate empty environment. Never run the old and new plugins together; to switch back, stop the new version first and open the original environment with the old version.
-
