@@ -78,6 +78,19 @@ type Page = {
   total: number
   nextAfter: number | null
 }
+export type LegacyTeamSummary = {
+  rootSessionId: string
+  name: string
+  workspace: string
+  createdAt: string
+  blueprintId: string
+  memberCount: number
+}
+export type SessionCompatibility =
+  | { kind: 'ordinary' }
+  | { kind: 'legacy'; role: 'leader' | 'member'; rootSessionId: string }
+  | { kind: 'conflict'; reason: string }
+  | { kind: 'new'; team: string; workspace: string }
 type ToolKey = { source: string; owner: string; name: string }
 export type Right = 'read' | 'write' | 'execute' | 'web'
 export type MemberRights = {
@@ -114,6 +127,8 @@ export type Requests = {
   list: [{ workspace: string; after?: number }, Page]
   preview: [{ workspace: string; source: string }, Preview]
   identify: [{ sessionId: string }, Target | null]
+  compatibility: [{ sessionId: string }, SessionCompatibility]
+  archived: [{ workspace: string }, readonly LegacyTeamSummary[]]
   show: [Target, Team]
   review: [Target & { member: string; id: string }, Detail | null]
   decide: [
