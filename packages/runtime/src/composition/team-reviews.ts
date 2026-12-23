@@ -78,9 +78,16 @@ export function readRequests(record: TeamRecord, signals: Signals, sessions: Ses
     const active = sessions.get(link.sessionId)
     if (!active) {
       try {
-        const result = repository.transaction(tx =>
-          recordedDecisions(tx, subject, record.leader, link, signals.clock.now()),
-        )
+        const result = repository.transaction(tx => {
+          // A session that is no longer open can never consume its old
+          // generation again (reopening always reserves a newer one). Retire
+          // those requests durably instead of reporting them as unverified
+          // pending rows forever.
+          for (const row of tx.approvals(subject)) {
+            if (row.status === 'pending') tx.decide(row, 'revoked')
+          }
+          return recordedDecisions(tx, subject, record.leader, link, signals.clock.now())
+        })
         history.push(...result.resolved)
         if (result.unverified) unavailable++
       } catch {

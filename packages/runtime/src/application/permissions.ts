@@ -81,6 +81,11 @@ type Gate = GateConfig & Readonly<{ state: GateState }>
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 const ACTIVATION_PREFIX = 'activation:'
+const TEAM_PERMISSION_PREFIX = 'dsh.permission.v1:'
+const WORK_STATE_PREFIX = 'dsh.work.v1:state:'
+// A pending permission revision records the value it would replace so an
+// archive can void an in-flight change without guessing the prior policy.
+const PREVIOUS_VALUE = 'dshPermissionPreviousValue'
 const MAX_SUBJECT_LENGTH = 255 - ACTIVATION_PREFIX.length
 const MAX_REASON = 256
 const ACTIVATION_KEYS = ['kind', 'subject', 'sessionId', 'instanceId', 'role', 'team', 'member', 'policyRevision'] as const
@@ -345,6 +350,129 @@ async function stopPrevious(gate: Gate, previous: OpenState | null): Promise<Bou
   return closeChecked(gate, previous.revision, previous.generation)
 }
 
+type StoredApproval = Readonly<{ status: string; id: string }>
+type ApprovalCapable = {
+  approvals?(subject: string): readonly StoredApproval[]
+  decide?(expected: unknown, next: 'revoked'): unknown
+}
+
+// Only Team member permission subjects own shell approvals. A generation or
+// permission revision change retires their still-pending requests: the old
+// activation can never consume them again. Consumed and decided facts are
+// never rewritten here.
+export function retirePendingApprovalsIn(tx: PermissionTransaction, subject: string): void {
+  if (!subject.startsWith(TEAM_PERMISSION_PREFIX)) return
+  const view = tx as PermissionTransaction & ApprovalCapable
+  if (typeof view.approvals !== 'function' || typeof view.decide !== 'function') return
+  for (const row of view.approvals(subject)) {
+    if (row !== null && typeof row === 'object' && row.status === 'pending') view.decide(row, 'revoked')
+  }
+}
+
+function archivedMember(gate: Gate, tx: PermissionTransaction): boolean {
+  if (!gate.subject.startsWith(TEAM_PERMISSION_PREFIX)) return false
+  const state = tx.get(WORK_STATE_PREFIX + gate.team)
+  if (state === null || !record(state.value)) return false
+  const members = own(state.value, 'members')
+  if (!Array.isArray(members)) return false
+  for (const member of members) {
+    if (!record(member) || own(member, 'id') !== gate.actor.member) continue
+    const status = own(member, 'status')
+    return status === 'ARCHIVED' || status === 'DISPOSED'
+  }
+  return false
+}
+
+function readPreviousPermissionValue(pending: Data): Data {
+  const previous = own(pending, PREVIOUS_VALUE)
+  if (!record(previous) || typeof own(previous, 'open') !== 'boolean') {
+    throw new Error('pending permission change has no recoverable previous value')
+  }
+  return previous
+}
+
+function ensureActivationLease(tx: PermissionTransaction, subject: string, actor: Binding, policyRevision: number): void {
+  const key = `${ACTIVATION_PREFIX}${subject}`
+  const existing = tx.get(key)
+  if (existing !== null) {
+    const lease = readActivation(existing, key, subject)
+    if (lease === null || !sameBinding(lease.value, actor)) {
+      throw new Error('member permission activation lease is invalid')
+    }
+    return
+  }
+  tx.create(key, Object.freeze({
+    kind: 'permission-activation',
+    subject,
+    sessionId: actor.sessionId,
+    instanceId: actor.instanceId,
+    role: actor.role,
+    team: actor.team,
+    member: actor.member,
+    policyRevision,
+  }))
+}
+
+function rewritePermissionState(tx: PermissionTransaction, subject: string, actor: Binding, open: boolean): void {
+  const row = tx.get(subject)
+  if (row === null || row.subject !== subject) throw new Error('member permissions are unavailable')
+  let next: SubjectRecord
+  if (row.pending !== null) {
+    const previous = readPreviousPermissionValue(row.pending)
+    const settled = tx.applied(row)
+    if (
+      settled.subject !== subject || settled.revision !== row.revision
+      || settled.appliedRevision !== row.revision || settled.pending !== null
+      || !sameJson(settled.value, row.value)
+    ) {
+      throw new Error('storage permission settle invariant failed')
+    }
+    const value: Data = Object.freeze({ ...previous, open })
+    next = tx.change(settled, value, null)
+    if (
+      next.subject !== subject || next.revision !== settled.revision + 1
+      || next.appliedRevision !== next.revision || next.pending !== null
+      || !sameJson(next.value, value)
+    ) {
+      throw new Error('storage permission archive invariant failed')
+    }
+  } else {
+    if (row.appliedRevision !== row.revision) throw new Error('member permission revision is inconsistent')
+    const current = openOf(row.value)
+    if (current === null) throw new Error('member permission value is invalid')
+    if (current === open) {
+      ensureActivationLease(tx, subject, actor, row.revision)
+      return
+    }
+    const value: Data = Object.freeze({ ...row.value, open })
+    next = tx.change(row, value, null)
+    if (
+      next.subject !== subject || next.revision !== row.revision + 1
+      || next.appliedRevision !== next.revision || next.pending !== null
+      || !sameJson(next.value, value)
+    ) {
+      throw new Error('storage permission archive invariant failed')
+    }
+  }
+  ensureActivationLease(tx, subject, actor, next.revision)
+}
+
+// Archive and restore run inside the caller's Team transaction. An in-flight
+// permission revision is settled and discarded in favour of the value that was
+// active before it, so it can never be replayed after the member reopens.
+export function closePermissionForArchive(
+  tx: PermissionTransaction, subject: string, actor: PermissionActor,
+): void {
+  rewritePermissionState(tx, subject, actor, false)
+  retirePendingApprovalsIn(tx, subject)
+}
+
+export function reopenPermissionForRestore(
+  tx: PermissionTransaction, subject: string, actor: PermissionActor,
+): void {
+  rewritePermissionState(tx, subject, actor, true)
+}
+
 function allocate(gate: Gate, row: SubjectRecord, expected: ExpectedLease | null): Allocation {
   try {
     return gate.repository.transaction<Allocation>((tx) => {
@@ -372,6 +500,9 @@ function allocate(gate: Gate, row: SubjectRecord, expected: ExpectedLease | null
         || !sameBinding(lease.value, gate.actor) || lease.value.policyRevision !== row.revision) {
         throw new Error('activation reservation invariant failed')
       }
+      // A new generation makes every older pending shell approval
+      // unconsumable. Retire them explicitly instead of hiding them forever.
+      retirePendingApprovalsIn(tx, gate.subject)
       return { status: 'ok', generation: saved.revision }
     })
   } catch (error) {
@@ -571,20 +702,26 @@ async function replacePermission(gate: Gate, raw: ReplaceInput): Promise<Revocat
   if (state === null) return { status: 'refused', reason: 'permission gate is not open' }
   gate.state.busy = true
   try {
-    let result: Readonly<{ kind: 'pending'; row: SubjectRecord }> | Readonly<{ kind: 'refused' }> | Readonly<{ kind: 'stale' }>
+    let result:
+      | Readonly<{ kind: 'pending'; row: SubjectRecord }>
+      | Readonly<{ kind: 'refused' }>
+      | Readonly<{ kind: 'stale' }>
+      | Readonly<{ kind: 'archived' }>
     try {
       result = gate.repository.transaction((tx) => {
         if (!actorMatches(gate, tx) || gate.state.open !== state) return { kind: 'stale' as const }
+        if (archivedMember(gate, tx)) return { kind: 'archived' as const }
         const current = tx.get(gate.subject)
         if (current === null || current.subject !== gate.subject || !usable(gate, current, state.revision)
           || !sameJson(current.value, state.value) || !currentLease(gate, tx, state.revision, state.generation)) {
           return { kind: 'stale' as const }
         }
         if (current.revision !== input.expectedRevision) return { kind: 'refused' as const }
-        const next = tx.change(current, input.value, input.intent)
+        const storedIntent: Data = Object.freeze({ ...input.intent, [PREVIOUS_VALUE]: current.value })
+        const next = tx.change(current, input.value, storedIntent)
         if (next.subject !== gate.subject || next.revision !== state.revision + 1
           || next.appliedRevision !== state.revision || next.pending === null
-          || !sameJson(next.value, input.value) || !sameJson(next.pending, input.intent)
+          || !sameJson(next.value, input.value) || !sameJson(next.pending, storedIntent)
           || openOf(next.value) !== openOf(input.value)) {
           throw new Error('storage change invariant failed')
         }
@@ -596,6 +733,10 @@ async function replacePermission(gate: Gate, raw: ReplaceInput): Promise<Revocat
       return paused(gate, false, null, state.generation, true, withCleanup(detail(error, 'revocation intent was not recorded'), cleanup))
     }
     if (result.kind === 'refused') return { status: 'refused', reason: 'permission revision conflict' }
+    if (result.kind === 'archived') {
+      reset(gate)
+      return { status: 'refused', reason: 'member is archived' }
+    }
     if (result.kind === 'stale') {
       reset(gate)
       const cleanup = await closeChecked(gate, state.revision, state.generation)
