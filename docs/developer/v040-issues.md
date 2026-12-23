@@ -91,3 +91,19 @@
 | [#836](https://github.com/ArmourPiercer1/dsh-agent-team/issues/836) | `V040-STORAGE-IDENTITY-01`、`R4.0-hot-journal` | 验证独占、异常退出后的日志与恢复。旧锁文件不迁移，不修改旧世界遗留锁。 |
 | [#831](https://github.com/ArmourPiercer1/dsh-agent-team/issues/831) | `V040-BOOTSTRAP-01`、`v040-r51-lifecycle-3` | 空环境独立启用，不以旧锚点会话为前置条件。 |
 | [#502](https://github.com/ArmourPiercer1/dsh-agent-team/issues/502) | `schedule.dispatch`、`selector.callers`、`v040-tool-extension-1` | 验证并行路径、受影响测试和工具扩展。重构分派规则留作历史记录，不继续用于主线日常开发。 |
+
+## alpha.5 后审计与并发修复（alpha.6）
+
+| 工单 | 验收场景 | 已核对的范围与限制 |
+| --- | --- | --- |
+| [#998](https://github.com/ArmourPiercer1/dsh-agent-team/issues/998) | `v040-a6-stale-approval`、`v040-a6-stale-approval-absent` | 重开/重启使成员权限 generation 改变时，旧 pending shell 审批持久转为 revoked；dashboard 可恢复 complete，已消费和已决定事实不改写。 |
+| [#1002](https://github.com/ArmourPiercer1/dsh-agent-team/issues/1002) | `v040-a6-unsupported-nonshell-ask`、`v040-a6-unsupported-network-ask`、`v040-a6-shell-ask-valid` | 非 shell 工具绑定 ask 与网络 default ask 在 decode/mapping 阶段带字段拒绝；shell bash ask 仍合法。 |
+| [#1003](https://github.com/ArmourPiercer1/dsh-agent-team/issues/1003) | `v040-a6-mutation-envelope-shell-rejected`、`v040-a6-mutation-envelope-file-retained` | shell/fingerprint 权限变更规则在蓝图解析前拒绝；既有 file 权限变更边界保留。 |
+| [#1005](https://github.com/ArmourPiercer1/dsh-agent-team/issues/1005) | `v040-a6-archive-permissions` | 归档与 work 状态在同一事务写入权限 open:false，恢复写回 open:true，不唤醒已归档成员。 |
+| [#1006](https://github.com/ArmourPiercer1/dsh-agent-team/issues/1006) | `v040-a6-1006-offline`、`v040-a6-1006-owner` | 只读权限查询与拒绝的离线 grant/revoke 不创建 host agent、不推进 generation；显式 open 才恢复。 |
+| [#1007](https://github.com/ArmourPiercer1/dsh-agent-team/issues/1007) | `v040-a6-member-permissions-initial`、`v040-a6-member-permissions-hard-limits`、`v040-a6-member-permissions-action-scope` | 模板 capabilities.permissions 作为初始规则，实例 override 可在真实 ceiling 与信封内替换；越界与未授权动作仍拒绝。 |
+| [#1008](https://github.com/ArmourPiercer1/dsh-agent-team/issues/1008) | `v040-a6-1008-window`、`v040-a6-1008-offline-send` | 权限替换中的活动会话被等待而非 retire；send 不触发目标重建，离线目标持久入队。 |
+| [#1009](https://github.com/ArmourPiercer1/dsh-agent-team/issues/1009) | `v040-a6-permission-archive-race` | 归档与 replace 并发时，归档拒绝/作废在途 pending 修订；恢复后旧 pending 不生效。 |
+| [#1010](https://github.com/ArmourPiercer1/dsh-agent-team/issues/1010) | `v040-a6-1010-release`、`v040-a6-1010-senders` | 未实际提交的 claim 安全释放回队列并保留 fence；取消或阻塞的发送者不连带其他发送者消息失败。 |
+| [#1011](https://github.com/ArmourPiercer1/dsh-agent-team/issues/1011) | `v040-a6-approval-active-cap`、`v040-a6-approval-record-cleanup` | 活动审批上限 16，subject/团队记录上限 256/1024；仅清理无 invocation 的 expired/revoked，已消费事实保留。 |
+| [#1012](https://github.com/ArmourPiercer1/dsh-agent-team/issues/1012) | `v040-a6-1012-chunks`、`v040-a6-1012-invalid` | team-http 分片收集后一次 join，保留 1 MiB 上限、UTF-8 与 JSON 错误语义。 |
