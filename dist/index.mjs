@@ -5,7 +5,7 @@ import { chmodSync, closeSync, constants, copyFileSync, fchmodSync, fstatSync, f
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { spawn, spawnSync } from "node:child_process";
-import { lstat, readFile, readdir, realpath } from "node:fs/promises";
+import { constants as constants$1, lstat, open, readFile, readdir, realpath } from "node:fs/promises";
 import { types } from "node:util";
 import { AsyncLocalStorage } from "node:async_hooks";
 //#region \0rolldown/runtime.js
@@ -942,7 +942,7 @@ const CHUNK = 65536;
 const READ_ONLY = constants.O_RDONLY | constants.O_NOFOLLOW;
 const CREATE_FILE = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW;
 const OPEN_DIRECTORY = constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW;
-function optionalLstat$1(path) {
+function optionalLstat$2(path) {
 	return lstatSync(path, { throwIfNoEntry: false });
 }
 function sameInode(left, right) {
@@ -978,7 +978,7 @@ function withPrivate(path, flags, label, run) {
 		assertPrivateFile$1(stats, label);
 		const result = run(fd, stats);
 		const after = fstatSync(fd);
-		const named = optionalLstat$1(path);
+		const named = optionalLstat$2(path);
 		if (named === void 0 || !sameInode(after, stats) || !sameInode(named, after) || after.size !== stats.size || after.mode !== stats.mode || after.uid !== stats.uid || after.nlink !== stats.nlink || after.mtimeMs !== stats.mtimeMs || after.ctimeMs !== stats.ctimeMs) throw new Error(`${label} changed during verification`);
 		return result;
 	} finally {
@@ -1066,7 +1066,7 @@ function checkStoredFormat(directory) {
 	readMarkerFile(directory);
 	const pageSize = verifyDatabaseHeader(join(directory, DATABASE));
 	const journal = join(directory, JOURNAL);
-	if (optionalLstat$1(journal)) verifyJournal(journal, pageSize);
+	if (optionalLstat$2(journal)) verifyJournal(journal, pageSize);
 }
 function verifyRecovery(loc, instanceId, verify) {
 	const databasePath = join(loc.directory, DATABASE);
@@ -1080,7 +1080,7 @@ function verifyRecovery(loc, instanceId, verify) {
 		const journalStamp = copyPrivateFile(journalPath, recoveryJournal);
 		verifyJournal(recoveryJournal, verifyDatabaseHeader(recoveryDatabase));
 		openVerified(recoveryDatabase, false, instanceId, verify).close();
-		if (optionalLstat$1(recoveryJournal) !== void 0) throw new Error("team journal was not recovered in isolation");
+		if (optionalLstat$2(recoveryJournal) !== void 0) throw new Error("team journal was not recovered in isolation");
 		const restored = withPrivate(recoveryDatabase, READ_ONLY, "recovered team database", (fd, stats) => scanPrivateFile(fd, stats));
 		if (readMarker(loc) !== instanceId) throw new Error("team marker changed before recovery");
 		withPrivate(databasePath, READ_ONLY, "team database", (dbFd, dbInfo) => {
@@ -1120,7 +1120,7 @@ function recoverInPlace(databasePath, journalPath, recovery, open) {
 				return scanPrivateFile(fd, stats);
 			});
 			if (restored.size !== recovery.restored.size || restored.digest !== recovery.restored.digest) throw new Error("team database recovery mismatch");
-			if (fstatSync(journalFd).nlink !== 0 || optionalLstat$1(journalPath) !== void 0) throw new Error("team journal was not recovered");
+			if (fstatSync(journalFd).nlink !== 0 || optionalLstat$2(journalPath) !== void 0) throw new Error("team journal was not recovered");
 			return db;
 		} catch (error) {
 			db.close();
@@ -1153,7 +1153,7 @@ function publishMarker(loc, instanceId) {
 		pinned = fstatSync(fd);
 		assertPrivateFile$1(pinned, "temporary team marker");
 		if (pinned.size !== bytes.length || !sameInode(pinned, lstatSync(temporaryPath))) throw new Error("temporary team marker changed before publication");
-		if (optionalLstat$1(markerPath) !== void 0) throw new Error("team marker already exists");
+		if (optionalLstat$2(markerPath) !== void 0) throw new Error("team marker already exists");
 		fixed();
 		linkSync(temporaryPath, markerPath);
 		fixed();
@@ -1176,7 +1176,7 @@ function publishMarker(loc, instanceId) {
 		if (handle !== void 0) attempt(() => closeSync(handle));
 		const original = pinned;
 		if (original !== void 0) attempt(() => {
-			const temporary = optionalLstat$1(temporaryPath);
+			const temporary = optionalLstat$2(temporaryPath);
 			if (temporary === void 0) return;
 			fixed();
 			if (!sameInode(temporary, original)) throw new Error("refusing to remove an unrecognized temporary team marker");
@@ -1224,7 +1224,7 @@ function initialize(loc) {
 	if (readMarker(loc) !== instanceId) throw new Error("team marker verification failed");
 	const db = openVerified(databasePath, false, instanceId);
 	try {
-		if (optionalLstat$1(journalPath) !== void 0) throw new Error("unfinished initialization journal");
+		if (optionalLstat$2(journalPath) !== void 0) throw new Error("unfinished initialization journal");
 		loc.check();
 		return {
 			db,
@@ -1247,13 +1247,13 @@ function resume(loc, expectedInstanceId, verify) {
 		verifyDatabaseHeader(databasePath);
 		openVerified(databasePath, true, instanceId, verify).close();
 		if (readMarker(loc) !== instanceId) throw new Error("team marker changed during open");
-		if (optionalLstat$1(journalPath) !== void 0) throw new Error("team journal appeared during verification");
+		if (optionalLstat$2(journalPath) !== void 0) throw new Error("team journal appeared during verification");
 	}
 	loc.check();
 	const db = recovery === void 0 ? openVerified(databasePath, false, instanceId, verify) : recoverInPlace(databasePath, journalPath, recovery, () => openVerified(databasePath, false, instanceId, verify));
 	try {
 		if (recovery !== void 0 && readMarker(loc) !== instanceId) throw new Error("team marker changed during recovery");
-		if (optionalLstat$1(journalPath) !== void 0) throw new Error(hasJournal ? "team journal was not recovered" : "unexpected team journal after open");
+		if (optionalLstat$2(journalPath) !== void 0) throw new Error(hasJournal ? "team journal was not recovered" : "unexpected team journal after open");
 		loc.check();
 		return {
 			db,
@@ -1288,7 +1288,7 @@ const owner = BigInt(process.getuid?.() ?? -1);
 function stop$1(message) {
 	throw new Error(message);
 }
-function hasCode(error, code) {
+function hasCode$1(error, code) {
 	return error instanceof Error && "code" in error && error.code === code;
 }
 function identity$1(info) {
@@ -1312,15 +1312,15 @@ function lstatExisting(value, label) {
 	try {
 		return lstatSync(value, { bigint: true });
 	} catch (error) {
-		if (hasCode(error, "ENOENT") || hasCode(error, "ENOTDIR")) stop$1(`${label} does not exist`);
+		if (hasCode$1(error, "ENOENT") || hasCode$1(error, "ENOTDIR")) stop$1(`${label} does not exist`);
 		throw error;
 	}
 }
-function optionalLstat(value) {
+function optionalLstat$1(value) {
 	try {
 		return lstatSync(value, { bigint: true });
 	} catch (error) {
-		if (hasCode(error, "ENOENT") || hasCode(error, "ENOTDIR")) return void 0;
+		if (hasCode$1(error, "ENOENT") || hasCode$1(error, "ENOTDIR")) return void 0;
 		throw error;
 	}
 }
@@ -1354,13 +1354,14 @@ function inside$2(parent, child) {
 	return rel === "" || rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
 }
 var LegacyTeamDataError = class extends Error {};
-function assertNoLegacy(home) {
-	if (optionalLstat(join(home, "storages"))?.isSymbolicLink()) stop$1("legacy storage parent is a symlink");
+function assertNoLegacy(home, allowLegacy) {
+	if (allowLegacy) return;
+	if (optionalLstat$1(join(home, "storages"))?.isSymbolicLink()) stop$1("legacy storage parent is a symlink");
 	for (const item of legacyPaths) {
-		const legacy = optionalLstat(join(home, item));
+		const legacy = optionalLstat$1(join(home, item));
 		if (legacy !== void 0) {
 			const message = `legacy Team data is present: ${item}`;
-			if (legacy.isSymbolicLink() || optionalLstat(join(home, domainName)) !== void 0) stop$1(message);
+			if (legacy.isSymbolicLink() || optionalLstat$1(join(home, domainName)) !== void 0) stop$1(message);
 			throw new LegacyTeamDataError(message);
 		}
 	}
@@ -1400,10 +1401,10 @@ function lockHome(fd) {
 	if (child.error) stop$1(`cannot lock home: ${child.error.message}`);
 	if (child.status !== 0) stop$1("home is already locked");
 }
-function domainPosition(home) {
-	assertNoLegacy(home);
+function domainPosition(home, allowLegacy) {
+	assertNoLegacy(home, allowLegacy);
 	const directory = join(home, domainName);
-	const existing = optionalLstat(directory);
+	const existing = optionalLstat$1(directory);
 	if (existing !== void 0) {
 		if (!existing.isDirectory() || existing.isSymbolicLink()) stop$1("storage must be a real directory");
 		if (realpathSync(directory) !== directory) stop$1("storage path must be canonical");
@@ -1414,13 +1415,13 @@ function domainPosition(home) {
 		existing
 	};
 }
-function inspectLocation(home) {
+function inspectLocation(home, allowLegacy = false) {
 	assertPrivate(canonicalDirectory(home, "home"), "home");
-	const { directory, existing } = domainPosition(home);
+	const { directory, existing } = domainPosition(home, allowLegacy);
 	if (!existing || !readEntries(directory, false).length) return void 0;
 	return directory;
 }
-function claimLocation(home, workspace, mode) {
+function claimLocation(home, workspace, mode, allowLegacy = false) {
 	if (mode !== "initialize" && mode !== "resume") stop$1("invalid storage mode");
 	const homeInfo = canonicalDirectory(home, "home");
 	assertPrivate(homeInfo, "home");
@@ -1430,7 +1431,7 @@ function claimLocation(home, workspace, mode) {
 	const homeId = identity$1(homeInfo);
 	const workspaceId = identity$1(workspaceInfo);
 	if (inside$2(home, workspace) || inside$2(workspace, home) || workspaceChain.includes(homeId) || homeChain.includes(workspaceId)) stop$1("workspace overlaps home");
-	const { directory, existing } = domainPosition(home);
+	const { directory, existing } = domainPosition(home, allowLegacy);
 	if (mode === "resume" && !existing) stop$1("cannot resume missing storage");
 	const homeHeld = holdDirectory(home, "home");
 	let domainHeld;
@@ -1440,8 +1441,8 @@ function claimLocation(home, workspace, mode) {
 		lockHome(homeHeld.fd);
 		if (!sameChain(readChain(home), homeChain)) stop$1("home path ancestors changed");
 		if (!sameChain(readChain(workspace), workspaceChain)) stop$1("workspace path ancestors changed");
-		assertNoLegacy(home);
-		const current = optionalLstat(directory);
+		assertNoLegacy(home, allowLegacy);
+		const current = optionalLstat$1(directory);
 		if (existing === void 0) {
 			if (current !== void 0) stop$1("storage appeared concurrently");
 		} else if (current === void 0 || identity$1(current) !== identity$1(existing)) stop$1("storage changed during validation");
@@ -1450,7 +1451,7 @@ function claimLocation(home, workspace, mode) {
 			try {
 				mkdirSync(directory, { mode: 448 });
 			} catch (error) {
-				if (hasCode(error, "EEXIST")) stop$1("storage appeared concurrently");
+				if (hasCode$1(error, "EEXIST")) stop$1("storage appeared concurrently");
 				throw error;
 			}
 			domainHeld = holdDirectory(directory, "storage");
@@ -1486,7 +1487,7 @@ function claimLocation(home, workspace, mode) {
 			if (realpathSync(home) !== home) stop$1("home path is no longer canonical");
 			if (!sameChain(readChain(home), homeChain)) stop$1("home path ancestors changed");
 			if (!sameChain(readChain(workspace), workspaceChain)) stop$1("workspace path ancestors changed");
-			assertNoLegacy(home);
+			assertNoLegacy(home, allowLegacy);
 			const namedDomain = lstatSync(directory, { bigint: true });
 			const heldDomain = fstatSync(domain.fd, { bigint: true });
 			if (identity$1(namedDomain) !== domainId || identity$1(heldDomain) !== domainId) stop$1("storage identity changed");
@@ -1682,8 +1683,17 @@ function createRepository(db, instanceId, check) {
 }
 //#endregion
 //#region packages/storage/src/index.ts
-function inspectStore(home) {
-	const directory = inspectLocation(home);
+function inspectOptions(value) {
+	if (value === void 0) return false;
+	if (typeof value !== "object" || value === null || Array.isArray(value)) throw new TypeError("invalid storage inspection options");
+	for (const key of Reflect.ownKeys(value)) if (key !== "allowLegacy") throw new TypeError(`unexpected storage inspection option: ${String(key)}`);
+	const allowLegacy = Object.getOwnPropertyDescriptor(value, "allowLegacy");
+	if (allowLegacy === void 0) return false;
+	if (!("value" in allowLegacy) || typeof allowLegacy.value !== "boolean") throw new TypeError("invalid allowLegacy option");
+	return allowLegacy.value;
+}
+function inspectStore(home, options) {
+	const directory = inspectLocation(home, inspectOptions(options));
 	if (!directory) return "empty";
 	checkStoredFormat(directory);
 	return "present";
@@ -1722,13 +1732,14 @@ function readBinding$2(db, sessionId, instanceId) {
 }
 function openStore(request) {
 	if (typeof request !== "object" || request === null || Array.isArray(request)) invalid$8("request");
-	const { home, workspace, mode, expectedInstanceId, sessionId } = request;
+	const { home, workspace, mode, expectedInstanceId, sessionId, allowLegacy } = request;
 	if (typeof home !== "string" || home.length === 0) invalid$8("home");
 	if (typeof workspace !== "string" || workspace.length === 0) invalid$8("workspace");
 	if (mode !== "initialize" && mode !== "resume") invalid$8("mode");
 	if (mode === "initialize" && (expectedInstanceId !== void 0 || sessionId !== void 0)) invalid$8("resume options");
 	if (expectedInstanceId !== void 0 && (typeof expectedInstanceId !== "string" || !UUID$3.test(expectedInstanceId))) invalid$8("expectedInstanceId");
 	if (sessionId !== void 0 && (typeof sessionId !== "string" || sessionId.trim().length === 0 || sessionId.trim().length > 512)) invalid$8("sessionId");
+	if (allowLegacy !== void 0 && typeof allowLegacy !== "boolean") invalid$8("allowLegacy");
 	const requestedSession = sessionId;
 	const proof = { value: null };
 	const verify = requestedSession === void 0 ? void 0 : (db, instanceId) => {
@@ -1736,7 +1747,7 @@ function openStore(request) {
 		if (previous !== null && (previous.sessionId !== next.sessionId || previous.instanceId !== next.instanceId || previous.role !== next.role || previous.team !== next.team || previous.member !== next.member)) throw new Error("session binding changed during storage open");
 		proof.value = next;
 	};
-	const location = claimLocation(home, workspace, mode);
+	const location = claimLocation(home, workspace, mode, allowLegacy === true);
 	let opened;
 	try {
 		opened = openDatabase(location, mode, expectedInstanceId, verify);
@@ -1811,16 +1822,17 @@ const CODES = /* @__PURE__ */ new Set([
 	"TEAM_PRESET_UNAVAILABLE",
 	"TEAM_LIFECYCLE_UNAVAILABLE",
 	"TEAM_STORAGE_FAILED",
+	"TEAM_LEGACY_CONFLICT",
 	"TEAM_DISPOSED",
 	"TEAM_CLEANUP_FAILED"
 ]);
-function isRecord$4(value) {
+function isRecord$5(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function objectValue$1(value) {
 	return value !== null && (typeof value === "object" || typeof value === "function");
 }
-function readValue(target, key) {
+function readValue$1(target, key) {
 	if (!objectValue$1(target)) return void 0;
 	try {
 		return Reflect.get(target, key);
@@ -1829,7 +1841,7 @@ function readValue(target, key) {
 	}
 }
 function isPlainRecord$2(value) {
-	if (!isRecord$4(value)) return false;
+	if (!isRecord$5(value)) return false;
 	try {
 		const prototype = Reflect.getPrototypeOf(value);
 		return prototype === Object.prototype || prototype === null;
@@ -1851,8 +1863,8 @@ function failTeam(code, phase, message, cause) {
 }
 function isTeamCompositionError(value) {
 	if (!(value instanceof Error)) return false;
-	const code = readValue(value, "code");
-	const phase = readValue(value, "phase");
+	const code = readValue$1(value, "code");
+	const phase = readValue$1(value, "phase");
 	return typeof code === "string" && CODES.has(code) && typeof phase === "string" && PHASES.has(phase);
 }
 function canonicalRoot(value, code, phase, message, cause) {
@@ -1901,8 +1913,8 @@ async function loadHomeResolver() {
 	} catch (cause) {
 		return failTeam("TEAM_HOME_MODULE_UNAVAILABLE", "home", "public DSH home path service is unavailable", cause);
 	}
-	if (!isRecord$4(loaded)) return failTeam("TEAM_HOME_MODULE_UNAVAILABLE", "home", "public DSH home path service is invalid");
-	const candidate = readValue(loaded, "resolveDshHome");
+	if (!isRecord$5(loaded)) return failTeam("TEAM_HOME_MODULE_UNAVAILABLE", "home", "public DSH home path service is invalid");
+	const candidate = readValue$1(loaded, "resolveDshHome");
 	if (typeof candidate !== "function") return failTeam("TEAM_HOME_MODULE_UNAVAILABLE", "home", "public DSH home path service does not export resolveDshHome");
 	return () => Reflect.apply(candidate, void 0, []);
 }
@@ -1919,11 +1931,11 @@ function resolveHostHome(resolveHome, configuredHome) {
 	return resolved;
 }
 function isHost(value) {
-	if (!isRecord$4(value)) return false;
-	const agents = readValue(value, "agents");
-	const registry = readValue(value, "workspaceRegistry");
-	const on = readValue(value, "on");
-	return typeof readValue(agents, "get") === "function" && typeof readValue(registry, "list") === "function" && typeof on === "function";
+	if (!isRecord$5(value)) return false;
+	const agents = readValue$1(value, "agents");
+	const registry = readValue$1(value, "workspaceRegistry");
+	const on = readValue$1(value, "on");
+	return typeof readValue$1(agents, "get") === "function" && typeof readValue$1(registry, "list") === "function" && typeof on === "function";
 }
 function requireHost(host) {
 	if (!isHost(host)) return failTeam("TEAM_HOST_UNSUPPORTED", "host", "team host does not expose the required lifecycle services");
@@ -2026,7 +2038,7 @@ function boundedText(value, max) {
 }
 function blueprintFailure(error) {
 	try {
-		if (!isRecord$4(error) || error.name !== "BlueprintError") return void 0;
+		if (!isRecord$5(error) || error.name !== "BlueprintError") return void 0;
 		const code = typeof error.code === "string" && BLUEPRINT_CODE.test(error.code) ? error.code : void 0;
 		const path = boundedText(error.path, BLUEPRINT_PATH_LIMIT);
 		const message = boundedText(error.message, BLUEPRINT_MESSAGE_LIMIT);
@@ -2062,10 +2074,10 @@ function human(hub, peer) {
 	}
 }
 function available(web) {
-	return isRecord$4(web) && typeof web.register === "function" && typeof web.getOrigin === "function";
+	return isRecord$5(web) && typeof web.register === "function" && typeof web.getOrigin === "function";
 }
 function present$2(hub) {
-	return isRecord$4(hub) && typeof hub.lookup === "function" && typeof hub.hasPresence === "function";
+	return isRecord$5(hub) && typeof hub.lookup === "function" && typeof hub.hasPresence === "function";
 }
 function registerTeamHttp(host, dispatch, ready) {
 	const server = Reflect.get(host, "webServer");
@@ -2120,6 +2132,7 @@ function registerTeamHttp(host, dispatch, ready) {
 				const code = error instanceof Error ? error.message : "";
 				send(409, { error: /^(?:TEAM_MODEL|MODEL_)[A-Z_]+$/.test(code) || [
 					"TEAM_LEGACY_HOME",
+					"TEAM_LEGACY_CONFLICT",
 					"TEAM_MEMBERS_CHANGED",
 					"TEAM_POLICY_UNAVAILABLE",
 					"TEAM_WORKSPACE_UNAVAILABLE"
@@ -2154,7 +2167,7 @@ async function whenAvailable(host, stage, keys, start) {
 }
 function managed(host) {
 	const sessions = Reflect.get(host, "sessions");
-	return isRecord$4(sessions) && typeof sessions.flush === "function" && typeof Reflect.get(host.agents, "create") === "function" && typeof Reflect.get(host.agents, "resume") === "function";
+	return isRecord$5(sessions) && typeof sessions.flush === "function" && typeof Reflect.get(host.agents, "create") === "function" && typeof Reflect.get(host.agents, "resume") === "function";
 }
 async function teamHost(ctx, stage) {
 	if (!managed(ctx)) throw new Error("Team requires DSH session creation, persistence and resume");
@@ -2190,7 +2203,7 @@ async function teamHost(ctx, stage) {
 		on: ctx.on.bind(ctx),
 		get questionsReady() {
 			const service = questions && Reflect.get(questions, "userQuestions");
-			return isRecord$4(service) && typeof service.ask === "function" && typeof service.askTimed === "function";
+			return isRecord$5(service) && typeof service.ask === "function" && typeof service.askTimed === "function";
 		},
 		get web() {
 			return webScope?.web;
@@ -2207,7 +2220,7 @@ async function teamHost(ctx, stage) {
 //#region packages/runtime/src/composition/officer.ts
 function routingOf(blueprint) {
 	const value = blueprint.data.reviewRouting;
-	return isRecord$4(value) && value.enabled === true && typeof value.officerTemplateId === "string" ? value : void 0;
+	return isRecord$5(value) && value.enabled === true && typeof value.officerTemplateId === "string" ? value : void 0;
 }
 function officerTemplate(blueprint) {
 	const id = routingOf(blueprint)?.officerTemplateId;
@@ -2226,9 +2239,9 @@ function assertVacancy(blueprint, state, template) {
 function excepted(route, template, tool) {
 	if (template === void 0) return false;
 	const ordinary = route.ordinaryToolApprovals;
-	if (!isRecord$4(ordinary) || !Array.isArray(ordinary.leaderExceptions)) return false;
+	if (!isRecord$5(ordinary) || !Array.isArray(ordinary.leaderExceptions)) return false;
 	return ordinary.leaderExceptions.some((entry) => {
-		if (!isRecord$4(entry) || entry.memberTemplateId !== template || !isRecord$4(entry.tool)) return false;
+		if (!isRecord$5(entry) || entry.memberTemplateId !== template || !isRecord$5(entry.tool)) return false;
 		return entry.tool.owner === tool.owner && entry.tool.name === tool.name;
 	});
 }
@@ -2240,7 +2253,7 @@ function reviewDestination(blueprint, state, requester, tool, online) {
 		reason: "officer-routing-invalid"
 	};
 	const ordinary = route.ordinaryToolApprovals;
-	if (!isRecord$4(ordinary) || ordinary.default !== "officer" || !Array.isArray(ordinary.leaderExceptions)) return {
+	if (!isRecord$5(ordinary) || ordinary.default !== "officer" || !Array.isArray(ordinary.leaderExceptions)) return {
 		kind: "hold",
 		reason: "officer-routing-invalid"
 	};
@@ -2308,15 +2321,15 @@ const rights = {
 };
 function roleInfo(blueprint, template) {
 	const { leader, members } = blueprint.data;
-	if (isRecord$4(leader) && leader.templateId === template) return leader;
+	if (isRecord$5(leader) && leader.templateId === template) return leader;
 	if (!Array.isArray(members)) return void 0;
-	return members.find((item) => isRecord$4(item) && item.templateId === template);
+	return members.find((item) => isRecord$5(item) && item.templateId === template);
 }
 function role(blueprint, link, state) {
 	if (link.team !== state.id) return void 0;
 	if (link.role === "leader" && link.member === state.leader) {
 		const leader = blueprint.data.leader;
-		return isRecord$4(leader) ? leader : void 0;
+		return isRecord$5(leader) ? leader : void 0;
 	}
 	if (link.role !== "member" || link.member === state.leader) return void 0;
 	const item = state.members.find((candidate) => candidate.id === link.member);
@@ -2324,23 +2337,23 @@ function role(blueprint, link, state) {
 	return roleInfo(blueprint, item.template);
 }
 function permits(value, name) {
-	return isRecord$4(value) && Array.isArray(value.allow) && value.allow.includes(name) && (value.deny === void 0 || Array.isArray(value.deny) && !value.deny.includes(name));
+	return isRecord$5(value) && Array.isArray(value.allow) && value.allow.includes(name) && (value.deny === void 0 || Array.isArray(value.deny) && !value.deny.includes(name));
 }
 function teamActions(blueprint, link, state) {
 	const template = role(blueprint, link, state);
 	const { teamEnvelope, memberEnvelopes } = blueprint.data;
 	if (!template || !Array.isArray(memberEnvelopes)) return [];
-	const entry = memberEnvelopes.find((item) => isRecord$4(item) && item.templateId === template.templateId);
-	if (!isRecord$4(entry)) return [];
+	const entry = memberEnvelopes.find((item) => isRecord$5(item) && item.templateId === template.templateId);
+	if (!isRecord$5(entry)) return [];
 	return (link.role === "member" && template.templateId === officerTemplate(blueprint) ? [...rights.member, "resolve-control"] : rights[link.role]).filter((name) => permits(teamEnvelope, name) && permits(entry.envelope, name));
 }
 function canUseTeamTool(blueprint, link, state, name) {
 	const template = role(blueprint, link, state);
 	if (!template) return false;
 	if (template.capabilities === void 0) return true;
-	if (!isRecord$4(template.capabilities)) return false;
+	if (!isRecord$5(template.capabilities)) return false;
 	const grants = template.capabilities.teamTools;
-	return isRecord$4(grants) && grants.kind === "allow" && Array.isArray(grants.items) && grants.items.includes(name);
+	return isRecord$5(grants) && grants.kind === "allow" && Array.isArray(grants.items) && grants.items.includes(name);
 }
 //#endregion
 //#region packages/runtime/src/composition/external-tools.ts
@@ -2470,8 +2483,8 @@ function parseServers(value) {
 }
 function allowedServers(servers, blueprint, template) {
 	const capabilities = roleInfo(blueprint, template)?.capabilities;
-	const mcp = isRecord$4(capabilities) ? capabilities.mcp : void 0;
-	if (!isRecord$4(mcp) || mcp.kind !== "allow" || !Array.isArray(mcp.items)) return [];
+	const mcp = isRecord$5(capabilities) ? capabilities.mcp : void 0;
+	if (!isRecord$5(mcp) || mcp.kind !== "allow" || !Array.isArray(mcp.items)) return [];
 	const names = new Set(mcp.items);
 	return servers.filter((server) => names.has(server.name));
 }
@@ -2604,7 +2617,7 @@ const DEFINITIONS = Object.freeze({
 	installation: Object.freeze(["安装", "请确认宿主版本受支持并安装完整发布包，然后重新打开宿主。"]),
 	configuration: Object.freeze(["配置", "请检查团队插件的配置项。"]),
 	backend: Object.freeze(["后端", "请在 Linux x64 环境中检查沙箱启动器和所选后端。"]),
-	storage: Object.freeze(["存储", "请检查数据目录位置与权限。旧版或来源不明的数据应保持不动并改用新的空位置。"]),
+	storage: Object.freeze(["存储", "请检查数据目录位置与权限。已知旧版 Team 数据只读归档，损坏或来源不明的数据应保持不动并改用新的空位置。"]),
 	tools: Object.freeze(["工具", "请移除重复或不支持的插件入口，重新打开宿主后再检查工具装配。"]),
 	routing: Object.freeze(["路由", "请由宿主管理员确认模型路由与权限可用。诊断不会读取或显示凭据。"]),
 	recovery: Object.freeze(["恢复", "请确认受管作业已停止并完成受支持的恢复检查，再重新打开会话。"])
@@ -2620,7 +2633,7 @@ const REASONS = Object.freeze({
 	}),
 	backend: Object.freeze({ "no-backend": Object.freeze(["未发现可用的沙箱后端。", "请确认系统与权限满足部署要求，并按说明启用受支持的沙箱后端。"]) }),
 	storage: Object.freeze({
-		"legacy-data": Object.freeze(["数据目录属于旧版或无法确认来源。", "请保持旧数据不动并改用新的空数据位置。此版本不支持导入或续跑。"]),
+		"legacy-data": Object.freeze(["数据目录包含无法确认的旧版 Team 数据。", "请保持旧数据不动；已知旧版 Team 数据可只读归档共存，无法确认来源的数据请改用新的空数据位置。"]),
 		"storage-unavailable": Object.freeze(["存储当前不可用。", "请检查数据目录位置与访问权限后重试。"])
 	}),
 	tools: Object.freeze({
@@ -2695,7 +2708,7 @@ async function packageInfo() {
 	try {
 		const file = new URL("../package.json", import.meta.url);
 		const data = JSON.parse(await readFile(file, "utf8"));
-		return isRecord$4(data) && data.name === "dsh-agent-team" ? data : void 0;
+		return isRecord$5(data) && data.name === "dsh-agent-team" ? data : void 0;
 	} catch {
 		return;
 	}
@@ -2704,10 +2717,10 @@ function modelRoute$1(host) {
 	try {
 		const defaults = Reflect.get(host, "agentDefaultModel");
 		const llm = Reflect.get(host, "llm");
-		if (isRecord$4(defaults) && typeof defaults.currentSelection === "function" && isRecord$4(llm) && typeof llm.listProviders === "function") {
+		if (isRecord$5(defaults) && typeof defaults.currentSelection === "function" && isRecord$5(llm) && typeof llm.listProviders === "function") {
 			const chosen = defaults.currentSelection();
 			const providers = llm.listProviders();
-			if (isRecord$4(chosen) && typeof chosen.model === "string" && chosen.model && typeof chosen.provider === "string" && chosen.provider && Array.isArray(providers) && providers.some((row) => isRecord$4(row) && row.id === chosen.provider)) return ready;
+			if (isRecord$5(chosen) && typeof chosen.model === "string" && chosen.model && typeof chosen.provider === "string" && chosen.provider && Array.isArray(providers) && providers.some((row) => isRecord$5(row) && row.id === chosen.provider)) return ready;
 		}
 	} catch {}
 	return unavailable("route-unavailable");
@@ -4572,7 +4585,7 @@ const RANK = {
 	ask: 1,
 	allow: 2
 };
-function isRecord$3(value) {
+function isRecord$4(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function isArray$2(value) {
@@ -4598,9 +4611,9 @@ function leaderCeiling(blueprint, capability, workspace) {
 		return null;
 	}
 	const data = blueprint.data;
-	if (!isRecord$3(data)) return null;
+	if (!isRecord$4(data)) return null;
 	const rawEnvelope = data["permissionMutationEnvelope"];
-	if (!isRecord$3(rawEnvelope)) return null;
+	if (!isRecord$4(rawEnvelope)) return null;
 	const rawRules = rawEnvelope["rules"];
 	if (!isArray$2(rawRules)) return null;
 	if (rawRules.length === 0) return {};
@@ -4613,11 +4626,11 @@ function leaderCeiling(blueprint, capability, workspace) {
 	};
 	const exact = /* @__PURE__ */ new Map();
 	for (const raw of rawRules) {
-		if (!isRecord$3(raw)) return null;
+		if (!isRecord$4(raw)) return null;
 		const operationClass = raw["operationClass"];
 		const matcher = raw["matcher"];
 		const maximumEffect = asVerdict(raw["maximumEffect"]);
-		if (typeof operationClass !== "string" || !isRecord$3(matcher) || maximumEffect === null) return null;
+		if (typeof operationClass !== "string" || !isRecord$4(matcher) || maximumEffect === null) return null;
 		if (operationClass !== tool) continue;
 		if (!fileClass) return null;
 		const kind = matcher["kind"];
@@ -4695,7 +4708,7 @@ var DomainError = class extends Error {
 function fail$9(code, message) {
 	throw new DomainError(code, message);
 }
-function own$8(value, key) {
+function own$9(value, key) {
 	return Object.prototype.hasOwnProperty.call(value, key);
 }
 function isPlain$3(value) {
@@ -4708,7 +4721,7 @@ function isArray$1(value) {
 }
 function hasKeys$1(value, required, optional = []) {
 	const keys = Object.keys(value);
-	return required.every((key) => own$8(value, key)) && keys.every((key) => required.includes(key) || optional.includes(key));
+	return required.every((key) => own$9(value, key)) && keys.every((key) => required.includes(key) || optional.includes(key));
 }
 function isText(value) {
 	return typeof value === "string" && value.trim().length > 0;
@@ -4791,7 +4804,7 @@ function readMember(raw, templates, workIds) {
 		history.push(assignment);
 	}
 	let active;
-	if (own$8(raw, "active")) {
+	if (own$9(raw, "active")) {
 		const value = raw.active;
 		if (!isText(value)) fail$9(DOMAIN_ERROR_CODES.INVALID_STATE, "Invalid active work");
 		active = value;
@@ -13239,12 +13252,12 @@ function expectedBoundary(executor) {
 	if (executor === "process" || executor === "terminal") return "confined-subprocess";
 	return executor === "web" ? "delegated-remote" : executor === "fs" ? "trusted-host" : void 0;
 }
-function isRecord$2(value) {
+function isRecord$3(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function memberDenies(member, capability) {
 	const caps = member["capabilities"];
-	if (!isRecord$2(caps)) return false;
+	if (!isRecord$3(caps)) return false;
 	const blocked = caps["builtinToolDeny"];
 	if (capability.key.source === "dsh-native" && Array.isArray(blocked)) {
 		if (blocked.includes(capability.key.name)) return true;
@@ -14078,7 +14091,7 @@ function mutation(scope, target, principal, input) {
 	const { blueprint, link, workspace } = scope;
 	if (link.role !== "member") throw new Error("only member permissions can change");
 	if (principal.kind === "leader" && principal.tool === "team_revoke_permission") {
-		if (!isRecord$4(input) || Object.hasOwn(input, "value")) throw new Error("invalid revocation");
+		if (!isRecord$5(input) || Object.hasOwn(input, "value")) throw new Error("invalid revocation");
 		input = {
 			...input,
 			value: input.action === "read" || input.action === "write" ? {
@@ -15045,7 +15058,7 @@ function createMessages(repository, options) {
 }
 //#endregion
 //#region packages/runtime/src/composition/deliver.ts
-function isRecord$1(value) {
+function isRecord$2(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function isRefusal(value) {
@@ -15072,7 +15085,7 @@ function parseRefusal(raw) {
 	};
 }
 function parseReceipt(raw) {
-	if (!isRecord$1(raw) || !Object.hasOwn(raw, "id") || !Object.hasOwn(raw, "status")) return null;
+	if (!isRecord$2(raw) || !Object.hasOwn(raw, "id") || !Object.hasOwn(raw, "status")) return null;
 	const { id, status, detail } = raw;
 	if (typeof id !== "string" || id.length === 0 || !isReceiptStatus(status)) return null;
 	if (detail !== void 0 && typeof detail !== "string") return null;
@@ -15123,14 +15136,14 @@ function normalize(reply, claim) {
 		}));
 	}
 	if (reply === null || reply === void 0) return unknownAll(messages, "missing-receipt", claim);
-	if (!isRecord$1(reply)) return unknownAll(messages, "invalid-receipt", claim);
+	if (!isRecord$2(reply)) return unknownAll(messages, "invalid-receipt", claim);
 	const refusal = parseRefusal(reply);
 	if (refusal === null) return unknownAll(messages, "invalid-receipt", claim);
 	return Object.freeze(messages.map((message) => makeOutcome(message.id, "failed", refusal.detail, claim)));
 }
 function thrownOutcomes(error, signal, claim) {
 	if (signal.aborted) return unknownAll(claim.messages, "canceled", claim);
-	if (isRecord$1(error)) {
+	if (isRecord$2(error)) {
 		let code;
 		let detail;
 		try {
@@ -15147,7 +15160,7 @@ function thrownOutcomes(error, signal, claim) {
 	return unknownAll(claim.messages, "send-error", claim);
 }
 function thrownRefusal(error, signal) {
-	if (signal.aborted || !isRecord$1(error)) return null;
+	if (signal.aborted || !isRecord$2(error)) return null;
 	try {
 		const code = error.code ?? error.status;
 		return isRefusal(code) ? code : null;
@@ -15163,7 +15176,7 @@ function report(status, claimId, outcomes = []) {
 	});
 }
 function createMessageDelivery(service, target) {
-	if (typeof target !== "function" && (!isRecord$1(target) || typeof target.send !== "function")) throw new TypeError("invalid delivery host");
+	if (typeof target !== "function" && (!isRecord$2(target) || typeof target.send !== "function")) throw new TypeError("invalid delivery host");
 	const send = typeof target === "function" ? target : (batch, signal) => target.send(batch, signal);
 	let active = null;
 	let released = false;
@@ -15221,7 +15234,7 @@ function createMessageDelivery(service, target) {
 			if (released) return report("released", claim.claimId);
 			if (caller?.aborted) return commit(claim, unknownAll(claim.messages, "canceled", claim));
 			if (options.releaseUncommitted === true) {
-				if ((isRecord$1(reply) ? parseRefusal(reply) : null) !== null) return requeue(claim);
+				if ((isRecord$2(reply) ? parseRefusal(reply) : null) !== null) return requeue(claim);
 			}
 			let outcomes;
 			try {
@@ -15493,7 +15506,7 @@ function invalid$3(message) {
 function invalidState() {
 	throw new Error("invalid team directory state");
 }
-function isRecord(value) {
+function isRecord$1(value) {
 	if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
 	const proto = Object.getPrototypeOf(value);
 	return proto === Object.prototype || proto === null;
@@ -15516,7 +15529,7 @@ function eventId(team) {
 	return `team:${team}`;
 }
 function parseEntry(value) {
-	if (!isRecord(value) || !hasKeys(value, ENTRY_KEYS, true)) invalid$3("entry");
+	if (!isRecord$1(value) || !hasKeys(value, ENTRY_KEYS, true)) invalid$3("entry");
 	return Object.freeze({
 		team: text$6(value.team, "team", 255),
 		instanceId: text$6(value.instanceId, "instanceId", 255),
@@ -15533,15 +15546,15 @@ function readEntry(value) {
 	}
 }
 function requireTx(value) {
-	if (!isRecord(value) || typeof value.get !== "function" || typeof value.create !== "function" || typeof value.append !== "function" || typeof value.binding !== "function") invalid$3("transaction");
+	if (!isRecord$1(value) || typeof value.get !== "function" || typeof value.create !== "function" || typeof value.append !== "function" || typeof value.binding !== "function") invalid$3("transaction");
 	return value;
 }
 function requireRepository(value) {
-	if (!isRecord(value) || typeof value.transaction !== "function") invalid$3("repository");
+	if (!isRecord$1(value) || typeof value.transaction !== "function") invalid$3("repository");
 	return value;
 }
 function parseQuery(value) {
-	if (!isRecord(value) || !hasKeys(value, QUERY_KEYS, false)) invalid$3("query");
+	if (!isRecord$1(value) || !hasKeys(value, QUERY_KEYS, false)) invalid$3("query");
 	const canView = value.canView;
 	if (!isCheck(canView)) invalid$3("canView");
 	const after = value.after === void 0 ? 0 : value.after, limit = value.limit === void 0 ? DEFAULT_LIMIT$1 : value.limit;
@@ -15555,7 +15568,7 @@ function parseQuery(value) {
 }
 function leaderBound(tx, entry) {
 	const raw = tx.binding(entry.leaderSessionId);
-	return isRecord(raw) && hasKeys(raw, LINK_KEYS$1, true) && typeof raw.member === "string" && raw.member.trim().length > 0 && raw.sessionId === entry.leaderSessionId && raw.instanceId === entry.instanceId && raw.role === "leader" && raw.team === entry.team;
+	return isRecord$1(raw) && hasKeys(raw, LINK_KEYS$1, true) && typeof raw.member === "string" && raw.member.trim().length > 0 && raw.sessionId === entry.leaderSessionId && raw.instanceId === entry.instanceId && raw.role === "leader" && raw.team === entry.team;
 }
 function hasHead(tx, create) {
 	const raw = tx.get(SUBJECT);
@@ -15564,9 +15577,9 @@ function hasHead(tx, create) {
 		tx.create(SUBJECT, { version: 1 });
 		return true;
 	}
-	if (!isRecord(raw) || !hasKeys(raw, HEAD_ROW_KEYS, true) || raw.subject !== SUBJECT || raw.pending !== null || raw.appliedRevision !== raw.revision) invalidState();
+	if (!isRecord$1(raw) || !hasKeys(raw, HEAD_ROW_KEYS, true) || raw.subject !== SUBJECT || raw.pending !== null || raw.appliedRevision !== raw.revision) invalidState();
 	const head = raw.value;
-	if (!isRecord(head) || !hasKeys(head, HEAD_KEYS, true) || head.version !== 1) invalidState();
+	if (!isRecord$1(head) || !hasKeys(head, HEAD_KEYS, true) || head.version !== 1) invalidState();
 	return true;
 }
 function scan(tx, visit) {
@@ -15576,7 +15589,7 @@ function scan(tx, visit) {
 		if (!isArray(events)) invalidState();
 		if (events.length === 0) return void 0;
 		for (const raw of events) {
-			if (!isRecord(raw) || !hasKeys(raw, ROW_KEYS, true)) invalidState();
+			if (!isRecord$1(raw) || !hasKeys(raw, ROW_KEYS, true)) invalidState();
 			const sequence = raw.sequence;
 			if (raw.subject !== SUBJECT || typeof sequence !== "number" || !Number.isSafeInteger(sequence) || sequence <= cursor) invalidState();
 			cursor = sequence;
@@ -15671,7 +15684,7 @@ function plain(value, code) {
 	if (prototype !== Object.prototype && prototype !== null) fail$5(code);
 	return value;
 }
-function own$7(value, key, code) {
+function own$8(value, key, code) {
 	const descriptor = Object.getOwnPropertyDescriptor(value, key);
 	if (descriptor === void 0 || !descriptor.enumerable || !("value" in descriptor)) fail$5(code);
 	return descriptor.value;
@@ -15692,7 +15705,7 @@ function makeRoute(provider, model, code) {
 function modelRoute(value, code) {
 	const entry = plain(value, code);
 	only(entry, ["provider", "model"], code);
-	return makeRoute(own$7(entry, "provider", code), own$7(entry, "model", code), code);
+	return makeRoute(own$8(entry, "provider", code), own$8(entry, "model", code), code);
 }
 function routeList(value) {
 	if (!Array.isArray(value)) fail$5("MODEL_INPUT_INVALID");
@@ -15727,16 +15740,16 @@ function preference(token, defaultProvider) {
 function selectTemplateModel(input) {
 	const source = plain(input, "MODEL_INPUT_INVALID");
 	only(source, INPUT_KEYS, "MODEL_INPUT_INVALID");
-	const template = plain(own$7(source, "template", "MODEL_INPUT_INVALID"), "MODEL_INPUT_INVALID");
-	const trusted = routeList(own$7(source, "trustedRoutes", "MODEL_INPUT_INVALID"));
-	const defaultRoute = modelRoute(own$7(source, "defaultRoute", "MODEL_INPUT_INVALID"), "MODEL_ROUTE_INVALID");
+	const template = plain(own$8(source, "template", "MODEL_INPUT_INVALID"), "MODEL_INPUT_INVALID");
+	const trusted = routeList(own$8(source, "trustedRoutes", "MODEL_INPUT_INVALID"));
+	const defaultRoute = modelRoute(own$8(source, "defaultRoute", "MODEL_INPUT_INVALID"), "MODEL_ROUTE_INVALID");
 	let selectedRoute;
 	if (Object.hasOwn(source, "selectedRoute")) {
-		const raw = own$7(source, "selectedRoute", "MODEL_INPUT_INVALID");
+		const raw = own$8(source, "selectedRoute", "MODEL_INPUT_INVALID");
 		if (raw !== void 0) selectedRoute = modelRoute(raw, "MODEL_ROUTE_INVALID");
 	}
 	if (!trusted.some((route) => same$2(route, defaultRoute))) fail$5("MODEL_DEFAULT_UNAVAILABLE");
-	const wanted = preference(own$7(template, "modelPreference", "MODEL_PREFERENCE_MISSING"), defaultRoute.provider);
+	const wanted = preference(own$8(template, "modelPreference", "MODEL_PREFERENCE_MISSING"), defaultRoute.provider);
 	const matched = trusted.find((route) => same$2(route, wanted));
 	if (matched === void 0) fail$5("MODEL_ROUTE_UNAVAILABLE");
 	if (selectedRoute !== void 0 && !same$2(selectedRoute, matched)) fail$5("MODEL_SELECTION_REFUSED");
@@ -15750,7 +15763,7 @@ function selectTemplateModel(input) {
 function inventory(host) {
 	const defaults = Reflect.get(host, "agentDefaultModel");
 	const llm = Reflect.get(host, "llm");
-	return isRecord$4(defaults) && typeof defaults.currentSelection === "function" && isRecord$4(llm) && typeof llm.listProviders === "function" && typeof llm.listModels === "function";
+	return isRecord$5(defaults) && typeof defaults.currentSelection === "function" && isRecord$5(llm) && typeof llm.listProviders === "function" && typeof llm.listModels === "function";
 }
 function choiceOf(plan, template) {
 	const choice = plan.choices.find((item) => item.templateId === template);
@@ -15826,7 +15839,7 @@ function readPlan(repository, team) {
 	if (!row || row.pending || row.revision !== 1 || row.appliedRevision !== 1 || !Array.isArray(row.value.choices) || row.value.choices.length !== preview.templates.length) throw new Error("invalid Team plan");
 	const result = planFor(preview, preview.templates.map(({ templateId }, index) => {
 		const choice = row.value.choices[index];
-		if (!isRecord$4(choice) || choice.templateId !== templateId || typeof choice.provider !== "string" || typeof choice.model !== "string") throw new Error("invalid saved model");
+		if (!isRecord$5(choice) || choice.templateId !== templateId || typeof choice.provider !== "string" || typeof choice.model !== "string") throw new Error("invalid saved model");
 		return Object.freeze({
 			templateId,
 			provider: choice.provider,
@@ -15843,13 +15856,13 @@ const pointer = (team, member) => "dsh.member-session.v1:" + team + ":" + member
 function quotaOf(blueprint, field, perTemplate = false) {
 	const quotas = blueprint.data.quotas;
 	const bound = (part) => {
-		const n = isRecord$4(part) ? part[field] : void 0;
+		const n = isRecord$5(part) ? part[field] : void 0;
 		if (n === void 0) return Number.MAX_SAFE_INTEGER;
 		if (typeof n !== "number" || !Number.isSafeInteger(n) || n < 1) throw new Error("invalid member quota");
 		return n;
 	};
 	if (quotas === void 0) return Number.MAX_SAFE_INTEGER;
-	if (!isRecord$4(quotas)) throw new Error("invalid quota");
+	if (!isRecord$5(quotas)) throw new Error("invalid quota");
 	return bound(perTemplate ? quotas.members : quotas.team);
 }
 function recordTeam(repository, entry, source, plan, checks) {
@@ -16098,7 +16111,7 @@ function collaboration(space, { record, channel }, generation, post) {
 //#region packages/runtime/src/composition/turn.ts
 async function memberPost() {
 	const llm = await import("@deepseek-ai/dsh-llm");
-	if (!isRecord$4(llm) || typeof llm.createUserMessage !== "function") throw new Error("DSH message API unavailable");
+	if (!isRecord$5(llm) || typeof llm.createUserMessage !== "function") throw new Error("DSH message API unavailable");
 	const create = llm.createUserMessage;
 	return (agent, text, live) => {
 		if (!live()) return "offline";
@@ -16210,7 +16223,7 @@ function refuse$4() {
 function demand(condition) {
 	if (!condition) refuse$4();
 }
-function own$6(value, key) {
+function own$7(value, key) {
 	const descriptor = Object.getOwnPropertyDescriptor(value, key);
 	if (descriptor === void 0 || !descriptor.enumerable || !("value" in descriptor) || "get" in descriptor) refuse$4();
 	return descriptor.value;
@@ -16221,7 +16234,7 @@ function record$7(value) {
 	if (proto !== Object.prototype && proto !== null) refuse$4();
 	for (const key of Reflect.ownKeys(value)) {
 		if (typeof key !== "string") refuse$4();
-		own$6(value, key);
+		own$7(value, key);
 	}
 	return value;
 }
@@ -16229,7 +16242,7 @@ function fields$3(value, keys) {
 	const item = record$7(value);
 	demand(Reflect.ownKeys(item).length === keys.length);
 	const out = Object.create(null);
-	for (const key of keys) out[key] = own$6(item, key);
+	for (const key of keys) out[key] = own$7(item, key);
 	return Object.freeze(out);
 }
 function token$2(value, max = 255) {
@@ -16503,7 +16516,7 @@ function createApprovals(deps) {
 		demand(admission.subject === subject && admission.team === team && admission.actor.team === team && admission.subject !== admission.actor.sessionId);
 		verifyBinding(tx, admission.actor);
 		const row = tx.get(subject);
-		demand(row !== null && row.subject === subject && row.revision === admission.revision && row.revision === expected && row.pending === null && row.appliedRevision === row.revision && own$6(record$7(row.value), "open") === true);
+		demand(row !== null && row.subject === subject && row.revision === admission.revision && row.revision === expected && row.pending === null && row.appliedRevision === row.revision && own$7(record$7(row.value), "open") === true);
 	};
 	const openAt = (tx, expected) => {
 		const admission = currentAdmission(tx);
@@ -16539,7 +16552,7 @@ function createApprovals(deps) {
 				if (row.status !== "pending") continue;
 				let rowDeadline;
 				try {
-					rowDeadline = own$6(row.payload, "deadline");
+					rowDeadline = own$7(row.payload, "deadline");
 				} catch {
 					rowDeadline = void 0;
 				}
@@ -16721,7 +16734,7 @@ function object$2(value) {
 	if (proto !== Object.prototype && proto !== null) refuse$3();
 	return value;
 }
-function own$5(value, key) {
+function own$6(value, key) {
 	const descriptor = Object.getOwnPropertyDescriptor(value, key);
 	if (descriptor === void 0 || !descriptor.enumerable || !("value" in descriptor)) refuse$3();
 	return descriptor.value;
@@ -16741,14 +16754,14 @@ function instant(value) {
 }
 function linkOf(value) {
 	const item = object$2(value);
-	const role = own$5(item, "role");
+	const role = own$6(item, "role");
 	if (role !== "leader" && role !== "member") refuse$3();
 	return Object.freeze({
-		sessionId: text$5(own$5(item, "sessionId"), 512),
-		instanceId: text$5(own$5(item, "instanceId"), 36),
+		sessionId: text$5(own$6(item, "sessionId"), 512),
+		instanceId: text$5(own$6(item, "instanceId"), 36),
 		role,
-		team: text$5(own$5(item, "team"), 255),
-		member: text$5(own$5(item, "member"), 255)
+		team: text$5(own$6(item, "team"), 255),
+		member: text$5(own$6(item, "member"), 255)
 	});
 }
 function sameLink(a, b) {
@@ -16781,8 +16794,8 @@ function recoveryId(callId) {
 function launchRequest(value) {
 	const item = object$2(value);
 	if (Reflect.ownKeys(item).length !== 2) refuse$3();
-	const callId = text$5(own$5(item, "callId"), 250);
-	const state = own$5(item, "state");
+	const callId = text$5(own$6(item, "callId"), 250);
+	const state = own$6(item, "state");
 	if (state !== "preparing" && state !== "started") refuse$3();
 	return Object.freeze({
 		callId,
@@ -16791,11 +16804,11 @@ function launchRequest(value) {
 }
 function metaOf(approval) {
 	const body = object$2(approval.payload);
-	const requester = text$5(own$5(body, "requester"), 255);
-	const actor = linkOf(own$5(body, "actor"));
-	const generation = positive$1(own$5(body, "generation"));
-	const callId = text$5(own$5(body, "callId"), 250);
-	const deadline = positive$1(own$5(body, "deadline"));
+	const requester = text$5(own$6(body, "requester"), 255);
+	const actor = linkOf(own$6(body, "actor"));
+	const generation = positive$1(own$6(body, "generation"));
+	const callId = text$5(own$6(body, "callId"), 250);
+	const deadline = positive$1(own$6(body, "deadline"));
 	if (requester !== actor.member) refuse$3();
 	return Object.freeze({
 		requester,
@@ -16821,10 +16834,10 @@ function claimOf(tx, callId) {
 }
 function eventActor(body, generation, owner, binding, subject) {
 	return Object.freeze({
-		binding: linkOf(own$5(body, binding)),
+		binding: linkOf(own$6(body, binding)),
 		subject,
-		generation: positive$1(own$5(body, generation)),
-		owner: text$5(own$5(body, owner), 255)
+		generation: positive$1(own$6(body, generation)),
+		owner: text$5(own$6(body, owner), 255)
 	});
 }
 function launchBody(callId, approvalId, state, actor) {
@@ -16851,9 +16864,9 @@ function recoveryBody(callId, approvalId, previous, current) {
 }
 function launchEvent(row, callId, approvalId, subject) {
 	const body = object$2(row.body);
-	const state = own$5(body, "state");
+	const state = own$6(body, "state");
 	if (state !== "preparing" && state !== "started") refuse$3();
-	if (row.type !== LAUNCH || row.id !== launchId(callId, state) || text$5(own$5(body, "callId"), 250) !== callId || text$5(own$5(body, "approvalId"), 255) !== approvalId) refuse$3();
+	if (row.type !== LAUNCH || row.id !== launchId(callId, state) || text$5(own$6(body, "callId"), 250) !== callId || text$5(own$6(body, "approvalId"), 255) !== approvalId) refuse$3();
 	return Object.freeze({
 		state,
 		actor: eventActor(body, "generation", "owner", "binding", subject)
@@ -16862,7 +16875,7 @@ function launchEvent(row, callId, approvalId, subject) {
 function recoveryEvent(row, callId, approvalId, subject) {
 	if (row.type !== RECOVERY || row.id !== recoveryId(callId)) refuse$3();
 	const body = object$2(row.body);
-	if (text$5(own$5(body, "callId"), 250) !== callId || text$5(own$5(body, "approvalId"), 255) !== approvalId) refuse$3();
+	if (text$5(own$6(body, "callId"), 250) !== callId || text$5(own$6(body, "approvalId"), 255) !== approvalId) refuse$3();
 	const previous = eventActor(body, "generation", "owner", "binding", subject);
 	const current = eventActor(body, "currentGeneration", "currentOwner", "currentBinding", subject);
 	if (current.generation <= previous.generation || !sameLink(current.binding, previous.binding)) refuse$3();
@@ -16880,7 +16893,7 @@ function readStream(tx, callId, approvalId, subject) {
 	let current = null;
 	let sequence = 0;
 	for (const row of tx.events(key)) {
-		const n = positive$1(own$5(row, "sequence"));
+		const n = positive$1(own$6(row, "sequence"));
 		if (row.subject !== key || fence !== null || n <= sequence) refuse$3();
 		sequence = n;
 		if (row.type === LAUNCH) {
@@ -17490,7 +17503,7 @@ function corrupt() {
 function reject$2(code, message) {
 	throw Object.assign(new Error(message), { code });
 }
-function own$4(value, key) {
+function own$5(value, key) {
 	const descriptor = typeof value === "object" && value !== null ? Object.getOwnPropertyDescriptor(value, key) : void 0;
 	if (descriptor === void 0 || !descriptor.enumerable || !("value" in descriptor)) corrupt();
 	return descriptor.value;
@@ -17501,7 +17514,7 @@ function record$6(value) {
 	if (proto !== Object.prototype && proto !== null) corrupt();
 	for (const key of Reflect.ownKeys(value)) {
 		if (typeof key !== "string") corrupt();
-		own$4(value, key);
+		own$5(value, key);
 	}
 	return value;
 }
@@ -17509,7 +17522,7 @@ function fields$2(value, keys) {
 	const item = record$6(value);
 	if (Reflect.ownKeys(item).length !== keys.length) corrupt();
 	const out = Object.create(null);
-	for (const key of keys) out[key] = own$4(item, key);
+	for (const key of keys) out[key] = own$5(item, key);
 	return out;
 }
 function token$1(value, max = 255) {
@@ -17521,7 +17534,7 @@ function uint$1(value, min = 0) {
 	return value;
 }
 function approvalSubject(value) {
-	return token$1(own$4(record$6(value), "subject"));
+	return token$1(own$5(record$6(value), "subject"));
 }
 function subjectInfo(value) {
 	const f = fields$2(value, SUBJECT_KEYS), subject = token$1(f.subject), revision = uint$1(f.revision, 1), appliedRevision = uint$1(f.appliedRevision, 1);
@@ -19039,7 +19052,7 @@ function landlock(input) {
 //#region packages/execution/src/sandbox/plan.ts
 const MAX_RULES = 128;
 const MAX_PATH = 4095;
-const MAX_FILES = 128;
+const MAX_FILES$1 = 128;
 const MAX_REGIONS = 64;
 const MAX_EXCEPTIONS = 64;
 const MAX_ARGS$2 = 512;
@@ -19280,7 +19293,7 @@ function buildPlan(rawSpec, temporaryScript) {
 	denyProtected(secrets, workspace.path, workspace.real);
 	denyProtected(secrets, cwd.path, cwd.real);
 	const executableValues = list$2(spec.executables), executables = /* @__PURE__ */ new Map();
-	if (executableValues.length > MAX_FILES) fail$3("too many executables");
+	if (executableValues.length > MAX_FILES$1) fail$3("too many executables");
 	for (const value of executableValues) {
 		const path = literal(value);
 		if (executables.has(path)) continue;
@@ -19314,7 +19327,7 @@ function buildPlan(rawSpec, temporaryScript) {
 		args: effectiveArgs
 	}) : spec;
 	const runtime = requirements.runtime, runtimeRead = list$2(runtime.read);
-	if (list$2(runtime.write).length !== 0 || runtimeRead.length > MAX_FILES) fail$3("unsupported runtime");
+	if (list$2(runtime.write).length !== 0 || runtimeRead.length > MAX_FILES$1) fail$3("unsupported runtime");
 	const runtimeByPath = /* @__PURE__ */ new Map(), runtimeEntries = [];
 	for (const value of runtimeRead) {
 		const path = literal(value);
@@ -19874,7 +19887,7 @@ function invalid$2() {
 function nonempty(value) {
 	return typeof value === "string" && value.length > 0;
 }
-function own$3(value) {
+function own$4(value) {
 	if (typeof value !== "object" || value === null || Array.isArray(value) || types.isProxy(value)) return void 0;
 	try {
 		const out = Object.create(null);
@@ -19911,7 +19924,7 @@ function list$1(value) {
 	}
 }
 function exact$2(value, required, optional = []) {
-	const fields = own$3(value);
+	const fields = own$4(value);
 	if (!fields) return void 0;
 	const keys = Object.keys(fields);
 	return required.every((key) => Object.hasOwn(fields, key)) && keys.every((key) => required.includes(key) || optional.includes(key)) ? fields : void 0;
@@ -20167,7 +20180,7 @@ function watch(signal, expiresAt) {
 	};
 }
 function capture(raw) {
-	const fields = own$3(raw);
+	const fields = own$4(raw);
 	if (!fields) return void 0;
 	let key;
 	try {
@@ -20634,7 +20647,7 @@ function publishFailure(error) {
 		effect
 	};
 }
-function own$2(value) {
+function own$3(value) {
 	if (typeof value !== "object" || value === null || Array.isArray(value)) return void 0;
 	const output = {};
 	try {
@@ -20654,7 +20667,7 @@ function own$2(value) {
 	return output;
 }
 function exact$1(value, keys) {
-	const output = own$2(value);
+	const output = own$3(value);
 	return output && Object.keys(output).length === keys.length && keys.every((key) => Object.hasOwn(output, key)) ? output : void 0;
 }
 const has = (fields, keys) => keys.every((key) => Object.hasOwn(fields, key));
@@ -20695,7 +20708,7 @@ function readContext(value) {
 		"workspace",
 		"revision"
 	]);
-	const workspace = fields?.workspace, revision = fields?.revision, subject = fields ? own$2(fields.subject) : void 0;
+	const workspace = fields?.workspace, revision = fields?.revision, subject = fields ? own$3(fields.subject) : void 0;
 	if (!fields || !subject || !text$3(workspace) || !version(revision)) return void 0;
 	try {
 		canonicalPath(".", workspace);
@@ -20825,7 +20838,7 @@ function replacementRefusal(current, next) {
 	return next.subject.generation > current.subject.generation ? void 0 : "replacement requires a newer generation";
 }
 function verifiedBinding(binding, snapshot) {
-	const raw = own$2(snapshot), context = readContext(raw?.context), bindingContext = readContext(binding);
+	const raw = own$3(snapshot), context = readContext(raw?.context), bindingContext = readContext(binding);
 	if (!raw || !Array.isArray(raw.tools) || !context || !bindingContext || !sameContext(context, bindingContext)) return void 0;
 	return {
 		context,
@@ -20944,7 +20957,7 @@ function openSession(binding, snapshot, services) {
 		if (closed) return refuse$1(REASON.closed);
 		if (halted) return refuse$1(REASON.failed);
 		try {
-			const fields = own$2(call);
+			const fields = own$3(call);
 			if (!fields) return refuse$1(REASON.malformed);
 			const admission = authorizeFile(fields, "read", REASON.denied, REASON.ask, REASON.failed);
 			if (!("path" in admission)) return admission;
@@ -21013,7 +21026,7 @@ function openSession(binding, snapshot, services) {
 		if (closed) return refuse$1(REASON.closed);
 		if (halted) return refuse$1(REASON.publishFailed);
 		try {
-			const fields = own$2(call);
+			const fields = own$3(call);
 			if (!fields) return refuse$1(REASON.malformed);
 			const content = fields.content, mode = fields.mode;
 			if (typeof content !== "string" || mode !== "create" && mode !== "replace" && mode !== "overwrite") return refuse$1(REASON.malformed);
@@ -21032,7 +21045,7 @@ function openSession(binding, snapshot, services) {
 		if (closed) return refuse$1(REASON.closed);
 		if (halted) return refuse$1(REASON.publishFailed);
 		try {
-			const fields = own$2(call);
+			const fields = own$3(call);
 			if (!fields) return refuse$1(REASON.malformed);
 			const content = fields.content, mode = fields.mode, expectedVersion = fields.expectedVersion;
 			if (typeof content !== "string" || mode !== "create" && mode !== "overwrite") return refuse$1(REASON.malformed);
@@ -21055,7 +21068,7 @@ function openSession(binding, snapshot, services) {
 	function run(call) {
 		if (closed) return reject(REASON.closed);
 		if (halted) return reject(REASON.runFailed);
-		const fields = own$2(call);
+		const fields = own$3(call);
 		if (!fields) return reject(REASON.malformed);
 		const parsed = readRunCall(fields);
 		if (typeof parsed === "string") return reject(parsed);
@@ -21245,7 +21258,7 @@ const REFUSED = "guarded native grep refused process execution outside its bound
 const INVALID = "guarded native grep received an unsupported subprocess request";
 const UNCONFIRMED = "guarded packaged ripgrep execution was not confirmed";
 const FAILED = "guarded packaged ripgrep did not complete cleanly";
-function own$1(value) {
+function own$2(value) {
 	if (typeof value !== "object" || value === null || Array.isArray(value)) return void 0;
 	try {
 		const out = Object.create(null);
@@ -21261,7 +21274,7 @@ function own$1(value) {
 	}
 }
 function exact(value, required, optional = []) {
-	const fields = own$1(value);
+	const fields = own$2(value);
 	if (!fields) return void 0;
 	const keys = Object.keys(fields);
 	return required.every((key) => Object.hasOwn(fields, key)) && keys.every((key) => required.includes(key) || optional.includes(key)) ? fields : void 0;
@@ -21436,7 +21449,7 @@ function createSearchBridge(session, context, key, current, program, workspace, 
 				detach?.();
 				detach = void 0;
 			}
-			const fields = own$1(receipt);
+			const fields = own$2(receipt);
 			const kind = fields?.kind;
 			if (fields !== void 0 && kind !== "unknown") observed = true;
 			const output = fields?.output;
@@ -22260,7 +22273,7 @@ function visibleMatches(ctx, installed, native, agent, readVisible, webNames, co
 }
 //#endregion
 //#region packages/dsh-adapter/src/calls.ts
-async function readRegular(fs, path, options, lease, current) {
+async function readRegular$1(fs, path, options, lease, current) {
 	try {
 		const { signal } = options;
 		if (typeof path !== "string" || !path || options.cwd !== lease.workspace || signal?.aborted || !current()) refuse();
@@ -22513,7 +22526,7 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 		if (!frame?.live) refuse();
 		const lease = live(frame.exec, state);
 		if (!lease || !lease.readVisible) refuse();
-		return readRegular(ctx.fs, path, options, lease, () => frame.live && frame.exec.signal?.aborted !== true && live(frame.exec, state) === lease && admitted(lease));
+		return readRegular$1(ctx.fs, path, options, lease, () => frame.live && frame.exec.signal?.aborted !== true && live(frame.exec, state) === lease && admitted(lease));
 	}
 	const { finish, stopped, pending } = releaseQueue();
 	async function detach(stop) {
@@ -23801,6 +23814,20 @@ function teamCommands(space, inspect) {
 			}
 		},
 		{
+			name: "compatibility",
+			fields: ["sessionId"],
+			async run(data, current) {
+				return space.compatibility(text$2(data.sessionId), current);
+			}
+		},
+		{
+			name: "archived",
+			fields: ["workspace"],
+			async run(data, current) {
+				return space.archived(text$2(data.workspace), current);
+			}
+		},
+		{
 			name: "list",
 			fields: ["workspace"],
 			optional: ["after"],
@@ -24330,7 +24357,7 @@ const ACTIVATION_KEYS = [
 	"member",
 	"policyRevision"
 ];
-function own(value, key) {
+function own$1(value, key) {
 	const descriptor = Object.getOwnPropertyDescriptor(value, key);
 	return descriptor !== void 0 && descriptor.enumerable && "value" in descriptor ? descriptor.value : void 0;
 }
@@ -24344,7 +24371,7 @@ function sameJson(left, right) {
 	if (typeof left !== "object" || left === null || typeof right !== "object" || right === null) return false;
 	if (Array.isArray(left) || Array.isArray(right)) {
 		if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
-		for (let index = 0; index < left.length; index += 1) if (!sameJson(own(left, String(index)), own(right, String(index)))) return false;
+		for (let index = 0; index < left.length; index += 1) if (!sameJson(own$1(left, String(index)), own$1(right, String(index)))) return false;
 		return true;
 	}
 	if (!record$2(left) || !record$2(right)) return false;
@@ -24367,11 +24394,11 @@ function uint(value, min = 0) {
 }
 function readBinding(value) {
 	if (!record$2(value)) return null;
-	const sessionId = token(own(value, "sessionId"), 512);
-	const instanceId = token(own(value, "instanceId"), 36);
-	const role = own(value, "role");
-	const team = token(own(value, "team"));
-	const member = token(own(value, "member"));
+	const sessionId = token(own$1(value, "sessionId"), 512);
+	const instanceId = token(own$1(value, "instanceId"), 36);
+	const role = own$1(value, "role");
+	const team = token(own$1(value, "team"));
+	const member = token(own$1(value, "member"));
 	if (sessionId === null || instanceId === null || !UUID$1.test(instanceId) || team === null || member === null) return null;
 	if (role !== "leader" && role !== "member") return null;
 	return Object.freeze({
@@ -24386,7 +24413,7 @@ function sameBinding(left, right) {
 	return left.sessionId === right.sessionId && left.instanceId === right.instanceId && left.role === right.role && left.team === right.team && left.member === right.member;
 }
 function openOf(value) {
-	const open = own(value, "open");
+	const open = own$1(value, "open");
 	return typeof open === "boolean" ? open : null;
 }
 function bounded(value) {
@@ -24404,13 +24431,13 @@ function outcome(value, step) {
 		status: "unknown",
 		reason: bounded(`${step} returned an invalid result`)
 	};
-	const status = own(value, "status");
+	const status = own$1(value, "status");
 	if (status === "ok") return { status: "ok" };
 	if (status !== "failed" && status !== "unknown") return {
 		status: "unknown",
 		reason: bounded(`${step} returned an invalid result`)
 	};
-	const rawReason = own(value, "reason");
+	const rawReason = own$1(value, "reason");
 	return {
 		status,
 		reason: typeof rawReason === "string" && rawReason.trim().length > 0 ? bounded(rawReason) : bounded(`${step} did not complete`)
@@ -24428,10 +24455,10 @@ async function invoke(step, action) {
 }
 function parseReplace(value) {
 	if (!record$2(value)) return null;
-	const expectedRevision = uint(own(value, "expectedRevision"), 1);
-	const next = own(value, "value");
-	const intent = own(value, "intent");
-	if (expectedRevision === null || !record$2(next) || !record$2(intent) || typeof own(next, "open") !== "boolean") return null;
+	const expectedRevision = uint(own$1(value, "expectedRevision"), 1);
+	const next = own$1(value, "value");
+	const intent = own$1(value, "intent");
+	if (expectedRevision === null || !record$2(next) || !record$2(intent) || typeof own$1(next, "open") !== "boolean") return null;
 	return Object.freeze({
 		expectedRevision,
 		value: next,
@@ -24445,9 +24472,9 @@ function readActivation(row, key, subject) {
 	if (!record$2(value)) return null;
 	const fields = Object.keys(value);
 	if (fields.length !== ACTIVATION_KEYS.length || !ACTIVATION_KEYS.every((field) => fields.includes(field))) return null;
-	if (own(value, "kind") !== "permission-activation" || own(value, "subject") !== subject) return null;
+	if (own$1(value, "kind") !== "permission-activation" || own$1(value, "subject") !== subject) return null;
 	const owner = readBinding(value);
-	const policyRevision = uint(own(value, "policyRevision"), 1);
+	const policyRevision = uint(own$1(value, "policyRevision"), 1);
 	if (owner === null || policyRevision === null) return null;
 	const activation = Object.freeze({
 		kind: "permission-activation",
@@ -24617,18 +24644,18 @@ function archivedMember(gate, tx) {
 	if (!gate.subject.startsWith(TEAM_PERMISSION_PREFIX)) return false;
 	const state = tx.get(WORK_STATE_PREFIX + gate.team);
 	if (state === null || !record$2(state.value)) return false;
-	const members = own(state.value, "members");
+	const members = own$1(state.value, "members");
 	if (!Array.isArray(members)) return false;
 	for (const member of members) {
-		if (!record$2(member) || own(member, "id") !== gate.actor.member) continue;
-		const status = own(member, "status");
+		if (!record$2(member) || own$1(member, "id") !== gate.actor.member) continue;
+		const status = own$1(member, "status");
 		return status === "ARCHIVED" || status === "DISPOSED";
 	}
 	return false;
 }
 function readPreviousPermissionValue(pending) {
-	const previous = own(pending, PREVIOUS_VALUE);
-	if (!record$2(previous) || typeof own(previous, "open") !== "boolean") throw new Error("pending permission change has no recoverable previous value");
+	const previous = own$1(pending, PREVIOUS_VALUE);
+	if (!record$2(previous) || typeof own$1(previous, "open") !== "boolean") throw new Error("pending permission change has no recoverable previous value");
 	return previous;
 }
 function ensureActivationLease(tx, subject, actor, policyRevision) {
@@ -25622,7 +25649,7 @@ function observeReply(agent, signal, now = () => performance.now()) {
 	let current;
 	let revision = 0;
 	const remove = agent.ctx.on("agent/assistant-stream", (event) => {
-		if (signal.aborted || !isRecord$4(event) || event.agent !== agent || !isRecord$4(event.frame)) return;
+		if (signal.aborted || !isRecord$5(event) || event.agent !== agent || !isRecord$5(event.frame)) return;
 		const { type, attemptId, revision: next } = event.frame;
 		if (typeof attemptId !== "string" || !attemptId || typeof next !== "number" || !Number.isSafeInteger(next) || next <= revision) return;
 		if (type === "start") current = {
@@ -25674,13 +25701,13 @@ function failure(code) {
 	};
 }
 function summarize(name, value, save) {
-	if (!isRecord$4(value)) return value;
-	if (name.startsWith("mcp__") && value.isError === true && isRecord$4(value.error) && isRecord$4(value.error.info) && value.error.info.code === "MCP_TIMEOUT") return failure("MCP_TIMEOUT");
+	if (!isRecord$5(value)) return value;
+	if (name.startsWith("mcp__") && value.isError === true && isRecord$5(value.error) && isRecord$5(value.error.info) && value.error.info.code === "MCP_TIMEOUT") return failure("MCP_TIMEOUT");
 	if (value.isError !== false || !Array.isArray(value.content)) return value;
 	let bytes = 0;
 	const text = [];
 	for (const block of value.content) {
-		if (!isRecord$4(block) || block.type !== "text" || typeof block.text !== "string") return value;
+		if (!isRecord$5(block) || block.type !== "text" || typeof block.text !== "string") return value;
 		bytes += Buffer.byteLength(block.text);
 		if (bytes > capacity) return failure("TEAM_RESULT_TOO_LARGE");
 		if (block.text) text.push(block.text);
@@ -25714,7 +25741,7 @@ function summarize(name, value, save) {
 	};
 	if (name === "web_fetch") {
 		const page = value.value;
-		if (!isRecord$4(page) || !isRecord$4(page.body)) return failure("TEAM_RESULT_UNAVAILABLE");
+		if (!isRecord$5(page) || !isRecord$5(page.body)) return failure("TEAM_RESULT_UNAVAILABLE");
 		const body = {
 			kind: page.body.kind,
 			content: hint
@@ -25747,7 +25774,7 @@ function watchResults(host, agent, binding, active, signal, external, readable) 
 	const records = sessionResults(current);
 	const remove = agent.ctx.on("tools/execute", async (exec, next) => {
 		if (typeof next !== "function") throw new Error("expected tool continuation");
-		if (!isRecord$4(exec) || exec.agent !== agent || exec.host || typeof exec.name !== "string" || typeof exec.callId !== "string" || !isRecord$4(exec.definition)) return next();
+		if (!isRecord$5(exec) || exec.agent !== agent || exec.host || typeof exec.name !== "string" || typeof exec.callId !== "string" || !isRecord$5(exec.definition)) return next();
 		const origin = {
 			name: exec.name,
 			callId: exec.callId,
@@ -26767,7 +26794,7 @@ const actions = [
 	"unload"
 ];
 function stamps(value) {
-	if (!Array.isArray(value) || value.length > limit || !value.every((s) => isRecord$4(s) && (s.source === "work" || s.source === "mail") && typeof s.sequence === "number" && Number.isSafeInteger(s.sequence) && s.sequence > 0 && typeof s.at === "number" && Number.isSafeInteger(s.at) && s.at >= 0)) throw new Error("invalid Team timeline");
+	if (!Array.isArray(value) || value.length > limit || !value.every((s) => isRecord$5(s) && (s.source === "work" || s.source === "mail") && typeof s.sequence === "number" && Number.isSafeInteger(s.sequence) && s.sequence > 0 && typeof s.at === "number" && Number.isSafeInteger(s.at) && s.at >= 0)) throw new Error("invalid Team timeline");
 	return value;
 }
 function rememberEvent(tx, event, now) {
@@ -26788,7 +26815,7 @@ function rememberEvent(tx, event, now) {
 function kind(event) {
 	const { type, body } = event;
 	if (type === "work" && body.kind === "team.create") return "team.create";
-	if (type === "work" && isRecord$4(body.action)) {
+	if (type === "work" && isRecord$5(body.action)) {
 		const { kind } = body.action;
 		if (typeof kind === "string" && actions.includes(kind)) return kind;
 	}
@@ -26817,8 +26844,8 @@ function recentEvents(tx, state) {
 		const label = kind(event);
 		if (!label) return [];
 		const { action, recipient, actor } = event.body;
-		const who = isRecord$4(action) ? action.actor : actor;
-		const member = isRecord$4(action) ? action.id : recipient;
+		const who = isRecord$5(action) ? action.actor : actor;
+		const member = isRecord$5(action) ? action.id : recipient;
 		return [{
 			id,
 			at,
@@ -27131,9 +27158,40 @@ function createTeamSpace(host, runtime, definitions) {
 			signals
 		};
 	}
+	async function newBinding(id, current) {
+		const registry = host.workspaceRegistry?.list() ?? [];
+		const paths = [];
+		for (const entry of registry) if (typeof entry.path === "string" && !paths.includes(entry.path)) paths.push(entry.path);
+		let state;
+		let opened;
+		for (const path of paths) {
+			check(current);
+			const found = await workspace(path, false, current);
+			if (found) {
+				state = found;
+				opened = path;
+				break;
+			}
+		}
+		if (!state || opened === void 0) return void 0;
+		const { repository } = state.signals;
+		const { instanceId } = state;
+		const binding = repository.transaction((tx) => tx.binding(id));
+		if (!binding || binding.instanceId !== instanceId) return void 0;
+		const entry = createTeamDirectory(repository).list({
+			canView: (e) => e.team === binding.team && e.instanceId === instanceId,
+			limit: 1e3
+		}).items[0];
+		const attached = registry.find((item) => Array.isArray(item.sessionIds) && item.sessionIds.includes(id))?.path;
+		return {
+			team: binding.team,
+			workspace: entry?.workspace ?? attached ?? opened
+		};
+	}
 	async function activate(signals, previous, link, managed, current) {
 		check(current);
 		const { sessionId: id, team, instanceId } = link;
+		if (runtime.legacy.has(id)) throw new Error("TEAM_LEGACY_CONFLICT");
 		const epoch = epochs.get(id);
 		const present = () => !closed && epochs.get(id) === epoch && host.agents.get(id) === managed.agent;
 		const restored = runtime.restore(id, instanceId);
@@ -27148,6 +27206,7 @@ function createTeamSpace(host, runtime, definitions) {
 		return session;
 	}
 	async function reopen(signals, record, link, current) {
+		if (runtime.legacy.has(link.sessionId)) throw new Error("TEAM_LEGACY_CONFLICT");
 		const { sessionId: id, team } = link;
 		const template = templateOf(record, link);
 		const active = sessions.get(id);
@@ -27178,6 +27237,7 @@ function createTeamSpace(host, runtime, definitions) {
 	}
 	async function obtain(signals, record, link, current) {
 		check(current);
+		if (runtime.legacy.has(link.sessionId)) throw new Error("TEAM_LEGACY_CONFLICT");
 		const key = link.sessionId;
 		let pending = opening.get(key);
 		if (!pending) {
@@ -27341,6 +27401,8 @@ function createTeamSpace(host, runtime, definitions) {
 			}));
 		},
 		identify: (id, current) => track(async () => {
+			check(current);
+			if (runtime.legacy.has(id)) return null;
 			const roots = host.workspaceRegistry?.list().filter((w) => w.sessionIds.includes(id)) ?? [];
 			const path = roots.length === 1 ? roots[0]?.path : void 0;
 			if (!path) return null;
@@ -27359,6 +27421,31 @@ function createTeamSpace(host, runtime, definitions) {
 				name: record.entry.name,
 				leaderSessionId: record.entry.leaderSessionId
 			};
+		}),
+		compatibility: (id, current) => track(async () => {
+			check(current);
+			const legacy = runtime.legacy.identity(id);
+			const found = await newBinding(id, current);
+			check(current);
+			if (legacy !== void 0 && found !== void 0) return {
+				kind: "conflict",
+				reason: "此会话同时存在旧版 Team 记录与新版 Team 绑定，无法确认归属；新版 Team 不会接管该会话。"
+			};
+			if (legacy !== void 0) return {
+				kind: "legacy",
+				role: legacy.role,
+				rootSessionId: legacy.rootSessionId
+			};
+			if (found !== void 0) return {
+				kind: "new",
+				team: found.team,
+				workspace: found.workspace
+			};
+			return { kind: "ordinary" };
+		}),
+		archived: (path, current) => track(async () => {
+			check(current);
+			return runtime.legacy.teamsFor(path);
 		}),
 		preview: (source, path) => track(async () => (await prepareTeam(host, runtime, path, source)).summary),
 		create: (request, current) => track(() => create(request, current)),
@@ -27443,7 +27530,7 @@ function createTeamSpace(host, runtime, definitions) {
 //#region packages/runtime/src/composition/installation.ts
 async function productSpace(host, runtime) {
 	const tools = await import("@deepseek-ai/dsh-tools");
-	if (!isRecord$4(tools) || typeof tools.defineTool !== "function") throw new Error("Team tools unavailable");
+	if (!isRecord$5(tools) || typeof tools.defineTool !== "function") throw new Error("Team tools unavailable");
 	const define = tools.defineTool;
 	const post = await memberPost();
 	const space = createTeamSpace(host, runtime, (session, generation) => {
@@ -27689,13 +27776,16 @@ function startStorage(services, request) {
 	if (home !== configured) throw new Error("configuredHome does not match resolveDshHome()");
 	if (inside(home, workspace) || inside(workspace, home)) throw new Error("workspace overlaps home");
 	const input = record(request, "start storage request"), mode = prop(input, "mode");
+	const allowLegacy = prop(input, "allowLegacy");
+	if (allowLegacy !== void 0 && typeof allowLegacy !== "boolean") throw new TypeError("invalid allowLegacy");
 	if (mode === "initialize" || mode === "new-team") {
-		fields(input, ["mode"], "storage request");
+		fields(input, ["mode", "allowLegacy"], "storage request");
 		return {
 			store: openStore({
 				home,
 				workspace,
-				mode: mode === "initialize" ? "initialize" : "resume"
+				mode: mode === "initialize" ? "initialize" : "resume",
+				allowLegacy
 			}),
 			binding: null
 		};
@@ -27704,7 +27794,8 @@ function startStorage(services, request) {
 	fields(input, [
 		"mode",
 		"sessionId",
-		"instanceId"
+		"instanceId",
+		"allowLegacy"
 	], "resume request");
 	const sessionId = prop(input, "sessionId"), instanceId = prop(input, "instanceId");
 	if (typeof sessionId !== "string" || sessionId.trim().length === 0 || sessionId.trim().length > 512) throw new TypeError("invalid sessionId");
@@ -27716,7 +27807,8 @@ function startStorage(services, request) {
 		workspace,
 		mode: "resume",
 		expectedInstanceId: instanceId,
-		sessionId
+		sessionId,
+		allowLegacy
 	});
 	const binding = store.binding;
 	if (binding === null || binding.sessionId !== sessionId || binding.instanceId !== instanceId) {
@@ -27742,13 +27834,13 @@ function readSafely(target, key) {
 	}
 }
 function isWebService(value) {
-	if (!isRecord$4(value)) return false;
+	if (!isRecord$5(value)) return false;
 	for (const method of [
 		"search",
 		"fetch",
 		"searchReady",
 		"fetchReady"
-	]) if (typeof readValue(value, method) !== "function") return false;
+	]) if (typeof readValue$1(value, method) !== "function") return false;
 	return true;
 }
 function actualWeb(host) {
@@ -27766,7 +27858,7 @@ function authorizeWebOf(host) {
 		if (name !== "web_search" && name !== "web_fetch") return false;
 		try {
 			const web = readSafely(binding, "web");
-			if (!web.ok || !isRecord$4(web.value)) return false;
+			if (!web.ok || !isRecord$5(web.value)) return false;
 			const key = readSafely(web.value, name);
 			if (!key.ok || key.value === void 0 || key.value === null) return false;
 			const current = readSafely(binding, "current");
@@ -27783,11 +27875,11 @@ function registerManaged(ctx, programs) {
 	return registerPreset(ctx, "team", authorizeWebOf(ctx), programs);
 }
 async function webServiceStatus(web) {
-	if (!isRecord$4(web) || typeof readValue(web, "searchReady") !== "function" || typeof readValue(web, "fetchReady") !== "function") return "unavailable";
+	if (!isRecord$5(web) || typeof readValue$1(web, "searchReady") !== "function" || typeof readValue$1(web, "fetchReady") !== "function") return "unavailable";
 	const service = web;
 	const probe = async (method) => {
 		try {
-			const check = readValue(service, method);
+			const check = readValue$1(service, method);
 			return typeof check === "function" && await Reflect.apply(check, service, []) === true;
 		} catch {
 			return false;
@@ -27800,13 +27892,13 @@ function webStatusOf(host) {
 	return webServiceStatus(actualWeb(host));
 }
 function isCurrentAgent(value, sessionId) {
-	if (!isRecord$4(value)) return false;
-	const session = readValue(value, "session");
-	return readValue(value, "id") === sessionId && readValue(session, "id") === sessionId && isRecord$4(readValue(session, "header")) && objectValue$1(readValue(value, "ctx"));
+	if (!isRecord$5(value)) return false;
+	const session = readValue$1(value, "session");
+	return readValue$1(value, "id") === sessionId && readValue$1(session, "id") === sessionId && isRecord$5(readValue$1(session, "header")) && objectValue$1(readValue$1(value, "ctx"));
 }
 function currentAgent(host, sessionId) {
-	const agents = readValue(host, "agents");
-	const get = readValue(agents, "get");
+	const agents = readValue$1(host, "agents");
+	const get = readValue$1(agents, "get");
 	if (typeof get !== "function") return failTeam("TEAM_HOST_UNSUPPORTED", "host", "team host agents service is unavailable");
 	let candidate;
 	try {
@@ -27825,12 +27917,12 @@ function currentAgent(host, sessionId) {
 	return candidate;
 }
 function trustedWorkspace(host, agent) {
-	const session = readValue(agent, "session");
-	const sessionId = readValue(session, "id");
+	const session = readValue$1(agent, "session");
+	const sessionId = readValue$1(session, "id");
 	if (typeof sessionId !== "string" || sessionId.length === 0) failTeam("TEAM_WORKSPACE_UNTRUSTED", "workspace", "untrusted agent workspace");
-	const cwd = canonicalRoot(readValue(readValue(session, "header"), "cwd"), "TEAM_WORKSPACE_UNTRUSTED", "workspace", "untrusted agent workspace");
-	const registry = readValue(host, "workspaceRegistry");
-	const list = readValue(registry, "list");
+	const cwd = canonicalRoot(readValue$1(readValue$1(session, "header"), "cwd"), "TEAM_WORKSPACE_UNTRUSTED", "workspace", "untrusted agent workspace");
+	const registry = readValue$1(host, "workspaceRegistry");
+	const list = readValue$1(registry, "list");
 	if (!objectValue$1(registry) || typeof list !== "function") failTeam("TEAM_WORKSPACE_UNAVAILABLE", "workspace", "workspace registry unavailable");
 	let entries;
 	try {
@@ -27842,13 +27934,13 @@ function trustedWorkspace(host, agent) {
 	const roots = entries;
 	const matches = [];
 	for (const entry of roots) {
-		if (!isRecord$4(entry)) continue;
-		const ids = readValue(entry, "sessionIds");
+		if (!isRecord$5(entry)) continue;
+		const ids = readValue$1(entry, "sessionIds");
 		if (!Array.isArray(ids)) continue;
 		if (ids.includes(sessionId)) matches.push(entry);
 	}
 	const match = matches[0];
-	if (matches.length !== 1 || match === void 0 || readValue(match, "path") !== cwd) failTeam("TEAM_WORKSPACE_UNTRUSTED", "workspace", "untrusted agent workspace");
+	if (matches.length !== 1 || match === void 0 || readValue$1(match, "path") !== cwd) failTeam("TEAM_WORKSPACE_UNTRUSTED", "workspace", "untrusted agent workspace");
 	return cwd;
 }
 function operationServices(host, config, workspace, resolveHome, target, targetSessionId) {
@@ -27858,8 +27950,8 @@ function operationServices(host, config, workspace, resolveHome, target, targetS
 		workspace,
 		hostSession: (sessionId) => {
 			if (sessionId !== targetSessionId) return void 0;
-			const agents = readValue(host, "agents");
-			const get = readValue(agents, "get");
+			const agents = readValue$1(host, "agents");
+			const get = readValue$1(agents, "get");
 			if (typeof get !== "function") return void 0;
 			let found;
 			try {
@@ -27868,8 +27960,8 @@ function operationServices(host, config, workspace, resolveHome, target, targetS
 				return;
 			}
 			if (found !== target) return void 0;
-			const session = readValue(target, "session");
-			if (readValue(target, "id") !== sessionId || readValue(session, "id") !== sessionId) return;
+			const session = readValue$1(target, "session");
+			if (readValue$1(target, "id") !== sessionId || readValue$1(session, "id") !== sessionId) return;
 			return target;
 		}
 	};
@@ -27955,7 +28047,7 @@ function shutdownRuntime(runtime) {
 	});
 	return task;
 }
-function createTeamOperations(host, config, resolveHome, registration) {
+function createTeamOperations(host, config, resolveHome, registration, legacy) {
 	const runtime = {
 		store: void 0,
 		openedStores: 0,
@@ -27966,6 +28058,7 @@ function createTeamOperations(host, config, resolveHome, registration) {
 	return Object.freeze({
 		config,
 		registration,
+		legacy,
 		async workspaceStore(workspace, create) {
 			ensureReady(runtime);
 			const root = canonicalRoot(workspace, "TEAM_WORKSPACE_UNTRUSTED", "workspace", "invalid Team workspace");
@@ -27977,7 +28070,7 @@ function createTeamOperations(host, config, resolveHome, registration) {
 				const info = await lstat(path);
 				empty = info.isDirectory() && !info.isSymbolicLink() && (await readdir(path)).length === 0;
 			} catch (error) {
-				if (!isRecord$4(error) || error.code !== "ENOENT") throw error;
+				if (!isRecord$5(error) || error.code !== "ENOENT") throw error;
 				empty = true;
 			}
 			ensureReady(runtime);
@@ -27994,26 +28087,35 @@ function createTeamOperations(host, config, resolveHome, registration) {
 				workspace: root,
 				resolveDshHome,
 				hostSession: () => void 0
-			}, { mode: empty ? "initialize" : "new-team" })).store;
+			}, {
+				mode: empty ? "initialize" : "new-team",
+				allowLegacy: true
+			})).store;
 		},
 		startTask(sessionId, mode) {
 			ensureReady(runtime);
+			if (legacy.has(sessionId)) failTeam("TEAM_LEGACY_CONFLICT", "storage", "session belongs to an archived legacy Team");
 			if (mode !== "initialize" && mode !== "new-team") failTeam("TEAM_REQUEST_INVALID", "storage", "unknown storage mode");
 			const prepared = prepareOperation(host, config, resolveHome, sessionId);
 			if (runtime.store) {
 				if (mode === "initialize") return failTeam("TEAM_REQUEST_INVALID", "storage", "Team Home already initialized");
 				return reuseStore(runtime, config, prepared.services, sessionId);
 			}
-			return openRuntimeStore(runtime, () => startStorage(prepared.services, { mode }));
+			return openRuntimeStore(runtime, () => startStorage(prepared.services, {
+				mode,
+				allowLegacy: true
+			}));
 		},
 		restore(sessionId, instanceId) {
 			ensureReady(runtime);
+			if (legacy.has(sessionId)) failTeam("TEAM_LEGACY_CONFLICT", "storage", "session belongs to an archived legacy Team");
 			const prepared = prepareOperation(host, config, resolveHome, sessionId, instanceId);
 			if (runtime.store) return reuseStore(runtime, config, prepared.services, sessionId, instanceId);
 			return openRuntimeStore(runtime, () => startStorage(prepared.services, {
 				mode: "resume",
 				sessionId,
-				instanceId
+				instanceId,
+				allowLegacy: true
 			}));
 		},
 		diagnostics() {
@@ -28023,6 +28125,418 @@ function createTeamOperations(host, config, resolveHome, registration) {
 			return shutdownRuntime(runtime);
 		}
 	});
+}
+//#endregion
+//#region packages/runtime/src/composition/legacy-team.ts
+const MAX_FILE_BYTES = 4194304;
+const MAX_FILES = 2e4;
+const KNOWN_TABLES = [
+	"team_sessions",
+	"member_instances",
+	"session_bindings"
+];
+const tableNames = new Set(KNOWN_TABLES);
+const decoder = new TextDecoder("utf-8", { fatal: true });
+function legacyError(message) {
+	return new LegacyTeamDataError(message);
+}
+function hasCode(error, code) {
+	return error instanceof Error && "code" in error && error.code === code;
+}
+async function optionalLstat(path, label) {
+	try {
+		return await lstat(path, { bigint: true });
+	} catch (error) {
+		if (hasCode(error, "ENOENT") || hasCode(error, "ENOTDIR")) return void 0;
+		throw legacyError(`unable to inspect legacy Team path ${label}`);
+	}
+}
+function isRecord(value) {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function own(record, key) {
+	const descriptor = Object.getOwnPropertyDescriptor(record, key);
+	return descriptor !== void 0 && "value" in descriptor ? descriptor.value : void 0;
+}
+function textField(record, key, label) {
+	const value = own(record, key);
+	if (value === void 0) return void 0;
+	if (typeof value !== "string") throw legacyError(`legacy Team record ${label}.${key} is not text`);
+	return value;
+}
+function requiredText(record, key, label) {
+	const value = textField(record, key, label);
+	if (value === void 0 || value.trim().length === 0) throw legacyError(`legacy Team record ${label} is missing ${key}`);
+	return value;
+}
+async function readRegular(path, label) {
+	const named = await optionalLstat(path, label);
+	if (named === void 0) throw legacyError(`legacy Team data is incomplete: missing ${label}`);
+	if (named.isSymbolicLink() || !named.isFile()) throw legacyError(`legacy Team data ${label} is not a regular file`);
+	if (named.size > BigInt(MAX_FILE_BYTES)) throw legacyError(`legacy Team data ${label} is too large`);
+	let handle;
+	try {
+		handle = await open(path, constants$1.O_RDONLY | constants$1.O_NOFOLLOW);
+		const info = await handle.stat({ bigint: true });
+		if (!info.isFile() || info.size > BigInt(MAX_FILE_BYTES)) throw legacyError(`legacy Team data ${label} is not a bounded regular file`);
+		const size = Number(info.size);
+		const bytes = Buffer.alloc(size);
+		let offset = 0;
+		while (offset < size) {
+			const { bytesRead } = await handle.read(bytes, offset, size - offset, offset);
+			if (bytesRead <= 0) throw legacyError(`legacy Team data ${label} changed while reading`);
+			offset += bytesRead;
+		}
+		try {
+			return decoder.decode(bytes);
+		} catch {
+			throw legacyError(`legacy Team data ${label} is not valid UTF-8`);
+		}
+	} catch (error) {
+		if (error instanceof LegacyTeamDataError) throw error;
+		throw legacyError(`legacy Team data ${label} is unreadable`);
+	} finally {
+		if (handle !== void 0) try {
+			await handle.close();
+		} catch {}
+	}
+}
+function parseJson(textValue, label) {
+	try {
+		return JSON.parse(textValue);
+	} catch {
+		throw legacyError(`legacy Team data ${label} is not valid JSON`);
+	}
+}
+function decodeRow(value, label) {
+	let parsed = value;
+	if (typeof value === "string") parsed = parseJson(value, label);
+	if (!isRecord(parsed)) throw legacyError(`legacy Team data ${label} is not an object`);
+	return parsed;
+}
+function emptySource() {
+	return {
+		teamSessions: /* @__PURE__ */ new Map(),
+		memberInstances: /* @__PURE__ */ new Map(),
+		sessionBindings: /* @__PURE__ */ new Map()
+	};
+}
+function sourceTable(source, table) {
+	if (table === "team_sessions") return source.teamSessions;
+	if (table === "member_instances") return source.memberInstances;
+	return source.sessionBindings;
+}
+async function readSingleFile(path, label, source) {
+	const document = parseJson(await readRegular(path, label), label);
+	if (!isRecord(document)) throw legacyError(`legacy Team data ${label} is not a unit`);
+	const unit = own(document, "unit");
+	if (!isRecord(unit) || own(unit, "name") !== "team_domain" || own(unit, "version") !== 2) throw legacyError(`legacy Team data ${label} is not a supported team_domain unit`);
+	const tables = own(document, "tables");
+	if (!isRecord(tables)) throw legacyError(`legacy Team data ${label} has no tables`);
+	for (const table of KNOWN_TABLES) {
+		const raw = own(tables, table);
+		if (raw === void 0) continue;
+		if (!isRecord(raw)) throw legacyError(`legacy Team data ${label} table ${table} is not an object`);
+		const target = sourceTable(source, table);
+		for (const key of Object.keys(raw)) target.set(key, decodeRow(own(raw, key), `${label}/${table}/${key}`));
+	}
+}
+async function readRecordValue(path, label) {
+	const document = parseJson(await readRegular(path, label), label);
+	if (!isRecord(document)) throw legacyError(`legacy Team record ${label} is not a document`);
+	if (own(document, "version") !== 2) throw legacyError(`legacy Team record ${label} has an unsupported version`);
+	if (!Object.hasOwn(document, "record")) throw legacyError(`legacy Team record ${label} has no record value`);
+	return own(document, "record");
+}
+async function readTableDirectory(directory, table, label, source) {
+	let names;
+	try {
+		names = (await readdir(directory)).sort();
+	} catch {
+		throw legacyError(`legacy Team table ${label} is unreadable`);
+	}
+	const target = sourceTable(source, table);
+	for (const name of names) {
+		const path = join(directory, name);
+		const info = await optionalLstat(path, `${label}/${name}`);
+		if (info === void 0) throw legacyError(`legacy Team data is incomplete: missing ${label}/${name}`);
+		if (info.isSymbolicLink()) throw legacyError(`legacy Team data ${label}/${name} is a symbolic link`);
+		if (!info.isFile() || !name.endsWith(".json")) throw legacyError(`legacy Team table ${label} has an unsupported entry ${name}`);
+		const key = name.slice(0, -5);
+		if (key.length === 0) throw legacyError(`legacy Team table ${label} has an empty record key`);
+		target.set(key, decodeRow(await readRecordValue(path, `${label}/${name}`), `${label}/${name}`));
+	}
+}
+async function readPerRecordDirectory(directory, label, source) {
+	let names;
+	try {
+		names = (await readdir(directory)).sort();
+	} catch {
+		throw legacyError(`legacy Team data ${label} is unreadable`);
+	}
+	let files = 0;
+	for (const name of names) {
+		const path = join(directory, name);
+		const info = await optionalLstat(path, `${label}/${name}`);
+		if (info === void 0) throw legacyError(`legacy Team data is incomplete: missing ${label}/${name}`);
+		if (info.isSymbolicLink()) throw legacyError(`legacy Team data ${label}/${name} is a symbolic link`);
+		if (tableNames.has(name)) {
+			if (!info.isDirectory()) throw legacyError(`legacy Team data ${label}/${name} is not a table directory`);
+			await readTableDirectory(path, name, `${label}/${name}`, source);
+			continue;
+		}
+		if (name === "global.json") {
+			if (!info.isFile()) throw legacyError(`legacy Team data ${label}/global.json is not a regular file`);
+			await readRecordValue(path, `${label}/global.json`);
+			files += 1;
+			continue;
+		}
+		if (name.endsWith(".json") && tableNames.has(name.slice(0, -5))) throw legacyError(`legacy Team data ${label} uses an unsupported flat layout`);
+		if (info.isFile()) throw legacyError(`legacy Team data ${label} has an unsupported entry ${name}`);
+		if (!info.isDirectory()) throw legacyError(`legacy Team data ${label} has an unsupported entry ${name}`);
+	}
+	files += source.teamSessions.size + source.memberInstances.size + source.sessionBindings.size;
+	if (files > MAX_FILES) throw legacyError(`legacy Team data ${label} has too many records`);
+}
+function addIdentity(identities, sessionId, role, rootSessionId, label) {
+	if (sessionId.trim().length === 0) throw legacyError(`legacy Team session identity is empty at ${label}`);
+	if (rootSessionId.trim().length === 0) throw legacyError(`legacy Team session identity root is empty at ${label}`);
+	const existing = identities.get(sessionId);
+	if (existing !== void 0 && (existing.role !== role || existing.rootSessionId !== rootSessionId)) throw legacyError(`legacy Team session identity conflicts at ${label}`);
+	identities.set(sessionId, Object.freeze({
+		role,
+		rootSessionId
+	}));
+}
+function nonEmpty(...values) {
+	for (const value of values) if (value !== void 0 && value.trim().length > 0) return value;
+}
+function emptyArchive() {
+	return Object.freeze({
+		teams: Object.freeze([]),
+		hasSessions: false,
+		has: (_sessionId) => false,
+		identity: (_sessionId) => void 0,
+		teamsFor: (_workspace) => Object.freeze([])
+	});
+}
+function buildArchive(source) {
+	const identities = /* @__PURE__ */ new Map();
+	const teams = /* @__PURE__ */ new Map();
+	const memberCounts = /* @__PURE__ */ new Map();
+	for (const [key, row] of source.teamSessions) {
+		const label = `team_sessions/${key}`;
+		const rootSessionId = requiredText(row, "rootSessionId", label);
+		if (teams.has(rootSessionId)) throw legacyError(`legacy Team has duplicate team session ${rootSessionId}`);
+		const blueprint = own(row, "blueprint");
+		let blueprintId = "";
+		if (blueprint !== void 0) {
+			if (!isRecord(blueprint)) throw legacyError(`legacy Team record ${label}.blueprint is not an object`);
+			blueprintId = textField(blueprint, "blueprintId", `${label}.blueprint`) ?? "";
+		}
+		const name = nonEmpty(textField(row, "name", label), textField(row, "title", label), blueprintId) ?? "旧团队";
+		const workspace = textField(row, "defaultWorkspace", label) ?? "";
+		const createdAt = textField(row, "createdAt", label) ?? "";
+		teams.set(rootSessionId, {
+			rootSessionId,
+			name,
+			workspace,
+			createdAt,
+			blueprintId,
+			memberCount: 0
+		});
+		addIdentity(identities, rootSessionId, "leader", rootSessionId, label);
+	}
+	for (const [key, row] of source.memberInstances) {
+		const label = `member_instances/${key}`;
+		const root = textField(row, "rootSessionId", label);
+		if (root !== void 0 && root.trim().length === 0) throw legacyError(`legacy Team record ${label} has an empty rootSessionId`);
+		const child = textField(row, "childSessionId", label);
+		if (child === void 0) continue;
+		if (child.trim().length === 0) throw legacyError(`legacy Team record ${label} has an empty childSessionId`);
+		if (root === void 0) throw legacyError(`legacy Team record ${label} has a child session without a root session`);
+		memberCounts.set(root, (memberCounts.get(root) ?? 0) + 1);
+		addIdentity(identities, child, "member", root, label);
+	}
+	for (const [key, row] of source.sessionBindings) {
+		const label = `session_bindings/${key}`;
+		const kind = textField(row, "kind", label);
+		if (kind === void 0) throw legacyError(`legacy Team record ${label} is missing kind`);
+		if (kind === "ordinary") continue;
+		const recorded = textField(row, "sessionId", label);
+		if (recorded !== void 0 && recorded !== key) throw legacyError(`legacy Team record ${label} has a mismatched sessionId`);
+		const sessionId = recorded ?? key;
+		if (kind === "team-root") {
+			addIdentity(identities, sessionId, "leader", sessionId, label);
+			continue;
+		}
+		if (kind === "team-member") {
+			addIdentity(identities, sessionId, "member", requiredText(row, "rootSessionId", label), label);
+			continue;
+		}
+		throw legacyError(`legacy Team record ${label} has an unknown binding kind`);
+	}
+	for (const [rootSessionId, team] of teams) team.memberCount = memberCounts.get(rootSessionId) ?? 0;
+	const summaries = [...teams.values()].map((team) => Object.freeze({ ...team })).sort((left, right) => left.createdAt < right.createdAt ? -1 : left.createdAt > right.createdAt ? 1 : left.rootSessionId < right.rootSessionId ? -1 : left.rootSessionId > right.rootSessionId ? 1 : 0);
+	const frozenTeams = Object.freeze(summaries);
+	const frozenIdentities = new Map(identities);
+	return Object.freeze({
+		teams: frozenTeams,
+		hasSessions: frozenIdentities.size > 0,
+		has: (sessionId) => typeof sessionId === "string" && frozenIdentities.has(sessionId),
+		identity: (sessionId) => {
+			if (typeof sessionId !== "string") return void 0;
+			const found = frozenIdentities.get(sessionId);
+			return found === void 0 ? void 0 : Object.freeze({ ...found });
+		},
+		teamsFor: (workspace) => Object.freeze(frozenTeams.filter((team) => team.workspace === workspace).map((team) => Object.freeze({ ...team })))
+	});
+}
+async function inspectHome(home) {
+	try {
+		return await lstat(home, { bigint: true });
+	} catch {
+		throw legacyError("team home is unavailable");
+	}
+}
+async function inspectLegacyTeam(home) {
+	const homeInfo = await inspectHome(home);
+	if (!homeInfo.isDirectory() || homeInfo.isSymbolicLink() || await realpath(home) !== home) throw legacyError("team home is not a canonical real directory");
+	if (await optionalLstat(join(home, "team-state"), "team-state") !== void 0) throw legacyError("unsupported legacy Team marker: team-state");
+	const storagesPath = join(home, "storages");
+	const storages = await optionalLstat(storagesPath, "storages");
+	if (storages === void 0) return emptyArchive();
+	if (storages.isSymbolicLink() || !storages.isDirectory()) throw legacyError("legacy Team storage parent is not a real directory");
+	let names;
+	try {
+		names = (await readdir(storagesPath)).sort();
+	} catch {
+		throw legacyError("legacy Team storage parent is unreadable");
+	}
+	for (const name of names) {
+		if (name === "team_domain" || name === "team_domain.json") continue;
+		if (name.startsWith("team_domain.") || name.startsWith("team_domain-") || name.startsWith("team_domain_")) throw legacyError(`unsupported legacy Team marker: storages/${name}`);
+	}
+	const singlePath = join(storagesPath, "team_domain.json");
+	const directoryPath = join(storagesPath, "team_domain");
+	const singleInfo = await optionalLstat(singlePath, "storages/team_domain.json");
+	const directoryInfo = await optionalLstat(directoryPath, "storages/team_domain");
+	if (singleInfo === void 0 && directoryInfo === void 0) return emptyArchive();
+	const source = emptySource();
+	if (singleInfo !== void 0) {
+		if (singleInfo.isSymbolicLink() || !singleInfo.isFile()) throw legacyError("legacy Team marker storages/team_domain.json is not a regular file");
+		await readSingleFile(singlePath, "storages/team_domain.json", source);
+	}
+	if (directoryInfo !== void 0) {
+		if (directoryInfo.isSymbolicLink() || !directoryInfo.isDirectory()) throw legacyError("legacy Team marker storages/team_domain is not a directory");
+		await readPerRecordDirectory(directoryPath, "storages/team_domain", source);
+	}
+	return buildArchive(source);
+}
+//#endregion
+//#region packages/runtime/src/composition/legacy-sessions.ts
+const LEGACY_TOOL_DENIAL = "旧版 Team 会话已归档，禁止执行工具";
+function readValue(target, key) {
+	if (target === null || typeof target !== "object" && typeof target !== "function") return void 0;
+	try {
+		return Reflect.get(target, key);
+	} catch {
+		return;
+	}
+}
+function expectedText(target, key) {
+	const value = readValue(target, key);
+	return typeof value === "string" && value.length > 0 ? value : void 0;
+}
+function agentIds(agent) {
+	const sessionId = expectedText(readValue(agent, "session"), "id");
+	const id = expectedText(agent, "id");
+	const values = [];
+	if (sessionId !== void 0) values.push(sessionId);
+	if (id !== void 0 && id !== sessionId) values.push(id);
+	return values;
+}
+function archivedAgent(archive, agent) {
+	return agentIds(agent).some((id) => archive.has(id));
+}
+function executionAgent(execution) {
+	return readValue(execution, "agent");
+}
+/**
+* Install the host-visible protection for archived legacy Team sessions.
+* The host API is read through reflection because the adapter's public Host
+* type intentionally does not enumerate these lifecycle hooks. An archived
+* session can still be opened as an ordinary readable history, but any new
+* step is rejected, its visible tools are emptied and every execution is
+* denied. The returned disposer releases listeners, guards and restrictions.
+*/
+function installLegacyArchiveGuard(host, archive) {
+	if (!archive.hasSessions) return () => void 0;
+	const on = readValue(host, "on");
+	const tools = readValue(host, "tools");
+	const registerGuard = readValue(tools, "guard");
+	if (typeof on !== "function" || typeof registerGuard !== "function") throw new Error("archived legacy Team sessions require host event and tool guard support");
+	const disposers = [];
+	const restricted = /* @__PURE__ */ new WeakSet();
+	let released = false;
+	const release = () => {
+		if (released) return;
+		released = true;
+		for (const dispose of disposers.reverse()) try {
+			const result = dispose();
+			if (result !== void 0 && typeof result.catch === "function") result.catch(() => void 0);
+		} catch {}
+		disposers.length = 0;
+	};
+	const keep = (value, label) => {
+		if (typeof value !== "function") {
+			release();
+			throw new Error(`host did not provide a release for ${label}`);
+		}
+		disposers.push(value);
+	};
+	const restrictAgent = (agent) => {
+		if (typeof agent !== "object" || agent === null) return;
+		if (restricted.has(agent)) return;
+		const agentTools = readValue(readValue(agent, "ctx"), "tools");
+		const restrict = readValue(agentTools, "restrict");
+		if (typeof restrict !== "function") return;
+		try {
+			const stop = Reflect.apply(restrict, agentTools, [{ allow: [] }]);
+			if (typeof stop === "function") {
+				disposers.push(stop);
+				restricted.add(agent);
+			}
+		} catch {}
+	};
+	try {
+		keep(Reflect.apply(registerGuard, tools, [(execution) => archivedAgent(archive, executionAgent(execution)) ? LEGACY_TOOL_DENIAL : void 0]), "tools.guard");
+		keep(Reflect.apply(on, host, ["agent/pre-step", (payload, next) => {
+			if (archivedAgent(archive, readValue(payload, "agent"))) return { kind: "reject" };
+			return typeof next === "function" ? Reflect.apply(next, void 0, []) : void 0;
+		}]), "agent/pre-step");
+		keep(Reflect.apply(on, host, ["agent/created", (payload) => {
+			const agent = readValue(payload, "agent");
+			if (archivedAgent(archive, agent)) restrictAgent(agent);
+		}]), "agent/created");
+		const agents = readValue(host, "agents");
+		const list = readValue(agents, "list");
+		if (typeof list === "function") {
+			let live;
+			try {
+				live = Reflect.apply(list, agents, []);
+			} catch {
+				live = void 0;
+			}
+			if (Array.isArray(live)) {
+				for (const agent of live) if (archivedAgent(archive, agent)) restrictAgent(agent);
+			}
+		}
+	} catch (error) {
+		release();
+		throw error;
+	}
+	return release;
 }
 //#endregion
 //#region packages/runtime/src/composition/lifecycle.ts
@@ -28056,6 +28570,7 @@ function startTeam(ctx, options) {
 	let verifiedHost;
 	let verifiedConfig;
 	let verifiedResolver;
+	let verifiedLegacy;
 	let operations;
 	let runtime;
 	let stopping;
@@ -28090,20 +28605,33 @@ function startTeam(ctx, options) {
 				} else config = Object.freeze({ home: resolveHostHome(resolver) });
 				if (stopRequested) return;
 				try {
-					inspectStore(config.home);
+					inspectStore(config.home, { allowLegacy: true });
 				} catch (error) {
 					return failTeam("TEAM_STORAGE_FAILED", "storage", "无法确认团队数据版本。请保留原目录，选择空的 DSH 数据目录或已验证的同版本目录。", error);
+				}
+				let legacy;
+				try {
+					legacy = await inspectLegacyTeam(config.home);
+				} catch (error) {
+					return failTeam("TEAM_STORAGE_FAILED", "storage", "无法确认团队数据版本。请保留原目录，选择空的 DSH 数据目录或已验证的同版本目录。", error);
+				}
+				if (legacy.hasSessions) try {
+					stage(installLegacyArchiveGuard(host, legacy));
+				} catch (error) {
+					return failTeam("TEAM_STORAGE_FAILED", "storage", "无法安装旧版 Team 会话保护。请保留原目录并确认宿主支持会话与工具保护接口。", error);
 				}
 				verifiedHost = await teamHost(host, stage);
 				verifiedConfig = config;
 				verifiedResolver = resolver;
+				verifiedLegacy = legacy;
 			},
 			registerServices: async (stage) => {
 				if (stopRequested) return;
 				const host = verifiedHost;
 				const config = verifiedConfig;
 				const resolver = verifiedResolver;
-				if (host === void 0 || config === void 0 || resolver === void 0) return failTeam("TEAM_STORAGE_FAILED", "storage", "team storage startup did not complete");
+				const legacy = verifiedLegacy;
+				if (host === void 0 || config === void 0 || resolver === void 0 || legacy === void 0) return failTeam("TEAM_STORAGE_FAILED", "storage", "team storage startup did not complete");
 				let registration;
 				let programs;
 				try {
@@ -28116,7 +28644,7 @@ function startTeam(ctx, options) {
 				}
 				stage(() => registration.dispose());
 				if (stopRequested) return;
-				const created = createTeamOperations(host, config, resolver, registration);
+				const created = createTeamOperations(host, config, resolver, registration, legacy);
 				stage(created.shutdown);
 				operations = created;
 				runtime = Object.freeze({
@@ -28126,6 +28654,7 @@ function startTeam(ctx, options) {
 					workspaceStore: created.workspaceStore,
 					startTask: created.startTask,
 					restore: created.restore,
+					legacy: created.legacy,
 					diagnostics: () => teamDiagnostics(created),
 					dispose: async () => {
 						await stop();

@@ -2091,6 +2091,53 @@ var teamUi = (function(exports, react) {
   scrollbar-color: var(--tm-hist-border-strong) transparent;
 }
 
+.tm-hist__results--grouped {
+  display: flex;
+  flex-direction: column;
+}
+
+.tm-hist__group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tm-hist__group + .tm-hist__group {
+  border-top: 1px solid var(--tm-hist-border);
+}
+
+.tm-hist__group-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--tm-hist-border);
+  background: var(--tm-hist-bg);
+}
+
+.tm-hist__group-title {
+  margin: 0;
+  color: var(--tm-hist-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.tm-hist__group-count {
+  flex: none;
+  color: var(--tm-hist-muted);
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.tm-hist__group .tm-hist__state,
+.tm-hist__group .tm-hist__empty {
+  min-height: 150px;
+  padding: 20px 16px;
+}
+
 .tm-hist__list {
   margin: 0;
   padding: 0;
@@ -2159,6 +2206,26 @@ var teamUi = (function(exports, react) {
   font-weight: 600;
   line-height: 1.45;
   overflow-wrap: anywhere;
+}
+
+.tm-hist__name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tm-hist__badge {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid var(--tm-hist-border-strong);
+  border-radius: 999px;
+  color: var(--tm-hist-muted);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
 }
 
 .tm-hist__meta {
@@ -2309,6 +2376,10 @@ var teamUi = (function(exports, react) {
     min-height: 20px;
   }
 
+  .tm-hist__group-header {
+    padding: 10px 12px;
+  }
+
   .tm-hist__team {
     flex-direction: column;
     align-items: flex-start;
@@ -2345,6 +2416,10 @@ var teamUi = (function(exports, react) {
 `;
 	//#endregion
 	//#region packages/client/src/ui/History.tsx
+	const EMPTY_ARCHIVED = async () => [];
+	const UNAVAILABLE_ARCHIVE_OPEN = async () => {
+		throw new Error("TEAM_ARCHIVE_UNAVAILABLE");
+	};
 	const INITIAL_STATE = {
 		items: [],
 		total: 0,
@@ -2371,12 +2446,37 @@ var teamUi = (function(exports, react) {
 	function normalizeSearch(value) {
 		return value.normalize("NFKC").toLowerCase();
 	}
+	function archivedName(item) {
+		return (typeof item.name === "string" ? item.name.trim() : "") || "未命名团队";
+	}
+	function archivedDate(value) {
+		if (typeof value !== "string" || !value.trim()) return "未知时间";
+		const time = Date.parse(value);
+		if (!Number.isFinite(time)) return value;
+		try {
+			return new Intl.DateTimeFormat("zh-CN", {
+				year: "numeric",
+				month: "2-digit",
+				day: "2-digit"
+			}).format(time);
+		} catch {
+			return value;
+		}
+	}
+	function matchesArchived(item, query) {
+		if (!query) return true;
+		return [
+			item.name,
+			item.rootSessionId,
+			item.workspace,
+			item.createdAt,
+			item.blueprintId
+		].some((value) => normalizeSearch(String(value ?? "")).includes(query));
+	}
 	function History(props) {
 		return /* @__PURE__ */ react.createElement(HistoryView, {
 			key: props.workspace,
-			page: props.page,
-			open: props.open,
-			newTeam: props.newTeam
+			...props
 		});
 	}
 	function usePages(page) {
@@ -2432,6 +2532,42 @@ var teamUi = (function(exports, react) {
 			}
 		};
 	}
+	function useArchived(archived, workspace) {
+		const [state, set] = react.useState({
+			status: "loading",
+			items: []
+		});
+		const current = react.useRef(0);
+		const load = react.useCallback(() => {
+			const ticket = ++current.current;
+			set({
+				status: "loading",
+				items: []
+			});
+			archived(workspace).then((items) => {
+				if (current.current === ticket) set({
+					status: "ready",
+					items
+				});
+			}, (error) => {
+				if (current.current === ticket) set({
+					status: "error",
+					items: [],
+					error: reason(error)
+				});
+			});
+		}, [archived, workspace]);
+		react.useEffect(() => {
+			load();
+			return () => {
+				current.current++;
+			};
+		}, [load]);
+		return {
+			state,
+			retry: load
+		};
+	}
 	function HistoryToolbar({ query, searchDisabled, countLabel, onQueryChange }) {
 		return /* @__PURE__ */ react.createElement("div", { className: "tm-hist__toolbar" }, /* @__PURE__ */ react.createElement("label", { className: "tm-hist__search" }, /* @__PURE__ */ react.createElement("span", { className: "tm-hist__visually-hidden" }, "搜索已加载的团队"), /* @__PURE__ */ react.createElement("input", {
 			className: "tm-hist__input",
@@ -2466,30 +2602,40 @@ var teamUi = (function(exports, react) {
 			role: "alert"
 		}, "无法打开这个团队，请重试。") : null);
 	}
-	function HistoryResults({ state, visibleItems, titleId, openingTeam, openErrorTeam, loadInitial, handleNewTeam, clearSearch, handleOpen }) {
-		return /* @__PURE__ */ react.createElement("div", { className: "tm-hist__results" }, state.status === "loading" ? /* @__PURE__ */ react.createElement("div", {
-			className: "tm-hist__state",
-			role: "status"
-		}, /* @__PURE__ */ react.createElement("span", {
-			className: "tm-hist__spinner",
-			"aria-hidden": "true"
-		}), /* @__PURE__ */ react.createElement("span", null, "正在加载历史团队…")) : state.status === "error" ? /* @__PURE__ */ react.createElement("div", { className: "tm-hist__state tm-hist__state--error" }, /* @__PURE__ */ react.createElement("p", {
-			className: "tm-hist__state-text",
+	function ArchivedRow({ item, titleId, disabled, isOpening, hasOpenError, open }) {
+		const name = archivedName(item);
+		const detailId = titleId + "-archived-detail-" + item.rootSessionId;
+		const badgeId = titleId + "-archived-badge-" + item.rootSessionId;
+		return /* @__PURE__ */ react.createElement("li", { className: "tm-hist__item tm-hist__item--archived" }, /* @__PURE__ */ react.createElement("button", {
+			type: "button",
+			className: "tm-hist__team",
+			"aria-label": name,
+			"aria-describedby": badgeId + " " + detailId,
+			onClick: () => {
+				open(item.rootSessionId);
+			},
+			disabled,
+			"aria-busy": isOpening ? true : void 0
+		}, /* @__PURE__ */ react.createElement("span", { className: "tm-hist__identity" }, /* @__PURE__ */ react.createElement("span", { className: "tm-hist__name-row" }, /* @__PURE__ */ react.createElement("span", { className: "tm-hist__name" }, name), /* @__PURE__ */ react.createElement("span", {
+			className: "tm-hist__badge",
+			id: badgeId
+		}, "已归档")), /* @__PURE__ */ react.createElement("span", {
+			className: "tm-hist__meta",
+			id: detailId
+		}, "旧版根会话：", /* @__PURE__ */ react.createElement("code", { className: "tm-hist__session" }, item.rootSessionId)), /* @__PURE__ */ react.createElement("span", { className: "tm-hist__meta tm-hist__meta--archived" }, "工作区：", item.workspace || "未知工作区"), /* @__PURE__ */ react.createElement("span", { className: "tm-hist__meta tm-hist__meta--archived" }, /* @__PURE__ */ react.createElement("time", { dateTime: item.createdAt || void 0 }, archivedDate(item.createdAt)), " · ", "蓝图 ", /* @__PURE__ */ react.createElement("code", { className: "tm-hist__session" }, item.blueprintId || "未知蓝图"), " · ", "成员数 ", typeof item.memberCount === "number" ? item.memberCount : "未知")), /* @__PURE__ */ react.createElement("span", { className: "tm-hist__action" }, isOpening ? "正在打开…" : hasOpenError ? "重试打开" : "打开归档会话")), hasOpenError ? /* @__PURE__ */ react.createElement("p", {
+			className: "tm-hist__open-error",
 			role: "alert"
-		}, "历史团队暂时无法加载。"), /* @__PURE__ */ react.createElement("button", {
-			type: "button",
-			className: "tm-hist__button tm-hist__retry",
-			onClick: loadInitial
-		}, "重试")) : state.items.length === 0 ? /* @__PURE__ */ react.createElement("div", { className: "tm-hist__empty" }, /* @__PURE__ */ react.createElement("p", { className: "tm-hist__empty-title" }, "还没有历史团队"), /* @__PURE__ */ react.createElement("p", { className: "tm-hist__empty-text" }, "当前工作区创建团队后，会显示在这里。"), /* @__PURE__ */ react.createElement("button", {
-			type: "button",
-			className: "tm-hist__button tm-hist__button--primary",
-			onClick: handleNewTeam,
-			disabled: openingTeam !== null
-		}, "新建团队")) : visibleItems.length === 0 ? /* @__PURE__ */ react.createElement("div", { className: "tm-hist__empty" }, /* @__PURE__ */ react.createElement("p", { className: "tm-hist__empty-title" }, "没有找到已加载的团队"), /* @__PURE__ */ react.createElement("p", { className: "tm-hist__empty-text" }, state.nextAfter !== null ? "可以换个关键词，或加载更早的团队后继续搜索。" : "可以换个关键词再试试。"), /* @__PURE__ */ react.createElement("button", {
+		}, "无法打开这个归档团队，请重试。") : null);
+	}
+	function HistoryResults({ state, visibleItems, titleId, openingTeam, openErrorTeam, loadInitial, handleNewTeam, clearSearch, handleOpen, archive, visibleArchived, loadArchive, openingArchived, openErrorArchived, handleOpenArchived }) {
+		const archiveItems = archive.status === "ready" ? archive.items : [];
+		const showArchive = archive.status === "error" || archiveItems.length > 0;
+		const searchEmpty = /* @__PURE__ */ react.createElement("div", { className: "tm-hist__empty" }, /* @__PURE__ */ react.createElement("p", { className: "tm-hist__empty-title" }, "没有找到已加载的团队"), /* @__PURE__ */ react.createElement("p", { className: "tm-hist__empty-text" }, state.nextAfter !== null ? "可以换个关键词，或加载更早的团队后继续搜索。" : "可以换个关键词再试试。"), /* @__PURE__ */ react.createElement("button", {
 			type: "button",
 			className: "tm-hist__button tm-hist__clear",
 			onClick: clearSearch
-		}, "清除搜索")) : /* @__PURE__ */ react.createElement("ul", {
+		}, "清除搜索"));
+		const newList = /* @__PURE__ */ react.createElement("ul", {
 			className: "tm-hist__list",
 			"aria-label": "已加载的历史团队"
 		}, visibleItems.map((item) => {
@@ -2504,9 +2650,83 @@ var teamUi = (function(exports, react) {
 				hasOpenError,
 				open: handleOpen
 			});
-		})));
+		}));
+		const renderNew = (grouped) => {
+			if (state.status === "loading") return /* @__PURE__ */ react.createElement("div", {
+				className: "tm-hist__state",
+				role: "status"
+			}, /* @__PURE__ */ react.createElement("span", {
+				className: "tm-hist__spinner",
+				"aria-hidden": "true"
+			}), /* @__PURE__ */ react.createElement("span", null, "正在加载历史团队…"));
+			if (state.status === "error") return /* @__PURE__ */ react.createElement("div", { className: "tm-hist__state tm-hist__state--error" }, /* @__PURE__ */ react.createElement("p", {
+				className: "tm-hist__state-text",
+				role: "alert"
+			}, "历史团队暂时无法加载。"), /* @__PURE__ */ react.createElement("button", {
+				type: "button",
+				className: "tm-hist__button tm-hist__retry",
+				onClick: loadInitial
+			}, "重试"));
+			if (state.items.length === 0) {
+				if (grouped) return /* @__PURE__ */ react.createElement("div", { className: "tm-hist__empty tm-hist__empty--group" }, /* @__PURE__ */ react.createElement("p", { className: "tm-hist__empty-title" }, "还没有新版团队"), /* @__PURE__ */ react.createElement("p", { className: "tm-hist__empty-text" }, "当前工作区创建新版团队后，会显示在这里。"), /* @__PURE__ */ react.createElement("button", {
+					type: "button",
+					className: "tm-hist__button tm-hist__button--primary",
+					onClick: handleNewTeam,
+					disabled: openingTeam !== null
+				}, "新建团队"));
+				return /* @__PURE__ */ react.createElement("div", { className: "tm-hist__empty" }, /* @__PURE__ */ react.createElement("p", { className: "tm-hist__empty-title" }, "还没有历史团队"), /* @__PURE__ */ react.createElement("p", { className: "tm-hist__empty-text" }, "当前工作区创建团队后，会显示在这里。"), /* @__PURE__ */ react.createElement("button", {
+					type: "button",
+					className: "tm-hist__button tm-hist__button--primary",
+					onClick: handleNewTeam,
+					disabled: openingTeam !== null
+				}, "新建团队"));
+			}
+			if (visibleItems.length === 0) {
+				if (grouped) return /* @__PURE__ */ react.createElement("div", { className: "tm-hist__empty tm-hist__empty--group" }, /* @__PURE__ */ react.createElement("p", { className: "tm-hist__empty-title" }, "没有找到匹配的新版团队"), /* @__PURE__ */ react.createElement("p", { className: "tm-hist__empty-text" }, "可以换个关键词再试试。"));
+				return searchEmpty;
+			}
+			return newList;
+		};
+		if (!showArchive) return /* @__PURE__ */ react.createElement("div", { className: "tm-hist__results" }, renderNew(false));
+		if (archive.status === "ready" && state.status === "ready" && state.items.length + archiveItems.length > 0 && visibleItems.length + visibleArchived.length === 0) return /* @__PURE__ */ react.createElement("div", { className: "tm-hist__results" }, searchEmpty);
+		const archiveContent = archive.status === "error" ? /* @__PURE__ */ react.createElement("div", { className: "tm-hist__state tm-hist__state--error" }, /* @__PURE__ */ react.createElement("p", {
+			className: "tm-hist__state-text",
+			role: "alert"
+		}, "旧版团队暂时无法加载。", archive.error), /* @__PURE__ */ react.createElement("button", {
+			type: "button",
+			className: "tm-hist__button tm-hist__retry",
+			onClick: loadArchive
+		}, "重试")) : visibleArchived.length === 0 ? /* @__PURE__ */ react.createElement("div", { className: "tm-hist__empty tm-hist__empty--group" }, /* @__PURE__ */ react.createElement("p", { className: "tm-hist__empty-title" }, "没有找到匹配的旧版团队"), /* @__PURE__ */ react.createElement("p", { className: "tm-hist__empty-text" }, "可以换个关键词再试试。")) : /* @__PURE__ */ react.createElement("ul", {
+			className: "tm-hist__list",
+			"aria-label": "旧版团队（已归档）"
+		}, visibleArchived.map((item) => {
+			const isOpening = openingArchived === item.rootSessionId;
+			const hasOpenError = !isOpening && openErrorArchived === item.rootSessionId;
+			return /* @__PURE__ */ react.createElement(ArchivedRow, {
+				key: item.rootSessionId,
+				item,
+				titleId,
+				disabled: openingArchived !== null,
+				isOpening,
+				hasOpenError,
+				open: handleOpenArchived
+			});
+		}));
+		return /* @__PURE__ */ react.createElement("div", { className: "tm-hist__results tm-hist__results--grouped" }, /* @__PURE__ */ react.createElement("section", {
+			className: "tm-hist__group",
+			"aria-labelledby": titleId + "-new-group"
+		}, /* @__PURE__ */ react.createElement("header", { className: "tm-hist__group-header" }, /* @__PURE__ */ react.createElement("h3", {
+			className: "tm-hist__group-title",
+			id: titleId + "-new-group"
+		}, "新版团队"), /* @__PURE__ */ react.createElement("span", { className: "tm-hist__group-count" }, "已载入 ", state.items.length, " 个")), renderNew(true)), /* @__PURE__ */ react.createElement("section", {
+			className: "tm-hist__group",
+			"aria-labelledby": titleId + "-archived-group"
+		}, /* @__PURE__ */ react.createElement("header", { className: "tm-hist__group-header" }, /* @__PURE__ */ react.createElement("h3", {
+			className: "tm-hist__group-title",
+			id: titleId + "-archived-group"
+		}, "旧版团队（已归档）"), /* @__PURE__ */ react.createElement("span", { className: "tm-hist__group-count" }, archive.status === "error" ? "暂时无法加载" : `已载入 ${archiveItems.length} 个`)), archiveContent));
 	}
-	function HistoryFooter({ state, loadMore }) {
+	function HistoryFooter({ state, loadMore, grouped = false }) {
 		return /* @__PURE__ */ react.createElement("footer", { className: "tm-hist__footer" }, state.moreFailed ? /* @__PURE__ */ react.createElement("p", {
 			className: "tm-hist__more-error",
 			role: "alert"
@@ -2515,15 +2735,21 @@ var teamUi = (function(exports, react) {
 			className: "tm-hist__button tm-hist__more",
 			onClick: loadMore,
 			disabled: state.loadingMore
-		}, state.loadingMore ? "正在加载…" : state.moreFailed ? "重试加载更早的团队" : "加载更早的团队") : /* @__PURE__ */ react.createElement("p", { className: "tm-hist__end" }, "已加载全部 ", state.total, " 个团队"));
+		}, state.loadingMore ? "正在加载…" : state.moreFailed ? "重试加载更早的团队" : "加载更早的团队") : /* @__PURE__ */ react.createElement("p", { className: "tm-hist__end" }, grouped ? `新版团队已加载全部 ${state.total} 个` : `已加载全部 ${state.total} 个团队`));
 	}
-	function HistoryView({ page, open, newTeam }) {
+	function HistoryView({ workspace, page, open, archived, openArchived, newTeam }) {
 		const { state, loadInitial, loadMore } = usePages(page);
+		const loadArchived = archived ?? EMPTY_ARCHIVED;
+		const openArchive = openArchived ?? UNAVAILABLE_ARCHIVE_OPEN;
+		const { state: archive, retry: loadArchive } = useArchived(loadArchived, workspace);
 		const titleId = react.useId();
 		const [query, setQuery] = react.useState("");
 		const [openingTeam, setOpeningTeam] = react.useState(null);
 		const [openErrorTeam, setOpenErrorTeam] = react.useState(null);
 		const opening = react.useRef(false);
+		const [openingArchived, setOpeningArchived] = react.useState(null);
+		const [openErrorArchived, setOpenErrorArchived] = react.useState(null);
+		const openingArchivedRef = react.useRef(false);
 		async function handleOpen(team) {
 			if (opening.current) return;
 			opening.current = true;
@@ -2538,21 +2764,41 @@ var teamUi = (function(exports, react) {
 				setOpeningTeam(null);
 			}
 		}
+		async function handleOpenArchived(sessionId) {
+			if (openingArchivedRef.current) return;
+			openingArchivedRef.current = true;
+			setOpeningArchived(sessionId);
+			setOpenErrorArchived(null);
+			try {
+				await openArchive(sessionId);
+			} catch {
+				setOpenErrorArchived(sessionId);
+			} finally {
+				openingArchivedRef.current = false;
+				setOpeningArchived(null);
+			}
+		}
 		function handleNewTeam() {
 			if (!opening.current) newTeam();
 		}
 		const normalizedQuery = normalizeSearch(query.trim());
 		const visibleItems = normalizedQuery.length === 0 ? state.items : state.items.filter((item) => normalizeSearch(item.name).includes(normalizedQuery) || normalizeSearch(item.team).includes(normalizedQuery) || normalizeSearch(item.leaderSessionId).includes(normalizedQuery));
-		const searchDisabled = state.status !== "ready" || state.items.length === 0;
+		const archiveItems = archive.status === "ready" ? archive.items : [];
+		const visibleArchived = normalizedQuery.length === 0 ? archiveItems : archiveItems.filter((item) => matchesArchived(item, normalizedQuery));
+		const hasArchived = archive.status === "ready" && archive.items.length > 0;
+		const searchDisabled = state.status !== "ready" && archiveItems.length === 0 || state.items.length === 0 && archiveItems.length === 0;
 		let countLabel = "";
-		if (state.status === "ready") countLabel = normalizedQuery.length > 0 ? `已显示 ${visibleItems.length} 个，已载入 ${state.items.length} 个，共 ${state.total} 个` : `已载入 ${state.items.length} 个，共 ${state.total} 个`;
+		if (state.status === "ready") {
+			if (archive.status === "ready" && archive.items.length > 0) countLabel = normalizedQuery.length > 0 ? `已显示 ${visibleItems.length} 个新版、${visibleArchived.length} 个旧版（已归档）` : `已载入 ${state.items.length} 个新版、${archive.items.length} 个旧版（已归档），新版共 ${state.total} 个`;
+			else countLabel = normalizedQuery.length > 0 ? `已显示 ${visibleItems.length} 个，已载入 ${state.items.length} 个，共 ${state.total} 个` : `已载入 ${state.items.length} 个，共 ${state.total} 个`;
+		} else if (archive.status === "ready" && archive.items.length > 0) countLabel = state.status === "loading" ? `正在加载新版团队，已载入 ${archive.items.length} 个旧版（已归档）` : `已载入 ${archive.items.length} 个旧版（已归档），新版团队暂时无法加载`;
 		return /* @__PURE__ */ react.createElement("section", {
 			className: "tm-hist",
 			"aria-labelledby": titleId
 		}, /* @__PURE__ */ react.createElement("style", null, HISTORY_STYLES), /* @__PURE__ */ react.createElement("header", { className: "tm-hist__header" }, /* @__PURE__ */ react.createElement("div", { className: "tm-hist__heading" }, /* @__PURE__ */ react.createElement("h2", {
 			id: titleId,
 			className: "tm-hist__title"
-		}, "历史团队"), /* @__PURE__ */ react.createElement("p", { className: "tm-hist__subtitle" }, "仅显示当前工作区。点击团队后进入其 Leader，不会打开其他成员。")), /* @__PURE__ */ react.createElement("button", {
+		}, "历史团队"), /* @__PURE__ */ react.createElement("p", { className: "tm-hist__subtitle" }, hasArchived ? "仅显示当前工作区。旧版团队已归档，点击后仅打开其只读历史。" : "仅显示当前工作区。点击团队后进入其 Leader，不会打开其他成员。")), /* @__PURE__ */ react.createElement("button", {
 			type: "button",
 			className: "tm-hist__button tm-hist__button--primary",
 			onClick: handleNewTeam,
@@ -2571,10 +2817,17 @@ var teamUi = (function(exports, react) {
 			loadInitial,
 			handleNewTeam,
 			clearSearch: () => setQuery(""),
-			handleOpen
+			handleOpen,
+			archive,
+			visibleArchived,
+			loadArchive,
+			openingArchived,
+			openErrorArchived,
+			handleOpenArchived
 		}), state.status === "ready" && state.items.length > 0 ? /* @__PURE__ */ react.createElement(HistoryFooter, {
 			state,
-			loadMore
+			loadMore,
+			grouped: hasArchived
 		}) : null);
 	}
 	//#endregion
@@ -2622,6 +2875,222 @@ var teamUi = (function(exports, react) {
 }
 `;
 	//#endregion
+	//#region packages/client/src/ui/compatibility-theme.ts
+	const COMPATIBILITY_STYLES = `
+.tm-compat-wrap {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 750px;
+  margin: 0 auto;
+  padding: 20px;
+  color: #18212b;
+  font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: left;
+}
+
+.tm-compat,
+.tm-compat *,
+.tm-compat *::before,
+.tm-compat *::after {
+  box-sizing: border-box;
+}
+
+.tm-compat {
+  --tm-compat-bg: #ffffff;
+  --tm-compat-surface: #f7f8fa;
+  --tm-compat-border: #dfe4ea;
+  --tm-compat-border-strong: #b9c2cd;
+  --tm-compat-text: #18212b;
+  --tm-compat-muted: #64707d;
+  --tm-compat-accent: #2563eb;
+  --tm-compat-accent-hover: #1d4ed8;
+  --tm-compat-on-accent: #ffffff;
+  --tm-compat-warning: #b54708;
+  --tm-compat-focus: rgba(37, 99, 235, 0.18);
+  color-scheme: light;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--tm-compat-border);
+  border-radius: 12px;
+  background: var(--tm-compat-bg);
+  color: var(--tm-compat-text);
+}
+
+.tm-compat--conflict {
+  border-color: var(--tm-compat-warning);
+}
+
+@media (prefers-color-scheme: dark) {
+  .tm-compat-wrap {
+    color: #eef1f5;
+  }
+
+  .tm-compat {
+    --tm-compat-bg: #17191d;
+    --tm-compat-surface: #1d2026;
+    --tm-compat-border: #343b46;
+    --tm-compat-border-strong: #556170;
+    --tm-compat-text: #eef1f5;
+    --tm-compat-muted: #9da8b6;
+    --tm-compat-accent: #78a9ff;
+    --tm-compat-accent-hover: #94b8ff;
+    --tm-compat-on-accent: #0b1220;
+    --tm-compat-warning: #f5a65b;
+    --tm-compat-focus: rgba(120, 169, 255, 0.32);
+    color-scheme: dark;
+  }
+}
+
+.tm-compat__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.tm-compat__text {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--tm-compat-text);
+}
+
+.tm-compat__meta {
+  margin: 0;
+  color: var(--tm-compat-muted);
+  font-size: 13px;
+}
+
+.tm-compat__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.tm-compat__button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--tm-compat-border);
+  border-radius: 8px;
+  background: var(--tm-compat-bg);
+  color: var(--tm-compat-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.tm-compat__button:hover:not(:disabled) {
+  border-color: var(--tm-compat-border-strong);
+  background: var(--tm-compat-surface);
+}
+
+.tm-compat__button:focus-visible {
+  outline: 2px solid var(--tm-compat-accent);
+  outline-offset: 2px;
+}
+
+.tm-compat__button--primary {
+  border-color: var(--tm-compat-accent);
+  background: var(--tm-compat-accent);
+  color: var(--tm-compat-on-accent);
+}
+
+.tm-compat__button--primary:hover:not(:disabled) {
+  border-color: var(--tm-compat-accent-hover);
+  background: var(--tm-compat-accent-hover);
+}
+
+.tm-compat-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 180px;
+  margin: 0;
+  padding: 20px;
+  border: 1px solid var(--tm-compat-border, #dfe4ea);
+  border-radius: 12px;
+  background: var(--tm-compat-surface, #f7f8fa);
+  color: var(--tm-compat-text, #18212b);
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.tm-compat-state__button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid #b9c2cd;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #18212b;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tm-compat-state__button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .tm-compat-state {
+    border-color: #343b46;
+    background: #1d2026;
+    color: #eef1f5;
+  }
+
+  .tm-compat-state__button {
+    border-color: #556170;
+    background: #17191d;
+    color: #eef1f5;
+  }
+}
+
+@media (max-width: 520px) {
+  .tm-compat-wrap {
+    padding: 12px;
+  }
+
+  .tm-compat {
+    padding: 16px;
+  }
+
+  .tm-compat__button {
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tm-compat *,
+  .tm-compat *::before,
+  .tm-compat *::after {
+    transition: none !important;
+  }
+}
+`;
+	//#endregion
 	//#region packages/client/src/ui/Scope.tsx
 	function useVisit(sessionId, open) {
 		const ticket = react.useRef(0);
@@ -2642,7 +3111,16 @@ var teamUi = (function(exports, react) {
 				} finally {
 					if (current === ticket.current) setOpening(false);
 				}
-			}, [sessionId, open])
+			}, [sessionId, open]),
+			openSession: react.useCallback(async (id) => {
+				const current = ++ticket.current;
+				setOpening(true);
+				try {
+					await open(id);
+				} finally {
+					if (current === ticket.current) setOpening(false);
+				}
+			}, [open])
 		};
 	}
 	function Scope({ sessionId, open, active, dock, feeds, occupy, start }) {
@@ -2713,24 +3191,119 @@ var teamUi = (function(exports, react) {
 			name: roster.find((m) => m.id === row.requester)?.name ?? "团队成员"
 		}))), (error || issue) && /* @__PURE__ */ react.createElement("p", { role: "status" }, issue || error));
 	}
-	function WorkspaceTeams({ sessionId, open, start }) {
-		const [path, set] = react.useState("");
-		const { visit: navigate } = useVisit(sessionId, open);
-		const [error, fail] = react.useState("");
+	const fetchArchived$1 = (workspace) => rpc("archived", { workspace });
+	function useCompatibility(sessionId) {
+		const [state, set] = react.useState({ status: "loading" });
+		const [attempt, retry] = react.useState(0);
 		react.useEffect(() => {
 			let live = true;
-			rpc("workspaces", { sessionId }).then((rows) => {
-				if (!live) return;
-				const root = rows.find((x) => x.selected);
-				if (root) set(root.path);
-				else fail("请先选择一个工作区。");
-			}, (e) => {
-				if (live) fail(reason(e));
+			set({ status: "loading" });
+			rpc("compatibility", { sessionId }).then((value) => {
+				if (live) set({
+					status: "ready",
+					value
+				});
+			}, (error) => {
+				if (live) set({
+					status: "error",
+					error: reason(error)
+				});
 			});
 			return () => {
 				live = false;
 			};
-		}, [sessionId]);
+		}, [sessionId, attempt]);
+		return {
+			state,
+			retry: react.useCallback(() => retry((n) => n + 1), [])
+		};
+	}
+	function useWorkspace(sessionId, enabled) {
+		const [state, set] = react.useState({ status: "loading" });
+		const [attempt, retry] = react.useState(0);
+		react.useEffect(() => {
+			let live = true;
+			set({ status: "loading" });
+			if (!enabled) return;
+			rpc("workspaces", { sessionId }).then((rows) => {
+				if (!live) return;
+				const root = rows.find((x) => x.selected);
+				if (root) set({
+					status: "ready",
+					path: root.path
+				});
+				else set({
+					status: "error",
+					error: "请先选择一个工作区。"
+				});
+			}, (error) => {
+				if (live) set({
+					status: "error",
+					error: reason(error)
+				});
+			});
+			return () => {
+				live = false;
+			};
+		}, [
+			sessionId,
+			enabled,
+			attempt
+		]);
+		return {
+			state,
+			retry: react.useCallback(() => retry((n) => n + 1), [])
+		};
+	}
+	function CompatibilityStatus({ children }) {
+		return /* @__PURE__ */ react.createElement("div", { className: "tm-compat-wrap" }, /* @__PURE__ */ react.createElement("style", null, COMPATIBILITY_STYLES), /* @__PURE__ */ react.createElement("p", {
+			className: "tm-compat-state",
+			role: "status"
+		}, children));
+	}
+	function LegacyTeamNotice({ role, start }) {
+		const titleId = react.useId();
+		return /* @__PURE__ */ react.createElement("div", { className: "tm-compat-wrap" }, /* @__PURE__ */ react.createElement("style", null, COMPATIBILITY_STYLES), /* @__PURE__ */ react.createElement("section", {
+			className: "tm-compat tm-compat--legacy",
+			"aria-labelledby": titleId
+		}, /* @__PURE__ */ react.createElement("h2", {
+			id: titleId,
+			className: "tm-compat__title"
+		}, "此团队由旧版 Team 创建"), /* @__PURE__ */ react.createElement("p", {
+			className: "tm-compat__text",
+			role: "status"
+		}, "当前版本不支持继续运行此团队。原有会话和历史记录已保留，成员、任务及授权不会恢复。"), /* @__PURE__ */ react.createElement("p", { className: "tm-compat__text" }, "你可以创建一个新团队继续工作。"), /* @__PURE__ */ react.createElement("p", { className: "tm-compat__meta" }, role === "leader" ? "Leader 会话" : "Member 会话"), /* @__PURE__ */ react.createElement("div", { className: "tm-compat__actions" }, /* @__PURE__ */ react.createElement("button", {
+			type: "button",
+			className: "tm-compat__button tm-compat__button--primary",
+			onClick: start
+		}, "新建团队"))));
+	}
+	function ConflictNotice({ reason: detail, start, retry }) {
+		const titleId = react.useId();
+		return /* @__PURE__ */ react.createElement("div", { className: "tm-compat-wrap" }, /* @__PURE__ */ react.createElement("style", null, COMPATIBILITY_STYLES), /* @__PURE__ */ react.createElement("section", {
+			className: "tm-compat tm-compat--conflict",
+			"aria-labelledby": titleId
+		}, /* @__PURE__ */ react.createElement("h2", {
+			id: titleId,
+			className: "tm-compat__title"
+		}, "团队身份冲突"), /* @__PURE__ */ react.createElement("p", {
+			className: "tm-compat__text",
+			role: "alert"
+		}, detail || "当前会话同时包含旧版与新版团队身份，无法安全区分。"), /* @__PURE__ */ react.createElement("p", { className: "tm-compat__text" }, "此会话不会被接管，旧团队的成员、任务及授权不会恢复。"), /* @__PURE__ */ react.createElement("div", { className: "tm-compat__actions" }, /* @__PURE__ */ react.createElement("button", {
+			type: "button",
+			className: "tm-compat__button tm-compat__button--primary",
+			onClick: start
+		}, "新建团队"), /* @__PURE__ */ react.createElement("button", {
+			type: "button",
+			className: "tm-compat__button",
+			onClick: retry
+		}, "重试"))));
+	}
+	function WorkspaceTeams({ sessionId, open, start }) {
+		const compatibility = useCompatibility(sessionId);
+		const workspace = useWorkspace(sessionId, compatibility.state.status === "ready" && (compatibility.state.value.kind === "ordinary" || compatibility.state.value.kind === "new"));
+		const { visit: navigate, openSession: openArchived } = useVisit(sessionId, open);
+		const path = workspace.state.status === "ready" ? workspace.state.path : "";
 		const page = react.useCallback((after) => rpc("list", {
 			workspace: path,
 			after
@@ -2739,15 +3312,38 @@ var teamUi = (function(exports, react) {
 			team,
 			workspace: path
 		}), [path, navigate]);
-		if (!path) return /* @__PURE__ */ react.createElement("p", { role: "status" }, error || "正在读取工作区…");
+		if (compatibility.state.status === "loading") return /* @__PURE__ */ react.createElement(CompatibilityStatus, null, "正在确认会话兼容性…");
+		if (compatibility.state.status === "error") return /* @__PURE__ */ react.createElement(CompatibilityStatus, null, compatibility.state.error, " ", /* @__PURE__ */ react.createElement("button", {
+			type: "button",
+			className: "tm-compat-state__button",
+			onClick: compatibility.retry
+		}, "重试"));
+		if (compatibility.state.value.kind === "legacy") return /* @__PURE__ */ react.createElement(LegacyTeamNotice, {
+			role: compatibility.state.value.role,
+			start
+		});
+		if (compatibility.state.value.kind === "conflict") return /* @__PURE__ */ react.createElement(ConflictNotice, {
+			reason: compatibility.state.value.reason,
+			start,
+			retry: compatibility.retry
+		});
+		if (workspace.state.status === "loading") return /* @__PURE__ */ react.createElement(CompatibilityStatus, null, "正在读取工作区…");
+		if (workspace.state.status === "error") return /* @__PURE__ */ react.createElement(CompatibilityStatus, null, workspace.state.error, " ", /* @__PURE__ */ react.createElement("button", {
+			type: "button",
+			className: "tm-compat-state__button",
+			onClick: workspace.retry
+		}, "重试"));
+		if (!workspace.state.path) return /* @__PURE__ */ react.createElement(CompatibilityStatus, null, "请先选择一个工作区。");
 		return /* @__PURE__ */ react.createElement("div", { style: {
 			maxWidth: 750,
 			margin: "auto",
 			padding: 20
 		} }, /* @__PURE__ */ react.createElement(History, {
-			workspace: path,
+			workspace: workspace.state.path,
 			page,
 			open: visit,
+			archived: fetchArchived$1,
+			openArchived,
 			newTeam: start
 		}));
 	}
@@ -3190,6 +3786,7 @@ metadata: {}
 	}
 	//#endregion
 	//#region packages/client/src/ui/Launch.tsx
+	const fetchArchived = (workspace) => rpc("archived", { workspace });
 	function Launch({ open, wide, requests }) {
 		const [dialog, show] = react.useState(null);
 		react.useEffect(() => {
@@ -3289,6 +3886,11 @@ metadata: {}
 			open,
 			close
 		]);
+		const revisitArchived = react.useCallback(async (sessionId) => {
+			const token = ++visit.current;
+			await open(sessionId);
+			if (token === visit.current) close();
+		}, [open, close]);
 		return /* @__PURE__ */ react.createElement("dialog", {
 			"aria-label": history ? "历史团队" : "新建团队",
 			ref: dialog,
@@ -3309,6 +3911,8 @@ metadata: {}
 			workspace,
 			page,
 			open: revisit,
+			archived: fetchArchived,
+			openArchived: revisitArchived,
 			newTeam: () => browse(false)
 		}), /* @__PURE__ */ react.createElement("div", { className: "tc-actions" }, /* @__PURE__ */ react.createElement("button", {
 			className: "tc-button",
