@@ -1573,6 +1573,54 @@
     ]
   },
   {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.6",
+    "variant": "legacy-upgrade",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-a7-legacy-blueprint",
+    "name": "Independent v3-v7 blueprint sources still decode for new Teams while v1 and v2 keep their explicit refusal",
+    "assertions": [
+      "Every independent v3-v7 blueprint fixture still decodes with its version and source, while v1 and v2 refuse with BlueprintError SCHEMA_VERSION_MISMATCH at schemaVersion"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.6",
+    "variant": "legacy-upgrade",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-a7-legacy-malformed",
+    "name": "Unknown, incomplete or symbolic-link old Team markers still fail closed before any Team runtime is installed",
+    "assertions": [
+      "The real host refuses malformed, team-state and symbolic-link old markers with TEAM_STORAGE_FAILED caused by LegacyTeamDataError and leaves their bytes unchanged"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.6",
+    "variant": "legacy-upgrade",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-a7-legacy-upgrade",
+    "name": "Known v0.3.6 Team data coexists read-only with the new Team domain while archived sessions stay readable but blocked",
+    "assertions": [
+      "A real host opens a home with a real-shaped old team_domain.json and the new Team domain together; old bytes stay untouched; archived leader and member histories stay readable while new steps, model calls and tool execution are rejected; ordinary and new Team sessions keep working; compatibility and archived RPCs report ordinary, legacy, new and conflict results; a conflict binding refuses takeover; and a restart preserves the new Team and the archive guard"
+    ]
+  },
+  {
     "group": "execution",
     "product": "shared",
     "host": "none",
@@ -6262,6 +6310,22 @@
     ]
   },
   {
+    "group": "browser",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.6",
+    "variant": "archive",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r76-archive-ui",
+    "name": "Old team sessions show the archive notice and archived history opens without a Team open call",
+    "assertions": [
+      "Legacy, conflict and archived history states render in the installed Team tab with grouped results and no legacy team operation"
+    ]
+  },
+  {
     "group": "control",
     "product": "team",
     "host": "none",
@@ -6915,6 +6979,38 @@
     "name": "Team settings reject unknown, conflicting, and nested options without echoing private values",
     "assertions": [
       "Misspelled keys, conflicting config and home aliases, invalid startSurface values, and nested home configuration fail with generic configuration errors"
+    ]
+  },
+  {
+    "group": "storage",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R7.6",
+    "variant": "legacy-team-reader",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-storage-legacy-reader-1",
+    "name": "known v0.3.6 single-file and per-record Team domains are read without writes",
+    "assertions": [
+      "Both shipped legacy layouts yield the archived Team summary and identities; old bytes, mode and mtime stay unchanged and no lock or temporary file appears"
+    ]
+  },
+  {
+    "group": "storage",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R7.6",
+    "variant": "legacy-team-reader",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-storage-legacy-reader-2",
+    "name": "unknown, corrupt, incomplete and symbolic-link legacy markers fail closed",
+    "assertions": [
+      "Malformed, unsupported, incomplete, conflicting or symbolic-link old Team data raises LegacyTeamDataError without changing any old byte"
     ]
   },
   {

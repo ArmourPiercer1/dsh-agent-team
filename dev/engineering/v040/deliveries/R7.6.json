@@ -1,0 +1,95 @@
+{
+  "node": "R7.6",
+  "base": "dffb158be6c277d5622de152921c66e1432b924f",
+  "start": "50de0f545874429dc445668120b6db1f89ef1d43",
+  "commit": "54646777f91ced13a67560c13231150d96978d1c",
+  "paths": [
+    "README.md",
+    "dist/client.js",
+    "dist/index.mjs",
+    "docs/INSTALL.en.md",
+    "docs/INSTALL.md",
+    "docs/STATUS.md",
+    "docs/developer/v040-issues.md",
+    "docs/developer/v040-trial.md",
+    "docs/user/team.en.md",
+    "docs/user/team.i18n.yaml",
+    "docs/user/team.md",
+    "package.json",
+    "packages/client/src/ui/History.tsx",
+    "packages/client/src/ui/Launch.tsx",
+    "packages/client/src/ui/Scope.tsx",
+    "packages/client/src/ui/compatibility-theme.ts",
+    "packages/client/src/ui/history-theme.ts",
+    "packages/contracts/src/index.ts",
+    "packages/runtime/src/composition/config.ts",
+    "packages/runtime/src/composition/diagnostics.ts",
+    "packages/runtime/src/composition/legacy-sessions.ts",
+    "packages/runtime/src/composition/legacy-team.ts",
+    "packages/runtime/src/composition/lifecycle.ts",
+    "packages/runtime/src/composition/operations.ts",
+    "packages/runtime/src/composition/start-storage.ts",
+    "packages/runtime/src/composition/team-commands.ts",
+    "packages/runtime/src/composition/team-http.ts",
+    "packages/runtime/src/composition/team-space.ts",
+    "packages/session-guard/package.json",
+    "packages/storage/src/index.ts",
+    "packages/storage/src/location.ts",
+    "tests/v040/browser/archive.spec.ts",
+    "tests/v040/host/legacy-upgrade.test.mjs",
+    "tests/v040/storage/legacy-team.test.mjs"
+  ],
+  "version": "0.4.0-alpha.7",
+  "authors": [
+    "codex:/root",
+    "alpha7lead"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash:independent-alpha7",
+  "operations": [
+    "Allow recognized valid v0.3.6 legacy Team data to remain read-only in the same DSH_HOME while the new dsh-team-v040 domain runs independently; default storage behavior still refuses unknown or unexpected legacy markers.",
+    "Archive recognized legacy Leader and Member sessions through public host lifecycle hooks: readable host history, rejected new model steps, empty visible tools, denied tool execution and conflict takeover refusal.",
+    "Expose read-only compatibility/archived RPCs and installed Web UI notices plus grouped new/archived Team history; preserve v3-v7 blueprint authoring, fail-closed unknown/corrupt inputs, update alpha.7 install/status/trial docs, rebuild release bundles and register the new scenarios."
+  ],
+  "upstream": {
+    "R7.5": "8d78a0a87c35e70f2e715f347469d9521bbf5aa3"
+  },
+  "actor": "alpha7lead",
+  "branch": "codex/v040-a7-delivery",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0 rc31",
+    "commands": [
+      "git diff --check dffb158be6c277d5622de152921c66e1432b924f..54646777f91ced13a67560c13231150d96978d1c",
+      "node scripts/verify-translation-pairing.mjs",
+      "node --check tests/v040/browser/archive.spec.ts",
+      "pnpm build",
+      "node --test tests/v040/storage/legacy-team.test.mjs tests/v040/host/legacy-upgrade.test.mjs tests/v040/storage/identity.test.ts tests/v040/storage/bootstrap.test.mjs tests/v040/isolation/versions.test.mjs tests/v040/isolation/installed-world.test.mjs",
+      "node --test --test-timeout=120000 tests/v040/host/*.test.mjs tests/v040/domain/*.test.ts tests/v040/team/*.test.mjs tests/v040/guard/*.test.ts tests/v040/policy/*.test.ts"
+    ],
+    "observed": "Implementation commits 50de0f5..54646777 contain the R7.6 product, tests, docs, alpha.7 manifests and rebuilt bundles; 54646777 (parent b5f96f98) changes only docs/user/team.i18n.yaml (+3) and tests/v040/browser/archive.spec.ts (+11), fixing translation pairing and preparing a real session before the archived UI assertions. Product source, build inputs and tracked dist are byte-identical to the verified a94cbd9/b5f96f98 trees, so the independently executed build/test evidence is reused: pnpm build exit 0 with team digest 1c63ab92ec16426c32e3206bf9b2db58a3701f140e8c284e3cac636f0964a284 and guard digest 363ffa94635323eb01540b9fd6554f744614a50c1c5f2aa035b05cc1a3270d0e; core tests 11 pass/0 fail/0 skipped; host/domain/team/guard/policy regressions 203 pass/0 fail/0 skipped; translation pairing check exits 0 (3 pairs consistent), git diff --check exits 0, node --check exits 0. Browser archive.spec.ts could not execute locally (missing Playwright chromium-headless-shell executable; environment launch failure, not a product assertion); its real result is left to the new PR CI run."
+  },
+  "judgment": {
+    "role": "independent",
+    "reviewer": "opencode-go/deepseek-v4.1-flash:independent-alpha7",
+    "commit": "54646777f91ced13a67560c13231150d96978d1c",
+    "verdict": "pass",
+    "digests": {
+      "team": "1c63ab92ec16426c32e3206bf9b2db58a3701f140e8c284e3cac636f0964a284",
+      "guard": "363ffa94635323eb01540b9fd6554f744614a50c1c5f2aa035b05cc1a3270d0e"
+    },
+    "evidence": {
+      "attempt": "alpha7-independent-verify",
+      "host": "DSH 0.3.0-rc.1 (rc31)",
+      "commands": [
+        "git diff --check dffb158be6c277d5622de152921c66e1432b924f..54646777f91ced13a67560c13231150d96978d1c",
+        "node scripts/verify-translation-pairing.mjs",
+        "node --check tests/v040/browser/archive.spec.ts",
+        "pnpm build",
+        "node --test tests/v040/storage/legacy-team.test.mjs tests/v040/host/legacy-upgrade.test.mjs tests/v040/storage/identity.test.ts tests/v040/storage/bootstrap.test.mjs tests/v040/isolation/versions.test.mjs tests/v040/isolation/installed-world.test.mjs",
+        "node --test --test-timeout=120000 tests/v040/host/*.test.mjs tests/v040/domain/*.test.ts tests/v040/team/*.test.mjs tests/v040/guard/*.test.ts tests/v040/policy/*.test.ts"
+      ],
+      "observed": "Implementation commits 50de0f5..54646777 contain the R7.6 product, tests, docs, alpha.7 manifests and rebuilt bundles; 54646777 (parent b5f96f98) changes only docs/user/team.i18n.yaml (+3) and tests/v040/browser/archive.spec.ts (+11), fixing translation pairing and preparing a real session before the archived UI assertions. Product source, build inputs and tracked dist are byte-identical to the verified a94cbd9/b5f96f98 trees, so the independently executed build/test evidence is reused: pnpm build exit 0 with team digest 1c63ab92ec16426c32e3206bf9b2db58a3701f140e8c284e3cac636f0964a284 and guard digest 363ffa94635323eb01540b9fd6554f744614a50c1c5f2aa035b05cc1a3270d0e; core tests 11 pass/0 fail/0 skipped; host/domain/team/guard/policy regressions 203 pass/0 fail/0 skipped; translation pairing check exits 0 (3 pairs consistent), git diff --check exits 0, node --check exits 0. Browser archive.spec.ts could not execute locally (missing Playwright chromium-headless-shell executable; environment launch failure, not a product assertion); its real result is left to the new PR CI run."
+    },
+    "rerun": "node scripts/v040/build.mjs --verify-git && node --test tests/v040/storage/legacy-team.test.mjs tests/v040/host/legacy-upgrade.test.mjs tests/v040/storage/identity.test.ts tests/v040/storage/bootstrap.test.mjs tests/v040/isolation/versions.test.mjs tests/v040/isolation/installed-world.test.mjs"
+  }
+}
