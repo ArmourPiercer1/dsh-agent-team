@@ -14655,3 +14655,11 @@ c7a982be90bd109d0daa255dfd5a0a6fd0979c8c 在隔离的 rc.1 上复现旧入口丢
 ## 2026-12-24　技能库治理 alpha.9 版本识别与共享技能 seam
 
 - 沿共享链登记 `shared-skills-release`：alpha.9 版本识别与发布检查纳入 R7.8 独立判定；声明 `@deepseek-ai/dsh-scope`、`@deepseek-ai/dsh-skill`、`@deepseek-ai/dsh-tool-skill` 可选宿主 peer，构建外部化并接通 Team preset 隔离技能服务、加载器与提供者绑定 seam；发布 `@dsh-agent-team/runtime/application/skills` 公共入口；保留 alpha.3–alpha.8 回执与 `v0.3.6` 支持。
+
+## 2026-12-24　技能库治理 v8 默认蓝图测试回调预批准
+
+- 沿共享链登记 `shared-skills-callback`：独立审查通过 `v040-independent-blueprint-grammar` 测试体更新，仅把 `writeBlueprint` 默认版本改为 v8 后的预期值（字节摘要、内容哈希、版本与 v9 拒绝探测）同步，不削弱断言；保留 alpha.3–alpha.8 回执、标签与 `v0.3.6` 支持。
+
+## 2026-12-24　蓝图 v8 支持后的不支持版本测试回调
+
+- 沿共享链登记 `shared-skills-callback2`：独立审查通过 `v040-r51-team-http-blueprint-errors` 测试体更新，仅把不支持版本探测从 `schemaVersion: 8` 改为 `9`，保留 `SCHEMA_VERSION_MISMATCH` 与错误消息断言；v8 现为受支持版本。

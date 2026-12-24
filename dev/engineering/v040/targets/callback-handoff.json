@@ -1,15 +1,15 @@
 {
-  "proposal": "11d09f313e11f32cade3d1faaa2ede9da449d04d",
+  "proposal": "5daf148fd7056a9032e3ff2169ec1497f207afcc",
   "reviewer": "opencode-go/deepseek-v4.1-flash",
-  "review": "Reviewed 11d09f313e11f32cade3d1faaa2ede9da449d04d\nVerdict: APPROVE\n\n改动范围：该提交只改了 `tests/v040/maintainability/sources.test.mjs` 一个文件，共 +1/−1，仅替换 `extract(...)` 的一行内容；文件中的 scenario 头、用例 id、名称、断言、导入语句及回调外辅助代码均未改变，标题仍为 “current design citations are verified only in the current tree”，`maint-citations-current` 身份一致。回调体摘要由 `972e5e40…` 变为 `2992cf74…`，文件摘要由 `97cc0ea1…` 变为 `448f34df…`，可供 callback-handoff 登记。\n\n命令实证：按原 `extract` 的 `bash -euo pipefail -c ... -- <prefix>` 方式在干净工作树上实际执行新命令，`docs`、`scripts`、`packages`、`tests`、`.agents` 五个根目录均存在，导出 1785 个文件，与 `git ls-files` 清单逐路径一致，内容摘要有 0 处不一致；修改后的测试 `node --test tests/v040/maintainability/sources.test.mjs` 3/3 通过。合成仓库加入 `docs/** export-ignore` 后，`git archive` 确实漏掉 docs，而新命令完整导出；含空格的前缀和文件路径、含换行符的文件名、以 `-` 开头的文件名均正确处理，`-z`、`--` 与 `\"$1/\"` 的引号在 `bash -euo pipefail` 下安全，xargs 分批执行失败时也会由 pipefail 暴露。\n\n条件与限定：`checkout-index` 读取 index，故未跟踪（untracked）和未暂存（unstaged）内容不进入，但已暂存（staged）修改会进入；严格说并非只含 HEAD。干净检出时 index=HEAD，与项目“先暂存再验证候选”的约定一致，且未删除或放宽任何断言，不构成阻断。当前被审提交树尚无 `export-ignore` 规则，属性豁免由上述合成仓库验证；实际合并到含规则的 alpha.8 树后仍应复跑该测试。",
-  "id": "maint-citations-current",
-  "file": "tests/v040/maintainability/sources.test.mjs",
+  "review": "Reviewed 5daf148fd7056a9032e3ff2169ec1497f207afcc\nVerdict: APPROVE\n\nCallback review of `tests/v040/host/team-http-blueprint-errors.test.mjs`: only the unsupported-version probe changed (`schemaVersion: 8` → `9`), preserving the `SCHEMA_VERSION_MISMATCH` assertions and the untouched `/supported blueprint schema versions are 3 through 7/` regex; this test and `v040-a7-legacy-blueprint` both pass.",
+  "id": "v040-r51-team-http-blueprint-errors",
+  "file": "tests/v040/host/team-http-blueprint-errors.test.mjs",
   "before": [
-    "97cc0ea1786b341f1faacb6019a940d6a9eb48269d8339dbbeae90d3bf0c58f2",
-    "972e5e405b3ac1069c4c4765640d2ff1dac7d85f0cfcf39b4606d96c00f00940"
+    "ac5318580e4effbe656a27e8cbc53418707661a7afe1d23b01e7b201100e8ecd",
+    "c3c242deeac251efe69b8d5ecc23ad04288c4c48d5c1f90682c9c3cf9e1b7022"
   ],
   "after": [
-    "448f34df85ba89b75574e82c270720c983ed15c6a9b81a5d9203b55d734c5478",
-    "2992cf74a5a29bdc6aa625482bdde08babb93f9463d9f2fd20599200375d4f58"
+    "e9760e88edd9e09a12eba0c2e8ad2ea53c4a60b2e2d338b54022fb3b2a8be81f",
+    "4c0546ffa280f249a76573ea7dde533b9ca2f7f86102290664235ed1539446dc"
   ]
 }

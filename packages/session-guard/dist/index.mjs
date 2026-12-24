@@ -5190,7 +5190,7 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 				if (!admitted(lease)) return DENIED;
 				if (webName !== void 0) return webCall(lease, lease.generation.state, exec, webName) ? void 0 : WEB_DENIED;
 				if (exec.name === ASK && ctx.questionsReady !== true) return DENIED;
-				if (exec.name === ASK || exec.name === "write" || exec.name === "edit" || exec.name === "grep" || exec.name === "glob" || exec.name === "bash") return !exec.host && lease.pinned.includes(exec.name) && exec.definition === installed.get(exec.name) ? void 0 : "managed program refused";
+				if (exec.name === ASK || exec.name === "write" || exec.name === "edit" || exec.name === "grep" || exec.name === "glob" || exec.name === "bash" || exec.name === "skill") return !exec.host && lease.pinned.includes(exec.name) && exec.definition === installed.get(exec.name) ? void 0 : "managed program refused";
 				if (exec.name === READ) return lease.readVisible && !exec.host ? void 0 : DENIED;
 				if (product === "team" && !exec.host && present(exec.definition) && (lease.team.definitions.get(exec.name) === exec.definition || lease.team.accepts(exec.name, exec.definition))) return void 0;
 				return "managed tool not enabled";
@@ -5251,6 +5251,7 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 			machine = machines.open(binding, () => created !== void 0 && currentBinding(agent, created));
 			team.install(source.teamTools, source.externalTools);
 			const pinned = [...machine.programs, ...mutationsFor(binding)];
+			if (installed.has("skill") && source.skill !== false) pinned.push("skill");
 			if (product === "team" && source.allowQuestions === true && ctx.questionsReady === true && binding.context.subject.product === "team" && binding.context.subject.role === "leader" && installed.has(ASK)) pinned.push(ASK);
 			const expected = [
 				...readVisible ? [READ] : [],
@@ -5546,6 +5547,55 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 	});
 }
 //#endregion
+//#region packages/dsh-adapter/src/skills.ts
+const PROVIDER = "dsh-agent-team";
+/** Preset-scoped plugin that attaches one public skill provider to each agent. */
+function skillBinder(skills, createScope) {
+	return {
+		inject: ["skills"],
+		apply(pluginCtx) {
+			const records = /* @__PURE__ */ new Map();
+			const register = (agent) => {
+				if (typeof agent.id !== "string" || records.has(agent.id)) return;
+				const scoped = createScope(pluginCtx, agent);
+				const registry = scoped.ctx.get("skills");
+				if (!registry || typeof registry.registerProvider !== "function") {
+					scoped.dispose();
+					return;
+				}
+				const record = { scope: scoped };
+				const dispose = registry.registerProvider((control) => {
+					record.control = control;
+					return {
+						name: PROVIDER,
+						list: (options) => skills.list(agent, options?.signal),
+						get: (candidate, options) => skills.get(agent, candidate.locator, options?.signal)
+					};
+				});
+				records.set(agent.id, record);
+				agent.ctx.effect(() => () => {
+					try {
+						dispose();
+					} catch {}
+					try {
+						scoped.dispose();
+					} catch {}
+					records.delete(agent.id);
+				});
+			};
+			pluginCtx.on("agent/created", (value) => {
+				const agent = value?.agent;
+				if (agent) register(agent);
+			});
+			pluginCtx.effect(() => skills.subscribe((agentId) => {
+				for (const [id, record] of records) if (agentId === void 0 || agentId === id) try {
+					record.control?.invalidate();
+				} catch {}
+			}));
+		}
+	};
+}
+//#endregion
 //#region packages/dsh-adapter/src/launcher.ts
 const MAX_ASSET_BYTES = 16777216;
 const MAX_SEARCH_BYTES = 33554432;
@@ -5760,14 +5810,12 @@ function removeBuiltin(claim) {
 	if (!claim) return;
 	if (claim.builtins[claim.key] === claim.provider) delete claim.builtins[claim.key];
 }
-function presetDefinition(id, name, providerKey, withWeb, builtins, programs, backendType, questions) {
-	const isolate = withWeb ? {
+function presetDefinition(id, name, providerKey, skillKey, skillServiceKey, toolSkillKey, withWeb, builtins, programs, backendType, questions) {
+	const isolate = {
 		fs: true,
 		managedBinding: true,
-		web: true
-	} : {
-		fs: true,
-		managedBinding: true
+		...withWeb ? { web: true } : {},
+		...skillKey === void 0 ? {} : { skills: true }
 	};
 	const config = [
 		...programs?.bash ? [{
@@ -5778,6 +5826,20 @@ function presetDefinition(id, name, providerKey, withWeb, builtins, programs, ba
 			id: "provider",
 			name: `cordis:${providerKey}`
 		},
+		...skillKey === void 0 ? [] : [
+			{
+				id: "skill-service",
+				name: skillServiceKey === void 0 ? "@deepseek-ai/dsh-skill" : `cordis:${skillServiceKey}`
+			},
+			{
+				id: "tool-skill",
+				name: toolSkillKey === void 0 ? "@deepseek-ai/dsh-tool-skill" : `cordis:${toolSkillKey}`
+			},
+			{
+				id: "skills-binder",
+				name: `cordis:${skillKey}`
+			}
+		],
 		{
 			id: "native",
 			name: builtins.read ? "cordis:read" : "@deepseek-ai/dsh-tool-fs",
@@ -5833,7 +5895,7 @@ function presetDefinition(id, name, providerKey, withWeb, builtins, programs, ba
 		}]
 	};
 }
-async function acquireNative(ctx, id, programs) {
+async function acquireNative(ctx, id, programs, skills = false) {
 	const scope = await ctx.agentPresets.acquireScope(id);
 	try {
 		const read = ctx.tools.get("read", scope.key);
@@ -5846,6 +5908,11 @@ async function acquireNative(ctx, id, programs) {
 		]) {
 			const definition = ctx.tools.get(name, scope.key);
 			if (objectValue(definition)) definitions.set(name, definition);
+		}
+		if (skills) {
+			const definition = ctx.tools.get("skill", scope.key);
+			if (!objectValue(definition)) throw new Error("native skill tool unavailable");
+			definitions.set("skill", definition);
 		}
 		for (const name of [
 			"grep",
@@ -5881,13 +5948,23 @@ function protectWeb(ctx, web) {
 		return bound;
 	};
 }
-async function registerPreset(ctx, product, authorizeWeb, programs) {
+async function registerPreset(ctx, product, authorizeWeb, programs, skills) {
 	const id = presetId(product);
 	const name = presetName(product);
 	if (authorizeWeb !== void 0 && typeof authorizeWeb !== "function") throw new Error("invalid web policy");
 	const withWeb = authorizeWeb !== void 0;
 	assertHost(ctx, withWeb);
 	const questions = product === "team" && ctx.questionsReady === true;
+	const useSkills = product === "team" && skills !== void 0;
+	if (useSkills) {
+		let globalSkillTool;
+		try {
+			globalSkillTool = ctx.tools.get?.("skill");
+		} catch {
+			globalSkillTool = void 0;
+		}
+		if (globalSkillTool !== void 0 && globalSkillTool !== null) throw new Error("SKILL_HOST_UNSUPPORTED: CORE_SEAM_BLOCKER: a global skill tool conflicts with the isolated Team skill surface");
+	}
 	const conditions = /* @__PURE__ */ new WeakMap();
 	const acquired = /* @__PURE__ */ new WeakSet();
 	const allows = (agent) => {
@@ -5931,6 +6008,9 @@ async function registerPreset(ctx, product, authorizeWeb, programs) {
 		on
 	}, id, product, authorizeWeb, programs, backendType);
 	let claim;
+	let skillClaim;
+	let skillServiceClaim;
+	let toolSkillClaim;
 	let unregister;
 	let selectedHook;
 	let disposeHook;
@@ -6003,6 +6083,17 @@ async function registerPreset(ctx, product, authorizeWeb, programs) {
 				claim = void 0;
 				removeBuiltin(owned);
 			});
+			await attempt(failure, () => {
+				const owned = skillClaim;
+				skillClaim = void 0;
+				removeBuiltin(owned);
+			});
+			for (const name of ["skillServiceClaim", "toolSkillClaim"]) await attempt(failure, () => {
+				const owned = name === "skillServiceClaim" ? skillServiceClaim : toolSkillClaim;
+				if (name === "skillServiceClaim") skillServiceClaim = void 0;
+				else toolSkillClaim = void 0;
+				removeBuiltin(owned);
+			});
 			if (failure.failed) throw failure.error;
 		});
 		cleanupTask.catch(() => void 0);
@@ -6011,9 +6102,25 @@ async function registerPreset(ctx, product, authorizeWeb, programs) {
 	try {
 		disposeHook = requireRelease(ctx.on("dispose", () => dispose().catch(() => void 0)), "dispose hook");
 		claim = claimBuiltin(ctx, id, reader.provider);
-		unregister = requireRelease(await ctx.agentPresets.register(presetDefinition(id, name, claim.key, withWeb, claim.builtins, programs, backendType, questions)), "preset registration");
+		if (useSkills && skills !== void 0) {
+			let scopeModule;
+			let skillModule;
+			let toolModule;
+			try {
+				scopeModule = await import("@deepseek-ai/dsh-scope");
+				skillModule = await import("@deepseek-ai/dsh-skill");
+				toolModule = await import("@deepseek-ai/dsh-tool-skill");
+			} catch {
+				throw new Error("SKILL_HOST_UNSUPPORTED: CORE_SEAM_BLOCKER: required host skill packages are unavailable");
+			}
+			if (typeof scopeModule.createScope !== "function" || skillModule.default === void 0 || toolModule === void 0) throw new Error("SKILL_HOST_UNSUPPORTED: CORE_SEAM_BLOCKER: required host skill exports are unavailable");
+			skillServiceClaim = claimBuiltin(ctx, id + "-skill-service", skillModule.default);
+			toolSkillClaim = claimBuiltin(ctx, id + "-tool-skill", toolModule);
+			skillClaim = claimBuiltin(ctx, id + "-skills", skillBinder(skills, scopeModule.createScope));
+		}
+		unregister = requireRelease(await ctx.agentPresets.register(presetDefinition(id, name, claim.key, skillClaim?.key, skillServiceClaim?.key, toolSkillClaim?.key, withWeb, claim.builtins, programs, backendType, questions)), "preset registration");
 		if (!open) throw new Error("registration disposed");
-		const native = await acquireNative(ctx, id, programs);
+		const native = await acquireNative(ctx, id, programs, useSkills);
 		if (!open) throw new Error("registration disposed");
 		reader.install(native.read, native.definitions);
 		selectedHook = requireRelease(ctx.on("agent-preset/selected", (agentId, selection) => {
