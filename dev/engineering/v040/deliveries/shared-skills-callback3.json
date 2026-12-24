@@ -1,0 +1,26 @@
+{
+  "node": "shared-skills-callback3",
+  "base": "8383f21f7bb281f28837651dc586e93bc9b5d3f9",
+  "commit": "7d6ed9c1202e9944a2256a58613f9fe813c67725",
+  "paths": [
+    "dev/engineering/v040/targets/callback-handoff.json"
+  ],
+  "verifier": "Independent review of the v8 default blueprint test body",
+  "operations": [
+    "Restore the approved v040-independent-blueprint-grammar callback as the active permit; the earlier unsupported-version probe test remains unchanged and is handled by the v8 refusal compatibility behavior."
+  ],
+  "upstream": {
+    "shared-skills-callback2": "c48f82d93aaf3d02677c0542a6310b74f647b3ea"
+  },
+  "actor": "codex",
+  "start": "75b67ffb9f9f3d92d37af4fcc50782854f6153e0",
+  "branch": "codex/v040-skills-callback3-20261225",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "100 support selfchecks passed with the independently reviewed v8 default blueprint test callback restored as the active permit; no product runtime files, test bodies, tags or prior receipts changed in this handoff."
+  }
+}
