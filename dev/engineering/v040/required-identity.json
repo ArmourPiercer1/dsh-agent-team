@@ -7071,6 +7071,22 @@
     "evidence": [
       "test:pass"
     ],
+    "id": "v040-skills-governance-gate",
+    "name": "a v8 leader needs the manage-skills governance action to use skill management tools",
+    "assertions": [
+      "Without the task action the leader receives no skill management tools"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.8",
+    "variant": "skills",
+    "evidence": [
+      "test:pass"
+    ],
     "id": "v040-skills-initial",
     "name": "v8 libraries mount template skills before the first member turn and hide unlisted skills",
     "assertions": [

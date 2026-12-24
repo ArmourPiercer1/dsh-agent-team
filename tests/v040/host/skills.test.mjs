@@ -6,7 +6,8 @@
   ["v040-skills-deny","builtinToolDeny removes the skill tool and its catalog from leader and member sessions","A template that denies the skill tool cannot load mounted skills through the model-facing tool"],
   ["v040-skills-legacy","v3 through v7 teams reject runtime skill library writes","A v7 team keeps parsing and hashing but cannot mutate runtime skill libraries"],
   ["v040-skills-conflict","a member cannot mount a same-name skill from a second runtime library","Runtime mount conflicts are refused until the existing same-name mount is removed"],
-  ["v040-skills-archive","an archived member's mounts keep the library in use until explicitly unmounted","Archived member mounts survive archive, block removal and can be unmounted by the owner"]
+  ["v040-skills-archive","an archived member's mounts keep the library in use until explicitly unmounted","Archived member mounts survive archive, block removal and can be unmounted by the owner"],
+  ["v040-skills-governance-gate","a v8 leader needs the manage-skills governance action to use skill management tools","Without the task action the leader receives no skill management tools"]
 ]}]
 */
 import assert from 'node:assert/strict'
@@ -59,8 +60,10 @@ async function withSkills(run, options = {}) {
       mcp: { kind: 'allow', items: [] },
     }
     for (const template of [document.leader, ...document.members]) template.capabilities = structuredClone(grant)
-    document.teamEnvelope.allow.push('manage-skills')
-    for (const entry of document.memberEnvelopes) entry.envelope.allow.push('manage-skills')
+    if (!options.noManageSkills) {
+      document.teamEnvelope.allow.push('manage-skills')
+      for (const entry of document.memberEnvelopes) entry.envelope.allow.push('manage-skills')
+    }
     const text = writeBlueprint(document)
     const { digest } = await host.space.preview(text, workspace)
     const current = () => true
@@ -235,4 +238,12 @@ test('an archived member keeps the library in use until explicitly unmounted', a
     const removed = await space.skillLibraryRemove(target, 'local', (await space.skillStatus(target, current)).revision, current, { kind: 'owner' })
     assert.ok(removed.revision > before.revision)
   })
+})
+
+
+test('a v8 leader needs the manage-skills governance action to use skill management tools', async () => {
+  await withSkills(async ({ ctx, leader }) => {
+    const denied = await callTool(ctx, leader.agent, 'team_skill_status', {})
+    assert.equal(denied.isError, true)
+  }, { noManageSkills: true })
 })
