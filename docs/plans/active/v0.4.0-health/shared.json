@@ -27,6 +27,7 @@
     "packages/execution/package.json",
     "packages/runtime/package.json",
     "packages/dsh-adapter/package.json",
+    "packages/dsh-adapter/src/skills.ts",
     "packages/dsh-adapter/src/tools.ts",
     "packages/dsh-adapter/src/services.ts",
     "packages/dsh-adapter/src/preset.ts",
