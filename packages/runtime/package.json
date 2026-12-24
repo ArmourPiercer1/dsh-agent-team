@@ -13,6 +13,7 @@
     "./application/messages": "./src/application/messages.ts",
     "./application/work-queries": "./src/application/work-queries.ts",
     "./application/work-recovery": "./src/application/work-recovery.ts",
+    "./application/skills": "./src/application/skills.ts",
     "./application/permission-mutation": "./governance/permission-mutation.ts"
   },
   "dependencies": {

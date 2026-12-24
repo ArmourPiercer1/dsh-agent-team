@@ -337,6 +337,7 @@ export function verifyEntrypoints(read, exists = existsSync, publication = {}) {
     second: exists(evidence.second),
     upgrade: exists(evidence.upgrade),
     slim: exists(evidence.slim),
+    skills: exists(evidence.skills),
     trial: exists(evidence.trial),
     tag: publication.tag, mainline: publication.cutover,
   })
@@ -368,11 +369,6 @@ export function verifyEntrypoints(read, exists = existsSync, publication = {}) {
     if (file === 'packages/runtime/package.json' &&
         !exists('dev/engineering/v040/deliveries/shared-models.json') &&
         !Object.hasOwn(actual ?? {}, './application/permission-mutation')) delete expected['./application/permission-mutation']
-    // The skills entry is published in the same shared handoff that records its
-    // receipt; until that handoff the targets may not require it yet.
-    if (file === 'packages/runtime/package.json' &&
-        !exists('dev/engineering/v040/deliveries/shared-skills-release.json') &&
-        !Object.hasOwn(actual ?? {}, './application/skills')) delete expected['./application/skills']
     assert.deepEqual(actual, expected, 'unexpected public entry ' + file)
   }
   return version
