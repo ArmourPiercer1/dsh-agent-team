@@ -114,7 +114,7 @@ test('current design citations are verified only in the current tree', async () 
   try {
     const exported = join(home, 'current')
     await mkdir(exported)
-    extract('git archive HEAD -- docs scripts packages tests .agents | tar -x -C "$1"', exported)
+    extract('git ls-files -z -- docs scripts packages tests .agents | xargs -0 git checkout-index --prefix="$1/" --', exported)
 
     for (const root of CURRENT_ROOTS) {
       assert.ok((await stat(join(exported, root))).isDirectory(), `tracked export lacks ${root}`)
