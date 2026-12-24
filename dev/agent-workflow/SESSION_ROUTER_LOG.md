@@ -14637,3 +14637,5 @@ c7a982be90bd109d0daa255dfd5a0a6fd0979c8c 在隔离的 rc.1 上复现旧入口丢
 ## 2026-12-24　alpha.8 归档精简计划启用与共享发布准备
 
 - `shared-alpha8-grant` 合并后，独立审查通过的 alpha.8 / R7.7 计划启用并修正合并引入的 first-parent 记录。`shared-alpha8-release` 交付 alpha.8 版本识别、R7.7 发布证据映射与经独立回调审查的 maintainability 测试预批准；根归档规则与测试实现随下一交付一并验证，完整检出和 evidence 保留。
+
+- `shared-alpha8-archive` 交付根 `.gitattributes` 的 `export-ignore` 规则；完整仓库仍保留 dev、tests、docs、scripts 与 evidence，GitHub 源码归档只保留运行时与包源文件。测试回调修复随 R7.7 在同一候选树中验证。
