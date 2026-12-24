@@ -1,0 +1,26 @@
+{
+  "node": "shared-alpha8-archive",
+  "base": "3b2089c539fff57a841f396c6a249ee887bd47c4",
+  "commit": "32bcff0d696565881bcb6caefd44dd94d72ceb94",
+  "paths": [
+    ".gitattributes"
+  ],
+  "verifier": "Independent plan review and local archive inspection for alpha.8",
+  "operations": [
+    "Exclude development, tests, docs, scripts, evidence and local scratch from GitHub source archives while retaining runtime and package source files."
+  ],
+  "upstream": {
+    "shared-alpha8-release": "3b84ccb5063c05ee8e62ffdccb58ac8c5c0ab43f"
+  },
+  "actor": "alpha8lead",
+  "start": "b1f41ed59870b32897a285aec566054a4904f5e1",
+  "branch": "codex/v040-alpha8-delivery",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.21.0, pnpm 11.7.0",
+    "commands": [
+      "git archive --format=tar.gz HEAD"
+    ],
+    "observed": "The archive excludes dev, tests, docs, scripts, .github, .agents, opshome and census scratch; runtime and package source files remain. Full git checkout CI and evidence are unchanged."
+  }
+}

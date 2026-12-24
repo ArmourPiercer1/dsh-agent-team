@@ -5,3 +5,18 @@
 # platform, including core.autocrlf=true machines (G-RMR round-1 F-2).
 packages/runtime/dist/** text eol=lf
 packages/client/composition-shim/** text eol=lf
+
+# Keep GitHub source archives (the path pnpm uses for `github:` installs) to
+# runtime files. The complete tree, evidence and CI remain in git and in full
+# checkouts; these rules only apply to git archive/codeload output.
+/dev/ export-ignore
+/tests/ export-ignore
+/docs/ export-ignore
+/scripts/ export-ignore
+/.github/ export-ignore
+/.agents/ export-ignore
+/opshome/ export-ignore
+/census-art/ export-ignore
+/census-art.zip export-ignore
+/census*.log export-ignore
+/.anchorfix.py export-ignore
