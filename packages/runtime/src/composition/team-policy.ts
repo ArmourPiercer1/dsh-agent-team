@@ -45,6 +45,21 @@ export function teamInstallation(raw?: Installation): Installation | undefined {
   }
 }
 
+function skillToolAllowed(blueprint: Blueprint, templateId: string): boolean {
+  const data = blueprint.data
+  const leader = data['leader']
+  const members = data['members']
+  const template = leader && (leader as Record<string, unknown>)['templateId'] === templateId
+    ? leader as Record<string, unknown>
+    : Array.isArray(members)
+      ? (members as unknown[]).find(item => item && typeof item === 'object' && (item as Record<string, unknown>)['templateId'] === templateId) as Record<string, unknown> | undefined
+      : undefined
+  const capabilities = template?.['capabilities']
+  if (!capabilities || typeof capabilities !== 'object' || Array.isArray(capabilities)) return true
+  const deny = (capabilities as Record<string, unknown>)['builtinToolDeny']
+  return !(Array.isArray(deny) && deny.includes('skill'))
+}
+
 function binding(input: PolicyInput): Binding {
   const result = compilePolicy(input)
   if (!result.ok) throw new Error(result.reason)
@@ -122,5 +137,5 @@ export function teamPolicy(
 }
 
 export function teamBinding(scope: TeamScope, input: PrepareInput): Binding {
-  return binding(applyOverrides(teamPolicy(scope, input), input.value))
+  return { ...binding(applyOverrides(teamPolicy(scope, input), input.value)), skill: skillToolAllowed(scope.blueprint, scope.template) }
 }
