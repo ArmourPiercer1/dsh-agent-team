@@ -14663,3 +14663,7 @@ c7a982be90bd109d0daa255dfd5a0a6fd0979c8c 在隔离的 rc.1 上复现旧入口丢
 ## 2026-12-24　蓝图 v8 支持后的不支持版本测试回调
 
 - 沿共享链登记 `shared-skills-callback2`：独立审查通过 `v040-r51-team-http-blueprint-errors` 测试体更新，仅把不支持版本探测从 `schemaVersion: 8` 改为 `9`，保留 `SCHEMA_VERSION_MISMATCH` 与错误消息断言；v8 现为受支持版本。
+
+## 2026-12-24　蓝图 v8 默认测试回调恢复
+
+- 沿共享链登记 `shared-skills-callback3`：把已独立审查通过的 `v040-independent-blueprint-grammar` 测试体回调恢复为当前许可；此前的不支持版本探测测试保持原样，由 v8 空文档的版本拒绝兼容行为保持通过。
