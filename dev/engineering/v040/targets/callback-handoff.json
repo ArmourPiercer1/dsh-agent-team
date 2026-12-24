@@ -1,15 +1,15 @@
 {
-  "proposal": "5daf148fd7056a9032e3ff2169ec1497f207afcc",
+  "proposal": "3f4bdd074552bf8b88e55a41cf81b177adc9045e",
   "reviewer": "opencode-go/deepseek-v4.1-flash",
-  "review": "Reviewed 5daf148fd7056a9032e3ff2169ec1497f207afcc\nVerdict: APPROVE\n\nCallback review of `tests/v040/host/team-http-blueprint-errors.test.mjs`: only the unsupported-version probe changed (`schemaVersion: 8` → `9`), preserving the `SCHEMA_VERSION_MISMATCH` assertions and the untouched `/supported blueprint schema versions are 3 through 7/` regex; this test and `v040-a7-legacy-blueprint` both pass.",
-  "id": "v040-r51-team-http-blueprint-errors",
-  "file": "tests/v040/host/team-http-blueprint-errors.test.mjs",
+  "review": "Reviewed 3f4bdd074552bf8b88e55a41cf81b177adc9045e\nVerdict: APPROVE\n\nComparing the `v040-independent-blueprint-grammar` body against base `2d816930f51a617417e808bc4e34395685eab368`, the change only updates the expectations produced by `writeBlueprint`'s new v8 default: the emitted-byte digest, round-trip `contentHash` (`sha256:a28ba490…`), version 8, and `data.schemaVersion` 8; the unsupported-version refusal probe moves from v8 to v9 because v8 is now accepted. No assertion was removed or weakened; the exact-byte/hash and refusal assertions remain.",
+  "id": "v040-independent-blueprint-grammar",
+  "file": "tests/v040/domain/blueprint.test.ts",
   "before": [
-    "ac5318580e4effbe656a27e8cbc53418707661a7afe1d23b01e7b201100e8ecd",
-    "c3c242deeac251efe69b8d5ecc23ad04288c4c48d5c1f90682c9c3cf9e1b7022"
+    "fa7c86936ce23f4304036e7e3532f32c8afadd9eb1963931ed1970c1995170f6",
+    "ead18777c07fdffed16fd699fbbd421a39ce33d60c3864d609b5be97edf03edc"
   ],
   "after": [
-    "e9760e88edd9e09a12eba0c2e8ad2ea53c4a60b2e2d338b54022fb3b2a8be81f",
-    "4c0546ffa280f249a76573ea7dde533b9ca2f7f86102290664235ed1539446dc"
+    "4f2962c0633e07805216e3e85076220e8eae0afc3d90754ff141a56a4a1a4d62",
+    "bd7e5da4eee583f714b76a25bdb44ea109d9956efdfba16db96107ac0dc6ebd0"
   ]
 }
