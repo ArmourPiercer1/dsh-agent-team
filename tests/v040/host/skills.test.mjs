@@ -4,7 +4,9 @@
   ["v040-skills-governance","leader library updates require an explicit member update mount and stale skills stop loading","Library revision and path changes make mounts stale; an update mount restores the new content through the public skill tool"],
   ["v040-skills-policy","skill governance refuses disabled entries, conflicts, in-use removals and stale revisions","Template policy, mount conflicts and library use checks fail with typed skill errors before any catalog change"],
   ["v040-skills-deny","builtinToolDeny removes the skill tool and its catalog from leader and member sessions","A template that denies the skill tool cannot load mounted skills through the model-facing tool"],
-  ["v040-skills-legacy","v3 through v7 teams reject runtime skill library writes","A v7 team keeps parsing and hashing but cannot mutate runtime skill libraries"]
+  ["v040-skills-legacy","v3 through v7 teams reject runtime skill library writes","A v7 team keeps parsing and hashing but cannot mutate runtime skill libraries"],
+  ["v040-skills-conflict","a member cannot mount a same-name skill from a second runtime library","Runtime mount conflicts are refused until the existing same-name mount is removed"],
+  ["v040-skills-archive","an archived member's mounts keep the library in use until explicitly unmounted","Archived member mounts survive archive, block removal and can be unmounted by the owner"]
 ]}]
 */
 import assert from 'node:assert/strict'
@@ -48,7 +50,7 @@ async function withSkills(run, options = {}) {
       ] },
       builtinToolDeny: options.denySkill ? ['skill'] : [],
       skills: {
-        default: 'disabled',
+        default: options.defaultPolicy ?? 'disabled',
         entries: [
           { library: 'local', name: 'probe-skill', availability: 'available', mountOnStart: true },
           { library: 'local', name: 'other-skill', availability: 'disabled', mountOnStart: false },
@@ -176,5 +178,61 @@ test('v3 through v7 teams reject runtime skill library writes', async () => {
       }, 0, current, { kind: 'owner' }),
       error => error instanceof Error && error.message.startsWith('SKILL_BLUEPRINT_VERSION_REQUIRED'),
     )
+  })
+})
+
+
+test('a member cannot manage skills and unregistered runtime entries follow the default policy', async () => {
+  await withSkills(async ({ ctx, space, leader, member, workspace, current }) => {
+    const denied = await callTool(ctx, member.agent, 'team_skill_status', {})
+    assert.equal(denied.isError, true)
+    const target = { team: leader.record.entry.team, workspace }
+    const before = await space.skillStatus(target, current)
+    const trunk = before.libraries[0]
+    const added = await space.skillLibrarySet(target, {
+      id: 'second', path: trunk.path, skills: [{ name: 'probe-skill', hash: trunk.skills[0].hash }],
+    }, before.revision, current, { kind: 'owner' })
+    assert.ok(added.revision > before.revision)
+  }, { defaultPolicy: 'runtime-adjustable' })
+})
+
+test('a member cannot mount a same-name skill from a second runtime library', async () => {
+  await withSkills(async ({ space, leader, member, workspace, current }) => {
+    const target = { team: leader.record.entry.team, workspace }
+    const before = await space.skillStatus(target, current)
+    const trunk = before.libraries[0]
+    const added = await space.skillLibrarySet(target, {
+      id: 'second', path: trunk.path, skills: [{ name: 'probe-skill', hash: trunk.skills[0].hash }],
+    }, before.revision, current, { kind: 'owner' })
+    await assert.rejects(
+      space.memberSkillChange(target, {
+        member: member.channel.binding.member, library: 'second', name: 'probe-skill', action: 'mount',
+      }, added.revision, current, { kind: 'owner' }),
+      error => error instanceof Error && error.message.startsWith('SKILL_MOUNT_CONFLICT'),
+    )
+  }, { defaultPolicy: 'runtime-adjustable' })
+})
+
+test('an archived member keeps the library in use until explicitly unmounted', async () => {
+  await withSkills(async ({ space, leader, member, workspace, current }) => {
+    const target = { team: leader.record.entry.team, workspace }
+    const memberId = member.channel.binding.member
+    const archived = await space.memberLife(leader, {
+      member: memberId, commandId: 'skills-archive-1', expectedRevision: leader.channel.team().revision, action: 'archive',
+    }, current)
+    assert.equal(archived.status, 'ARCHIVED')
+    const before = await space.skillStatus(target, current)
+    await assert.rejects(
+      space.skillLibraryRemove(target, 'local', before.revision, current, { kind: 'owner' }),
+      error => error instanceof Error && error.message.startsWith('SKILL_ENTRY_IN_USE'),
+    )
+    await space.memberSkillChange(target, {
+      member: memberId, library: 'local', name: 'probe-skill', action: 'unmount',
+    }, before.revision, current, { kind: 'owner' })
+    await space.memberSkillChange(target, {
+      member: 'leader', library: 'local', name: 'probe-skill', action: 'unmount',
+    }, (await space.skillStatus(target, current)).revision, current, { kind: 'owner' })
+    const removed = await space.skillLibraryRemove(target, 'local', (await space.skillStatus(target, current)).revision, current, { kind: 'owner' })
+    assert.ok(removed.revision > before.revision)
   })
 })

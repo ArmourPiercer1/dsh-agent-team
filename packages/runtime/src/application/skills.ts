@@ -266,6 +266,40 @@ function effectiveMounts(state: SkillState, member: string): readonly RuntimeSki
 }
 
 
+export function skillTemplatePolicies(blueprint: BlueprintLike): Record<string, {
+  default: 'disabled' | 'runtime-adjustable'
+  entries: readonly { library: string; name: string; availability: 'available' | 'disabled'; mountOnStart: boolean }[]
+}> {
+  if (blueprint.version !== 8) return {}
+  const result: Record<string, {
+    default: 'disabled' | 'runtime-adjustable'
+    entries: readonly { library: string; name: string; availability: 'available' | 'disabled'; mountOnStart: boolean }[]
+  }> = {}
+  const templates: string[] = []
+  const leader = blueprint.data.leader
+  if (isRecord(leader) && typeof leader.templateId === 'string') templates.push(leader.templateId)
+  const members = blueprint.data.members
+  if (Array.isArray(members)) {
+    for (const member of members) {
+      if (isRecord(member) && typeof member.templateId === 'string') templates.push(member.templateId)
+    }
+  }
+  for (const templateId of templates) {
+    const policy = policyOf(blueprint, templateId)
+    if (policy === undefined) continue
+    result[templateId] = {
+      default: policy.default,
+      entries: policy.entries.map(entry => ({
+        library: entry.library,
+        name: entry.name,
+        availability: entry.availability,
+        mountOnStart: entry.mountOnStart,
+      })),
+    }
+  }
+  return result
+}
+
 export function initialMemberSkillEntries(
   blueprint: BlueprintLike,
   templateId: string,

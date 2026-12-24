@@ -11,7 +11,7 @@ const styles = `.team-skills{margin:12px 0;padding:12px;border:1px solid var(--b
 .team-skills input,.team-skills textarea,.team-skills select{font:inherit;font-size:12px;max-width:100%}
 .team-skills textarea{width:100%;min-height:60px}
 .team-skills .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}
-.team-skills .stale{color:#b45309}.team-skills .error{color:#b91c1c}
+.team-skills .stale{color:#b45309}.team-skills .disabled{color:#6b7280}.team-skills .error{color:#b91c1c}
 .team-skills button{font:inherit;font-size:12px}`
 
 function emptyForm(): SkillLibraryInput {
@@ -92,6 +92,23 @@ export function SkillsPanel({ team, online, refresh }: Props) {
         </div>
       ))}
       {status && libraries.length === 0 && <p>运行时还没有技能库。</p>}
+      {status?.templates && Object.keys(status.templates).length > 0 && (
+        <fieldset>
+          <legend>模板技能策略</legend>
+          {Object.entries(status.templates).map(([templateId, policy]) => (
+            <div key={templateId} className="row" aria-label={'模板策略 ' + templateId}>
+              <strong>{team.roles.find(role => role.id === templateId)?.title ?? templateId}</strong>
+              <span>未登记条目：{policy.default === 'disabled' ? '禁用' : '运行时调整'}</span>
+              {policy.entries.length === 0 && <span>没有登记条目</span>}
+              {policy.entries.map(entry => (
+                <span key={entry.library + '/' + entry.name} className={entry.availability === 'disabled' ? 'disabled' : undefined}>
+                  {entry.availability === 'disabled' ? '禁用' : entry.mountOnStart ? '初始挂载' : '可用'} <code>{entry.library}/{entry.name}</code>
+                </span>
+              ))}
+            </div>
+          ))}
+        </fieldset>
+      )}
       <fieldset>
         <legend>新增或替换运行时库</legend>
         <label>库 ID <input value={form.id} onChange={event => edit({ ...form, id: event.target.value })} /></label>

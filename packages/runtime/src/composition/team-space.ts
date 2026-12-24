@@ -7,7 +7,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { Link } from '@dsh-agent-team/storage'
 import { prepareSession, templateOf, type ActiveSession, type Definitions } from './active-session.ts'
-import { readSkillStatus, setSkillLibrary, removeSkillLibrary, changeMemberSkill, initialMemberSkillEntries, SkillError, type SkillActor } from '@dsh-agent-team/runtime/application/skills'
+import { readSkillStatus, setSkillLibrary, removeSkillLibrary, changeMemberSkill, initialMemberSkillEntries, skillTemplatePolicies, SkillError, type SkillActor } from '@dsh-agent-team/runtime/application/skills'
 import { decodeBlueprint } from '@dsh-agent-team/domain'
 import { verifySkillLibrary } from './skill-binding.ts'
 import { createAgent, resumeAgent, type ManagedAgent, type ManagedHost } from './agents.ts'
@@ -370,9 +370,9 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
   }
 
   async function skillStatus(target: Target, current: Confirmation) {
-    const { signals } = await locate(target, current)
+    const { signals, record } = await locate(target, current)
     check(current)
-    return readSkillStatus(signals.repository, target.team)
+    return { ...readSkillStatus(signals.repository, target.team), templates: skillTemplatePolicies(record.blueprint) }
   }
   async function skillLibrarySet(target: Target, library: unknown, expectedRevision: number, current: Confirmation, actor: SkillActor) {
     const { signals, record } = await locate(target, current)

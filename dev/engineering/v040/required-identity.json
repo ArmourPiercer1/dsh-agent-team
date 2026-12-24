@@ -7007,6 +7007,38 @@
     "evidence": [
       "test:pass"
     ],
+    "id": "v040-skills-archive",
+    "name": "an archived member's mounts keep the library in use until explicitly unmounted",
+    "assertions": [
+      "Archived member mounts survive archive, block removal and can be unmounted by the owner"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.8",
+    "variant": "skills",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-skills-conflict",
+    "name": "a member cannot mount a same-name skill from a second runtime library",
+    "assertions": [
+      "Runtime mount conflicts are refused until the existing same-name mount is removed"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.8",
+    "variant": "skills",
+    "evidence": [
+      "test:pass"
+    ],
     "id": "v040-skills-deny",
     "name": "builtinToolDeny removes the skill tool and its catalog from leader and member sessions",
     "assertions": [
