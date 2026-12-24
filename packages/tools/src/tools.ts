@@ -1,6 +1,7 @@
 import { reviews } from './reviews.ts'
 import { coordination } from './coordination.ts'
 import { changes } from './changes.ts'
+import { skills } from './skills.ts'
 import { fields, type Operation } from './codec.ts'
 import type { Operations } from './operations.ts'
 export type { Operations } from './operations.ts'
@@ -150,5 +151,5 @@ function catalog(operations: Operations): Operation[] {
         return ask({ command, read, write }, signal)
       },
     })
-  return [...result, ...coordination(operations), ...changes(operations), ...reviews(operations)]
+  return [...result, ...coordination(operations), ...changes(operations), ...reviews(operations), ...skills(operations)]
 }

@@ -3,8 +3,13 @@ import { reviewerInbox } from './reviewer-inbox.ts'
 import { memberLife, type MemberLife } from './member-lifecycle.ts'
 import type { SessionGeneration } from './session-access.ts'
 import { randomUUID } from 'node:crypto'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 import type { Link } from '@dsh-agent-team/storage'
 import { prepareSession, templateOf, type ActiveSession, type Definitions } from './active-session.ts'
+import { readSkillStatus, setSkillLibrary, removeSkillLibrary, changeMemberSkill, initialMemberSkillEntries, SkillError, type SkillActor } from '@dsh-agent-team/runtime/application/skills'
+import { decodeBlueprint } from '@dsh-agent-team/domain'
+import { verifySkillLibrary } from './skill-binding.ts'
 import { createAgent, resumeAgent, type ManagedAgent, type ManagedHost } from './agents.ts'
 import type { TeamRuntime } from './config.ts'
 import { createTeamDirectory } from './directory.ts'
@@ -31,6 +36,7 @@ type Confirmation = () => boolean
 type CreateRequest = Readonly<{ name: string; workspace: string; source: string; digest: string }>
 type Target = Readonly<{ team: string; workspace: string }>
 type Data = Readonly<{ signals: Signals; instanceId: string }>
+const skillPath = (path: string): string => path.startsWith('~/') ? join(homedir(), path.slice(2)) : path
 
 export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definitions: Definitions) {
   let data: Data | undefined,
@@ -219,6 +225,13 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     check(current)
     if (!name.trim() || name.length > 255) throw new Error('invalid Team name')
     const { plan, summary } = await prepareTeam(host, runtime, path, source)
+    const decoded = decodeBlueprint(source)
+    if (decoded.version === 8) {
+      const libraries = decoded.data.skillLibraries
+      if (Array.isArray(libraries)) {
+        for (const library of libraries) await verifySkillLibrary(library as { id: string; path: string; skills: readonly { name: string; hash: string }[] }, skillPath)
+      }
+    }
     const leader = plan.preview.templates.find(t => t.role === 'leader')
     if (!leader || summary.digest !== digest) throw new Error('Team preview changed')
     const state = await workspace(path, true, current)
@@ -242,6 +255,7 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
         current: () => !closed && current() && host.agents.get(leaderSessionId) === managed.agent,
         wasJustCreated: id => id === leaderSessionId,
       })
+      runtime.skillBinding?.notify()
       const record = readTeam(signals.repository, path, team, instanceId)
       return await activate(signals, record, record.leader, managed, current)
     } catch (error) {
@@ -264,6 +278,12 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     }
     const plan = await planTeam(host, record.blueprint.source, record.plan)
     check(valid)
+    if (record.blueprint.version === 8) {
+      for (const requirement of initialMemberSkillEntries(record.blueprint, template, skillPath)) {
+        await verifySkillLibrary({ id: requirement.library, path: requirement.path, skills: [{ name: requirement.name, hash: requirement.hash }] }, skillPath)
+        check(valid)
+      }
+    }
     const sessionId = randomUUID()
     const managed = await createAgent(host, runtime.registration, () => undefined, {
       retain: dispose => pool.retain(sessionId, dispose),
@@ -281,6 +301,7 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
         admit: tx => leader.access.permissions.admitIn(tx) !== null,
         wasJustCreated: id => id === sessionId,
       })
+      runtime.skillBinding?.notify()
       return await activate(signals, record, link, managed, valid)
     } catch (error) {
       await pool.retire(sessionId)
@@ -346,6 +367,57 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
       revision: row.revision,
       tools: binding.snapshot.tools.map(tool => tool.capability.key),
     }
+  }
+
+  async function skillStatus(target: Target, current: Confirmation) {
+    const { signals } = await locate(target, current)
+    check(current)
+    return readSkillStatus(signals.repository, target.team)
+  }
+  async function skillLibrarySet(target: Target, library: unknown, expectedRevision: number, current: Confirmation, actor: SkillActor) {
+    const { signals, record } = await locate(target, current)
+    check(current)
+    if (record.blueprint.version === 8) await verifySkillLibrary(library as { id: string; path: string; skills: readonly { name: string; hash: string }[] }, skillPath)
+    check(current)
+    const result = setSkillLibrary(signals.repository, target.team, record.blueprint, library as never, expectedRevision, actor, skillPath)
+    runtime.skillBinding?.notify()
+    return result
+  }
+  async function skillLibraryRemove(target: Target, library: string, expectedRevision: number, current: Confirmation, actor: SkillActor) {
+    const { signals, record } = await locate(target, current)
+    check(current)
+    const result = removeSkillLibrary(signals.repository, target.team, record.blueprint, library, expectedRevision, actor)
+    runtime.skillBinding?.notify()
+    return result
+  }
+  async function memberSkillChange(target: Target, input: { member: string; library: string; name: string; action: 'mount' | 'update' | 'unmount' }, expectedRevision: number, current: Confirmation, actor: SkillActor) {
+    const { signals, record } = await locate(target, current)
+    check(current)
+    const link = memberLink(signals.repository, record, input.member)
+    let template: string
+    if (link.role === 'leader') {
+      template = record.state.leader
+    } else {
+      const item = record.state.members.find(candidate => candidate.id === link.member)
+      if (item === undefined || item.status === 'DISPOSED') {
+        throw new SkillError('SKILL_FORBIDDEN', 'member is no longer active')
+      }
+      if (item.status === 'ARCHIVED' && input.action !== 'unmount') {
+        throw new SkillError('SKILL_FORBIDDEN', 'archived members can only be unmounted')
+      }
+      template = item.template
+    }
+    if (input.action !== 'unmount') {
+      const status = readSkillStatus(signals.repository, target.team)
+      const library = status.libraries.find(item => item.id === input.library)
+      const entry = library?.skills.find(item => item.name === input.name)
+      if (library !== undefined && entry !== undefined) {
+        await verifySkillLibrary({ id: library.id, path: library.path, skills: [{ name: entry.name, hash: entry.hash }] }, skillPath)
+      }
+    }
+    const result = changeMemberSkill(signals.repository, target.team, record.blueprint, input.member, template, input, expectedRevision, actor)
+    runtime.skillBinding?.notify()
+    return result
   }
 
   async function stop(): Promise<void> {
@@ -446,7 +518,7 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
         return snapshot
       }),
     memberLife: (leader: ActiveSession, input: MemberLife, current: Confirmation) =>
-      track(() => memberLife(lifecycle, leader, input, { owner: () => !closed && current() })),
+      track(() => memberLife(lifecycle, leader, input, { owner: () => !closed && current() }).finally(() => runtime.skillBinding?.notify())),
     memberTool: (leader: ActiveSession, input: MemberLife, generation: SessionGeneration) =>
       track(() => memberLife(lifecycle, leader, input, { generation })),
     live: (channel: ActiveSession['channel']) => {
@@ -502,6 +574,13 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
       }),
     hire: (leader: ActiveSession, template: string, current: Confirmation, revision?: number) =>
       track(() => hire(leader, template, current, revision)),
+    skillStatus: (target: Target, current: Confirmation) => track(() => skillStatus(target, current)),
+    skillLibrarySet: (target: Target, library: unknown, expectedRevision: number, current: Confirmation, actor: SkillActor) =>
+      track(() => skillLibrarySet(target, library, expectedRevision, current, actor)),
+    skillLibraryRemove: (target: Target, library: string, expectedRevision: number, current: Confirmation, actor: SkillActor) =>
+      track(() => skillLibraryRemove(target, library, expectedRevision, current, actor)),
+    memberSkillChange: (target: Target, input: { member: string; library: string; name: string; action: 'mount' | 'update' | 'unmount' }, expectedRevision: number, current: Confirmation, actor: SkillActor) =>
+      track(() => memberSkillChange(target, input, expectedRevision, current, actor)),
     stop,
   })
 }

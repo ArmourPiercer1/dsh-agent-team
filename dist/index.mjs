@@ -6,6 +6,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { DatabaseSync } from "node:sqlite";
 import { spawn, spawnSync } from "node:child_process";
 import { constants as constants$1, lstat, open, readFile, readdir, realpath } from "node:fs/promises";
+import { homedir } from "node:os";
 import { types } from "node:util";
 import { AsyncLocalStorage } from "node:async_hooks";
 //#region \0rolldown/runtime.js
@@ -21,13 +22,13 @@ var __exportAll = (all, no_symbols) => {
 };
 //#endregion
 //#region packages/storage/src/values.ts
-const MAX_BYTES$1 = 8388608;
+const MAX_BYTES$2 = 8388608;
 const MAX_DEPTH = 64;
 const SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 function demand$1(ok, message) {
 	if (!ok) throw new Error(message);
 }
-function text$15(value, max = 255) {
+function text$16(value, max = 255) {
 	demand$1(typeof value === "string", "Invalid text");
 	demand$1(Number.isSafeInteger(max) && max >= 0 && value.length <= max, "Invalid text");
 	demand$1(value.length > 0 && value.trim() === value && !value.includes("\0") && !SURROGATE.test(value), "Invalid identifier");
@@ -55,7 +56,7 @@ function serialize(value) {
 	let bytes = 0;
 	const put = (part) => {
 		bytes += Buffer.byteLength(part, "utf8");
-		demand$1(bytes <= MAX_BYTES$1, "Data too large");
+		demand$1(bytes <= MAX_BYTES$2, "Data too large");
 		parts.push(part);
 	};
 	const emit = (item, depth) => {
@@ -131,7 +132,7 @@ function freeze$1(value) {
 }
 function decode(value) {
 	demand$1(typeof value === "string", "Invalid JSON text");
-	demand$1(Buffer.byteLength(value, "utf8") <= MAX_BYTES$1, "Data too large");
+	demand$1(Buffer.byteLength(value, "utf8") <= MAX_BYTES$2, "Data too large");
 	let parsed;
 	try {
 		parsed = JSON.parse(value);
@@ -244,7 +245,7 @@ function teamPrefixOf(subject) {
 	return `${PERMISSION_PREFIX$1}${digits}:${rest.slice(start, start + length)}:`;
 }
 function choose(value, allowed, message) {
-	const selected = text$15(value);
+	const selected = text$16(value);
 	for (const option of allowed) if (selected === option) return option;
 	throw new Error(message);
 }
@@ -255,10 +256,10 @@ const settlement = (value) => choose(value, SETTLEMENTS, "invalid settlement");
 function approvalIdentity(value) {
 	const fields = exact$7(value, APPROVAL_KEYS$1, "invalid approval");
 	return {
-		id: text$15(fields.id, 255),
-		subject: text$15(fields.subject, 255),
+		id: text$16(fields.id, 255),
+		subject: text$16(fields.subject, 255),
 		revision: integer$5(fields.revision, 1),
-		intentDigest: text$15(fields.intentDigest, 256),
+		intentDigest: text$16(fields.intentDigest, 256),
 		status: approvalStatus(fields.status),
 		payloadJson: encode(fields.payload)
 	};
@@ -275,18 +276,18 @@ function invocationIdentity(value) {
 		resultJson = encode(fields.result);
 	}
 	return {
-		callId: text$15(fields.callId, 255),
-		approvalId: text$15(fields.approvalId, 255),
+		callId: text$16(fields.callId, 255),
+		approvalId: text$16(fields.approvalId, 255),
 		outcome,
 		resultJson
 	};
 }
 function storedApproval(row) {
 	return Object.freeze({
-		id: text$15(cell(row, "id"), 255),
-		subject: text$15(cell(row, "subject"), 255),
+		id: text$16(cell(row, "id"), 255),
+		subject: text$16(cell(row, "subject"), 255),
 		revision: integer$5(cell(row, "revision"), 1),
-		intentDigest: text$15(cell(row, "intent_digest"), 256),
+		intentDigest: text$16(cell(row, "intent_digest"), 256),
 		status: approvalStatus(cell(row, "status")),
 		payload: decode(cell(row, "payload_json"))
 	});
@@ -303,8 +304,8 @@ function storedInvocation(row) {
 		result = decode(rawResult);
 	}
 	return Object.freeze({
-		callId: text$15(cell(row, "call_id"), 255),
-		approvalId: text$15(cell(row, "approval_id"), 255),
+		callId: text$16(cell(row, "call_id"), 255),
+		approvalId: text$16(cell(row, "approval_id"), 255),
 		outcome,
 		result
 	});
@@ -347,11 +348,11 @@ function approvalOperations(db, state) {
 	};
 	return Object.freeze({
 		approval(id) {
-			const raw = getApproval.get(text$15(id, 255));
+			const raw = getApproval.get(text$16(id, 255));
 			return raw === void 0 ? null : storedApproval(raw);
 		},
 		approvals(subject) {
-			const rows = listApprovals.all(text$15(subject, 255));
+			const rows = listApprovals.all(text$16(subject, 255));
 			return Object.freeze(rows.map(storedApproval));
 		},
 		request(input) {
@@ -379,7 +380,7 @@ function approvalOperations(db, state) {
 		},
 		consume(expected, callId) {
 			const item = approvalIdentity(expected);
-			const call = text$15(callId, 255);
+			const call = text$16(callId, 255);
 			demand$1(item.status === "approved", "approval must be approved");
 			requireSettled(state, item.subject, item.revision);
 			demand$1(getInvocation.get(call) === void 0, "invocation already exists");
@@ -388,7 +389,7 @@ function approvalOperations(db, state) {
 			return storedInvocation(saved(getInvocation.get(call), "invocation conflict"));
 		},
 		invocation(callId) {
-			const raw = getInvocation.get(text$15(callId, 255));
+			const raw = getInvocation.get(text$16(callId, 255));
 			return raw === void 0 ? null : storedInvocation(raw);
 		},
 		settle(expected, outcome, result) {
@@ -440,12 +441,12 @@ function data$1(value) {
 	return decode(encode(value));
 }
 function instance(value) {
-	const result = text$15(value, 36);
+	const result = text$16(value, 36);
 	demand$1(UUID$4.test(result), "invalid instance");
 	return result;
 }
 function role$1(value) {
-	const result = text$15(value);
+	const result = text$16(value);
 	demand$1(result === "leader" || result === "member", "invalid binding role");
 	return result === "leader" ? "leader" : "member";
 }
@@ -453,7 +454,7 @@ function subjectExpected(value) {
 	const fields = exact$7(value, SUBJECT_KEYS$1, "invalid subject record");
 	const rawPending = fields.pending;
 	return Object.freeze({
-		subject: text$15(fields.subject),
+		subject: text$16(fields.subject),
 		revision: safe(fields.revision),
 		appliedRevision: safe(fields.appliedRevision),
 		value: data$1(fields.value),
@@ -463,7 +464,7 @@ function subjectExpected(value) {
 function subjectFrom(row) {
 	const pending = cell(row, "pending_intent_json");
 	return Object.freeze({
-		subject: text$15(cell(row, "subject")),
+		subject: text$16(cell(row, "subject")),
 		revision: safe(cell(row, "revision")),
 		appliedRevision: safe(cell(row, "applied_revision")),
 		value: decode(cell(row, "value_json")),
@@ -476,11 +477,11 @@ function matches$1(actual, expected) {
 }
 function makeLink(sessionId, instanceId, roleValue, team, member) {
 	return Object.freeze({
-		sessionId: text$15(sessionId, 512),
+		sessionId: text$16(sessionId, 512),
 		instanceId: instance(instanceId),
 		role: role$1(roleValue),
-		team: text$15(team),
-		member: text$15(member)
+		team: text$16(team),
+		member: text$16(member)
 	});
 }
 function linkValue(value) {
@@ -493,10 +494,10 @@ function bindingFrom(row) {
 function eventFrom(row) {
 	const fields = exact$7(decode(cell(row, "event_json")), EVENT_KEYS, "invalid stored event");
 	return Object.freeze({
-		subject: text$15(cell(row, "subject")),
+		subject: text$16(cell(row, "subject")),
 		sequence: safe(cell(row, "sequence"), 1),
-		id: text$15(fields.id),
-		type: text$15(fields.type),
+		id: text$16(fields.id),
+		type: text$16(fields.type),
 		body: data$1(fields.body)
 	});
 }
@@ -519,9 +520,9 @@ function stateOperations(db, instanceId) {
 		return result;
 	};
 	return {
-		get: (subject) => readSubject(text$15(subject)),
+		get: (subject) => readSubject(text$16(subject)),
 		create: (subject, value) => {
-			const key = text$15(subject);
+			const key = text$16(subject);
 			const stored = data$1(value);
 			identity();
 			demand$1(readSubject(key) === null, "subject already exists");
@@ -577,7 +578,7 @@ function stateOperations(db, instanceId) {
 			demand$1(run("INSERT INTO bindings (session_id, instance_id, role, team, member) VALUES (?, ?, ?, ?, ?)", next.sessionId, trusted, next.role, next.team, next.member) === 1, "binding conflict");
 		},
 		binding: (sessionId) => {
-			const key = text$15(sessionId, 512);
+			const key = text$16(sessionId, 512);
 			const rows = all("SELECT session_id, instance_id, role, team, member FROM bindings WHERE session_id = ? AND instance_id = ?", key, trusted);
 			const row = rows[0];
 			demand$1(rows.length <= 1, "invalid stored binding");
@@ -587,9 +588,9 @@ function stateOperations(db, instanceId) {
 			return result;
 		},
 		append: (subject, id, type, body) => {
-			const key = text$15(subject);
-			const eventId = text$15(id);
-			const eventType = text$15(type);
+			const key = text$16(subject);
+			const eventId = text$16(id);
+			const eventType = text$16(type);
 			const target = data$1(body);
 			const encoded = encode({
 				id: eventId,
@@ -627,7 +628,7 @@ function stateOperations(db, instanceId) {
 			});
 		},
 		events: (subject, after, limit) => {
-			const key = text$15(subject);
+			const key = text$16(subject);
 			const cursor = after === void 0 ? 0 : safe(after);
 			const size = limit === void 0 ? 100 : Math.min(safe(limit, 1), 1e3);
 			const result = all("SELECT subject, sequence, event_json FROM events WHERE subject = ? AND sequence > ? ORDER BY sequence ASC LIMIT ?", key, cursor, size).map((row) => eventFrom(row));
@@ -642,7 +643,7 @@ function verifyPersisted(db, instanceId) {
 	const approvalStore = approvalOperations(db, state);
 	const seats = /* @__PURE__ */ new Map();
 	for (const row of db.prepare("SELECT session_id FROM bindings").iterate()) {
-		const link = state.binding(text$15(cell(row, "session_id"), 512));
+		const link = state.binding(text$16(cell(row, "session_id"), 512));
 		demand$1(link !== null, "invalid stored binding");
 		const members = seats.get(link.team);
 		if (members === void 0) seats.set(link.team, /* @__PURE__ */ new Set([link.member]));
@@ -652,7 +653,7 @@ function verifyPersisted(db, instanceId) {
 		}
 	}
 	for (const row of db.prepare("SELECT subject FROM subjects").iterate()) {
-		const subject = state.get(text$15(cell(row, "subject")));
+		const subject = state.get(text$16(cell(row, "subject")));
 		demand$1(subject !== null, "invalid stored subject");
 		demand$1(subject.revision >= 1 && subject.appliedRevision >= 1, "invalid subject revision");
 		const eventIds = /* @__PURE__ */ new Set();
@@ -669,7 +670,7 @@ function verifyPersisted(db, instanceId) {
 		}
 		for (const approval of approvalStore.approvals(subject.subject)) demand$1(approval.revision <= subject.appliedRevision, "invalid stored approval revision");
 	}
-	for (const row of db.prepare("SELECT call_id FROM invocations").iterate()) demand$1(approvalStore.invocation(text$15(cell(row, "call_id"))) !== null, "invalid stored invocation");
+	for (const row of db.prepare("SELECT call_id FROM invocations").iterate()) demand$1(approvalStore.invocation(text$16(cell(row, "call_id"))) !== null, "invalid stored invocation");
 }
 //#endregion
 //#region packages/storage/src/schema.ts
@@ -800,7 +801,7 @@ function field$2(row, name) {
 	if (!Object.hasOwn(row, name)) throw new Error("missing column");
 	return row[name];
 }
-function text$14(row, name) {
+function text$15(row, name) {
 	const value = field$2(row, name);
 	if (typeof value !== "string") throw new Error(`invalid ${name}`);
 	return value;
@@ -814,7 +815,7 @@ function rejectRows(db, query, message) {
 	if (allRows(db, query).length !== 0) throw new Error(message);
 }
 function assertQuickCheck(db) {
-	if (text$14(singleRow(db, "PRAGMA quick_check"), "quick_check") !== "ok") throw new Error("quick_check failed");
+	if (text$15(singleRow(db, "PRAGMA quick_check"), "quick_check") !== "ok") throw new Error("quick_check failed");
 }
 function initializeSchema(db, instanceId) {
 	if (!UUID_PATTERN.test(instanceId)) throw new Error("invalid instance");
@@ -848,21 +849,21 @@ function verifySchema(db, expectedInstanceId) {
 	assertQuickCheck(db);
 	if (integer$4(singleRow(db, "PRAGMA application_id"), "application_id") !== APPLICATION_ID$1) throw new Error("invalid application_id");
 	if (integer$4(singleRow(db, "PRAGMA user_version"), "user_version") !== SCHEMA_VERSION$3) throw new Error("invalid user_version");
-	if (text$14(singleRow(db, "PRAGMA journal_mode"), "journal_mode") !== "delete") throw new Error("invalid journal_mode");
+	if (text$15(singleRow(db, "PRAGMA journal_mode"), "journal_mode") !== "delete") throw new Error("invalid journal_mode");
 	const actual = allRows(db, "SELECT type, name, tbl_name, sql FROM sqlite_schema ORDER BY type, name");
 	if (actual.length !== EXPECTED_SCHEMA.length) throw new Error("unexpected schema");
 	for (let index = 0; index < actual.length; index += 1) {
 		const row = actual[index];
 		const expected = EXPECTED_SCHEMA[index];
 		if (row === void 0 || expected === void 0) throw new Error("unexpected schema");
-		if (text$14(row, "type") !== expected.type || text$14(row, "name") !== expected.name || text$14(row, "tbl_name") !== expected.table || field$2(row, "sql") !== expected.sql) throw new Error("unexpected schema");
+		if (text$15(row, "type") !== expected.type || text$15(row, "name") !== expected.name || text$15(row, "tbl_name") !== expected.table || field$2(row, "sql") !== expected.sql) throw new Error("unexpected schema");
 	}
 	const identities = allRows(db, "SELECT singleton, domain, schema_version, instance_id FROM identity");
 	if (identities.length !== 1) throw new Error("invalid identity");
 	const identity = identities[0];
 	if (identity === void 0) throw new Error("invalid identity");
-	if (integer$4(identity, "singleton") !== 1 || text$14(identity, "domain") !== DOMAIN || integer$4(identity, "schema_version") !== SCHEMA_VERSION$3) throw new Error("invalid identity");
-	const instanceId = text$14(identity, "instance_id");
+	if (integer$4(identity, "singleton") !== 1 || text$15(identity, "domain") !== DOMAIN || integer$4(identity, "schema_version") !== SCHEMA_VERSION$3) throw new Error("invalid identity");
+	const instanceId = text$15(identity, "instance_id");
 	if (!UUID_PATTERN.test(instanceId) || instanceId !== expectedInstanceId) throw new Error("invalid identity");
 	if (allRows(db, "PRAGMA foreign_key_check").length !== 0) throw new Error("foreign key violation");
 	verifyRows(db, instanceId);
@@ -1706,7 +1707,7 @@ function fail$11(failures, message) {
 	if (failures.length === 1) throw failures[0];
 	throw new AggregateError(failures, message);
 }
-function text$13(row, key) {
+function text$14(row, key) {
 	const value = Object.getOwnPropertyDescriptor(row, key)?.value;
 	if (typeof value !== "string") throw new Error(`invalid persisted binding: ${key}`);
 	return value;
@@ -1716,8 +1717,8 @@ function readBinding$2(db, sessionId, instanceId) {
 	const raw = rows.length === 1 ? rows[0] : void 0;
 	if (typeof raw !== "object" || raw === null || Array.isArray(raw)) throw new Error("verified session binding not found");
 	const row = raw;
-	const storedSession = text$13(row, "session_id"), storedInstance = text$13(row, "instance_id"), role = text$13(row, "role");
-	const team = text$13(row, "team"), member = text$13(row, "member");
+	const storedSession = text$14(row, "session_id"), storedInstance = text$14(row, "instance_id"), role = text$14(row, "role");
+	const team = text$14(row, "team"), member = text$14(row, "member");
 	if (storedSession !== sessionId || storedInstance !== instanceId) throw new Error("session binding does not match request");
 	if (role !== "leader" && role !== "member") throw new Error("invalid persisted binding role");
 	if (team.trim().length < 1 || team.trim().length > 255 || member.trim().length < 1 || member.trim().length > 255) throw new Error("invalid persisted binding identity");
@@ -1826,7 +1827,7 @@ const CODES = /* @__PURE__ */ new Set([
 	"TEAM_DISPOSED",
 	"TEAM_CLEANUP_FAILED"
 ]);
-function isRecord$5(value) {
+function isRecord$8(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function objectValue$1(value) {
@@ -1841,7 +1842,7 @@ function readValue$1(target, key) {
 	}
 }
 function isPlainRecord$2(value) {
-	if (!isRecord$5(value)) return false;
+	if (!isRecord$8(value)) return false;
 	try {
 		const prototype = Reflect.getPrototypeOf(value);
 		return prototype === Object.prototype || prototype === null;
@@ -1913,7 +1914,7 @@ async function loadHomeResolver() {
 	} catch (cause) {
 		return failTeam("TEAM_HOME_MODULE_UNAVAILABLE", "home", "public DSH home path service is unavailable", cause);
 	}
-	if (!isRecord$5(loaded)) return failTeam("TEAM_HOME_MODULE_UNAVAILABLE", "home", "public DSH home path service is invalid");
+	if (!isRecord$8(loaded)) return failTeam("TEAM_HOME_MODULE_UNAVAILABLE", "home", "public DSH home path service is invalid");
 	const candidate = readValue$1(loaded, "resolveDshHome");
 	if (typeof candidate !== "function") return failTeam("TEAM_HOME_MODULE_UNAVAILABLE", "home", "public DSH home path service does not export resolveDshHome");
 	return () => Reflect.apply(candidate, void 0, []);
@@ -1931,7 +1932,7 @@ function resolveHostHome(resolveHome, configuredHome) {
 	return resolved;
 }
 function isHost(value) {
-	if (!isRecord$5(value)) return false;
+	if (!isRecord$8(value)) return false;
 	const agents = readValue$1(value, "agents");
 	const registry = readValue$1(value, "workspaceRegistry");
 	const on = readValue$1(value, "on");
@@ -2038,7 +2039,7 @@ function boundedText(value, max) {
 }
 function blueprintFailure(error) {
 	try {
-		if (!isRecord$5(error) || error.name !== "BlueprintError") return void 0;
+		if (!isRecord$8(error) || error.name !== "BlueprintError") return void 0;
 		const code = typeof error.code === "string" && BLUEPRINT_CODE.test(error.code) ? error.code : void 0;
 		const path = boundedText(error.path, BLUEPRINT_PATH_LIMIT);
 		const message = boundedText(error.message, BLUEPRINT_MESSAGE_LIMIT);
@@ -2074,10 +2075,10 @@ function human(hub, peer) {
 	}
 }
 function available(web) {
-	return isRecord$5(web) && typeof web.register === "function" && typeof web.getOrigin === "function";
+	return isRecord$8(web) && typeof web.register === "function" && typeof web.getOrigin === "function";
 }
 function present$2(hub) {
-	return isRecord$5(hub) && typeof hub.lookup === "function" && typeof hub.hasPresence === "function";
+	return isRecord$8(hub) && typeof hub.lookup === "function" && typeof hub.hasPresence === "function";
 }
 function registerTeamHttp(host, dispatch, ready) {
 	const server = Reflect.get(host, "webServer");
@@ -2129,8 +2130,8 @@ function registerTeamHttp(host, dispatch, ready) {
 					error: "TEAM_BLUEPRINT_INVALID",
 					...blueprint
 				});
-				const code = error instanceof Error ? error.message : "";
-				send(409, { error: /^(?:TEAM_MODEL|MODEL_)[A-Z_]+$/.test(code) || [
+				const code = error instanceof Error && typeof error.code === "string" ? error.code : error instanceof Error ? error.message : "";
+				send(409, { error: /^(?:TEAM_MODEL|MODEL_)[A-Z_]+$/.test(code) || /^SKILL_[A-Z_]+$/.test(code) || [
 					"TEAM_LEGACY_HOME",
 					"TEAM_LEGACY_CONFLICT",
 					"TEAM_MEMBERS_CHANGED",
@@ -2167,7 +2168,7 @@ async function whenAvailable(host, stage, keys, start) {
 }
 function managed(host) {
 	const sessions = Reflect.get(host, "sessions");
-	return isRecord$5(sessions) && typeof sessions.flush === "function" && typeof Reflect.get(host.agents, "create") === "function" && typeof Reflect.get(host.agents, "resume") === "function";
+	return isRecord$8(sessions) && typeof sessions.flush === "function" && typeof Reflect.get(host.agents, "create") === "function" && typeof Reflect.get(host.agents, "resume") === "function";
 }
 async function teamHost(ctx, stage) {
 	if (!managed(ctx)) throw new Error("Team requires DSH session creation, persistence and resume");
@@ -2203,7 +2204,7 @@ async function teamHost(ctx, stage) {
 		on: ctx.on.bind(ctx),
 		get questionsReady() {
 			const service = questions && Reflect.get(questions, "userQuestions");
-			return isRecord$5(service) && typeof service.ask === "function" && typeof service.askTimed === "function";
+			return isRecord$8(service) && typeof service.ask === "function" && typeof service.askTimed === "function";
 		},
 		get web() {
 			return webScope?.web;
@@ -2220,7 +2221,7 @@ async function teamHost(ctx, stage) {
 //#region packages/runtime/src/composition/officer.ts
 function routingOf(blueprint) {
 	const value = blueprint.data.reviewRouting;
-	return isRecord$5(value) && value.enabled === true && typeof value.officerTemplateId === "string" ? value : void 0;
+	return isRecord$8(value) && value.enabled === true && typeof value.officerTemplateId === "string" ? value : void 0;
 }
 function officerTemplate(blueprint) {
 	const id = routingOf(blueprint)?.officerTemplateId;
@@ -2239,9 +2240,9 @@ function assertVacancy(blueprint, state, template) {
 function excepted(route, template, tool) {
 	if (template === void 0) return false;
 	const ordinary = route.ordinaryToolApprovals;
-	if (!isRecord$5(ordinary) || !Array.isArray(ordinary.leaderExceptions)) return false;
+	if (!isRecord$8(ordinary) || !Array.isArray(ordinary.leaderExceptions)) return false;
 	return ordinary.leaderExceptions.some((entry) => {
-		if (!isRecord$5(entry) || entry.memberTemplateId !== template || !isRecord$5(entry.tool)) return false;
+		if (!isRecord$8(entry) || entry.memberTemplateId !== template || !isRecord$8(entry.tool)) return false;
 		return entry.tool.owner === tool.owner && entry.tool.name === tool.name;
 	});
 }
@@ -2253,7 +2254,7 @@ function reviewDestination(blueprint, state, requester, tool, online) {
 		reason: "officer-routing-invalid"
 	};
 	const ordinary = route.ordinaryToolApprovals;
-	if (!isRecord$5(ordinary) || ordinary.default !== "officer" || !Array.isArray(ordinary.leaderExceptions)) return {
+	if (!isRecord$8(ordinary) || ordinary.default !== "officer" || !Array.isArray(ordinary.leaderExceptions)) return {
 		kind: "hold",
 		reason: "officer-routing-invalid"
 	};
@@ -2311,7 +2312,8 @@ const rights = {
 		"send-message",
 		"resolve-control",
 		"archive-member",
-		"restore-member"
+		"restore-member",
+		"manage-skills"
 	],
 	member: [
 		"send-message",
@@ -2321,15 +2323,15 @@ const rights = {
 };
 function roleInfo(blueprint, template) {
 	const { leader, members } = blueprint.data;
-	if (isRecord$5(leader) && leader.templateId === template) return leader;
+	if (isRecord$8(leader) && leader.templateId === template) return leader;
 	if (!Array.isArray(members)) return void 0;
-	return members.find((item) => isRecord$5(item) && item.templateId === template);
+	return members.find((item) => isRecord$8(item) && item.templateId === template);
 }
 function role(blueprint, link, state) {
 	if (link.team !== state.id) return void 0;
 	if (link.role === "leader" && link.member === state.leader) {
 		const leader = blueprint.data.leader;
-		return isRecord$5(leader) ? leader : void 0;
+		return isRecord$8(leader) ? leader : void 0;
 	}
 	if (link.role !== "member" || link.member === state.leader) return void 0;
 	const item = state.members.find((candidate) => candidate.id === link.member);
@@ -2337,23 +2339,23 @@ function role(blueprint, link, state) {
 	return roleInfo(blueprint, item.template);
 }
 function permits(value, name) {
-	return isRecord$5(value) && Array.isArray(value.allow) && value.allow.includes(name) && (value.deny === void 0 || Array.isArray(value.deny) && !value.deny.includes(name));
+	return isRecord$8(value) && Array.isArray(value.allow) && value.allow.includes(name) && (value.deny === void 0 || Array.isArray(value.deny) && !value.deny.includes(name));
 }
 function teamActions(blueprint, link, state) {
 	const template = role(blueprint, link, state);
 	const { teamEnvelope, memberEnvelopes } = blueprint.data;
 	if (!template || !Array.isArray(memberEnvelopes)) return [];
-	const entry = memberEnvelopes.find((item) => isRecord$5(item) && item.templateId === template.templateId);
-	if (!isRecord$5(entry)) return [];
+	const entry = memberEnvelopes.find((item) => isRecord$8(item) && item.templateId === template.templateId);
+	if (!isRecord$8(entry)) return [];
 	return (link.role === "member" && template.templateId === officerTemplate(blueprint) ? [...rights.member, "resolve-control"] : rights[link.role]).filter((name) => permits(teamEnvelope, name) && permits(entry.envelope, name));
 }
 function canUseTeamTool(blueprint, link, state, name) {
 	const template = role(blueprint, link, state);
 	if (!template) return false;
 	if (template.capabilities === void 0) return true;
-	if (!isRecord$5(template.capabilities)) return false;
+	if (!isRecord$8(template.capabilities)) return false;
 	const grants = template.capabilities.teamTools;
-	return isRecord$5(grants) && grants.kind === "allow" && Array.isArray(grants.items) && grants.items.includes(name);
+	return isRecord$8(grants) && grants.kind === "allow" && Array.isArray(grants.items) && grants.items.includes(name);
 }
 //#endregion
 //#region packages/runtime/src/composition/external-tools.ts
@@ -2362,10 +2364,10 @@ const MAX_TOOLS = 1024;
 const MAX_HEADERS = 64;
 const MAX_HEADER_VALUE = 8192;
 const MAX_TIMEOUT_MS = 2147483647;
-const CONTROL$3 = /[\u0000-\u001f\u007f]/;
+const CONTROL$5 = /[\u0000-\u001f\u007f]/;
 const WHITESPACE$2 = /\s/;
 const SERVER_NAME = /^[A-Za-z0-9_-]{1,32}$/;
-const NAME = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/;
+const NAME$1 = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/;
 const HEADER_NAME = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 function invalid$7() {
 	return failTeam("TEAM_CONFIG_INVALID", "config", "invalid external tool server configuration");
@@ -2399,12 +2401,12 @@ function arrayItems(value, max) {
 		return invalid$7();
 	}
 }
-function parseName(value) {
-	if (typeof value !== "string" || !NAME.test(value) || value.includes("__")) invalid$7();
+function parseName$1(value) {
+	if (typeof value !== "string" || !NAME$1.test(value) || value.includes("__")) invalid$7();
 	return value;
 }
 function parseUrl(value) {
-	if (typeof value !== "string" || value.length === 0 || value.length > 4096 || value.trim() !== value || WHITESPACE$2.test(value) || CONTROL$3.test(value) || value.includes("\\")) invalid$7();
+	if (typeof value !== "string" || value.length === 0 || value.length > 4096 || value.trim() !== value || WHITESPACE$2.test(value) || CONTROL$5.test(value) || value.includes("\\")) invalid$7();
 	let parsed;
 	try {
 		parsed = new URL(value);
@@ -2420,7 +2422,7 @@ function parseHeaders(value) {
 	const headers = {};
 	const seen = /* @__PURE__ */ new Set();
 	for (const [key, item] of raw) {
-		if (key.length === 0 || key.length > 128 || !HEADER_NAME.test(key) || typeof item !== "string" || item.length > MAX_HEADER_VALUE || CONTROL$3.test(item)) invalid$7();
+		if (key.length === 0 || key.length > 128 || !HEADER_NAME.test(key) || typeof item !== "string" || item.length > MAX_HEADER_VALUE || CONTROL$5.test(item)) invalid$7();
 		const normalized = key.toLowerCase();
 		if (normalized === "__proto__" || seen.has(normalized)) invalid$7();
 		seen.add(normalized);
@@ -2436,7 +2438,7 @@ function parseTools(value) {
 	if (raw.length === 0) invalid$7();
 	const seen = /* @__PURE__ */ new Set();
 	return Object.freeze(raw.map((item) => {
-		const name = parseName(item);
+		const name = parseName$1(item);
 		if (seen.has(name)) invalid$7();
 		seen.add(name);
 		return name;
@@ -2454,7 +2456,7 @@ function parseServer(value) {
 		"url",
 		"tools"
 	]) if (!Object.hasOwn(fields, key) || fields[key] === void 0) invalid$7();
-	const name = parseName(fields.name);
+	const name = parseName$1(fields.name);
 	if (!SERVER_NAME.test(name) || fields.transport !== "streamable-http") invalid$7();
 	const url = parseUrl(fields.url);
 	const tools = parseTools(fields.tools);
@@ -2483,8 +2485,8 @@ function parseServers(value) {
 }
 function allowedServers(servers, blueprint, template) {
 	const capabilities = roleInfo(blueprint, template)?.capabilities;
-	const mcp = isRecord$5(capabilities) ? capabilities.mcp : void 0;
-	if (!isRecord$5(mcp) || mcp.kind !== "allow" || !Array.isArray(mcp.items)) return [];
+	const mcp = isRecord$8(capabilities) ? capabilities.mcp : void 0;
+	if (!isRecord$8(mcp) || mcp.kind !== "allow" || !Array.isArray(mcp.items)) return [];
 	const names = new Set(mcp.items);
 	return servers.filter((server) => names.has(server.name));
 }
@@ -2708,7 +2710,7 @@ async function packageInfo() {
 	try {
 		const file = new URL("../package.json", import.meta.url);
 		const data = JSON.parse(await readFile(file, "utf8"));
-		return isRecord$5(data) && data.name === "dsh-agent-team" ? data : void 0;
+		return isRecord$8(data) && data.name === "dsh-agent-team" ? data : void 0;
 	} catch {
 		return;
 	}
@@ -2717,10 +2719,10 @@ function modelRoute$1(host) {
 	try {
 		const defaults = Reflect.get(host, "agentDefaultModel");
 		const llm = Reflect.get(host, "llm");
-		if (isRecord$5(defaults) && typeof defaults.currentSelection === "function" && isRecord$5(llm) && typeof llm.listProviders === "function") {
+		if (isRecord$8(defaults) && typeof defaults.currentSelection === "function" && isRecord$8(llm) && typeof llm.listProviders === "function") {
 			const chosen = defaults.currentSelection();
 			const providers = llm.listProviders();
-			if (isRecord$5(chosen) && typeof chosen.model === "string" && chosen.model && typeof chosen.provider === "string" && chosen.provider && Array.isArray(providers) && providers.some((row) => isRecord$5(row) && row.id === chosen.provider)) return ready;
+			if (isRecord$8(chosen) && typeof chosen.model === "string" && chosen.model && typeof chosen.provider === "string" && chosen.provider && Array.isArray(providers) && providers.some((row) => isRecord$8(row) && row.id === chosen.provider)) return ready;
 		}
 	} catch {}
 	return unavailable("route-unavailable");
@@ -2776,7 +2778,7 @@ function fields$6(value, allowed, name) {
 	requireValue(value !== null && typeof value === "object" && !Array.isArray(value), "invalid " + name);
 	for (const key of Object.keys(value)) requireValue(allowed.includes(key), "unknown field in " + name + ": " + key);
 }
-function text$12(value, name) {
+function text$13(value, name) {
 	requireValue(typeof value === "string" && value.length && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\ud800-\udfff]/u.test(value), "invalid " + name);
 }
 function copy(value, depth) {
@@ -2819,7 +2821,7 @@ function compare(a, b) {
 //#endregion
 //#region packages/policy/src/resources.ts
 function validate(path) {
-	text$12(path, "path");
+	text$13(path, "path");
 	if (path === "/") return;
 	requireValue(!path.includes("\\") && !path.includes("@WORKSPACE@") && !/^[A-Za-z][A-Za-z0-9+.-]*:/.test(path), "expected a POSIX path");
 	for (const segment of (path.startsWith("/") ? path.slice(1) : path).split("/")) requireValue(segment && segment !== "." && segment !== ".." && segment.trim() === segment, "ambiguous path segment");
@@ -2983,9 +2985,9 @@ function toolId(key) {
 		"owner",
 		"name"
 	], "tool key");
-	text$12(key.source, "tool source");
-	text$12(key.owner, "tool owner");
-	text$12(key.name, "tool name");
+	text$13(key.source, "tool source");
+	text$13(key.owner, "tool owner");
+	text$13(key.name, "tool name");
 	return JSON.stringify([
 		key.source,
 		key.owner,
@@ -3008,16 +3010,16 @@ function contextId(ctx) {
 	];
 	if (s?.product === "team") {
 		allowed.push("teamRoot", "role");
-		text$12(s.teamRoot, "team root");
+		text$13(s.teamRoot, "team root");
 		requireValue(s.role === "leader" || s.role === "member", "missing Team role");
 		if (s.role === "member") {
 			allowed.push("member");
-			text$12(s.member, "member identity");
+			text$13(s.member, "member identity");
 		}
 	} else requireValue(s?.product === "guard", "unknown product");
 	fields$6(s, allowed, "subject");
-	text$12(s.host, "host");
-	text$12(s.session, "session");
+	text$13(s.host, "host");
+	text$13(s.session, "session");
 	for (const version of [s.generation, ctx.revision]) requireValue(Number.isSafeInteger(version) && version >= 0, "invalid generation or revision");
 	return JSON.stringify([
 		ctx.workspace,
@@ -3042,7 +3044,7 @@ function capability(raw, workspace) {
 		"runtime"
 	], "capability");
 	toolId(raw.key);
-	text$12(raw.service, "service");
+	text$13(raw.service, "service");
 	const { executor, effects } = raw;
 	requireValue(Array.isArray(effects) && effects.length && new Set(effects).size === effects.length, "invalid effects");
 	const process = executor === "process" || executor === "terminal";
@@ -3110,7 +3112,7 @@ function bind(raw, registry, context) {
 	const sources = /* @__PURE__ */ new Set(["template", "instance"]);
 	const hard = raw.hard.map((limit) => {
 		fields$6(limit, ["source", "rules"], "limit");
-		text$12(limit.source, "limit source");
+		text$13(limit.source, "limit source");
 		requireValue(!sources.has(limit.source), "ambiguous rule source");
 		sources.add(limit.source);
 		return {
@@ -3274,7 +3276,7 @@ function launchRequirements(snapshot, input) {
 //#endregion
 //#region packages/policy/src/locators.ts
 function parseLocator(locator) {
-	text$12(locator, "locator");
+	text$13(locator, "locator");
 	const absolute = /^(?:[A-Za-z]:)?[\\/]/.test(locator);
 	const segments = [];
 	for (const part of locator.split(/[\\/]+/)) {
@@ -3495,7 +3497,7 @@ const TEXT_LIMIT = 65536;
 function invalid$6(name) {
 	throw new Error(`invalid ${name}`);
 }
-function text$11(value, limit, name) {
+function text$12(value, limit, name) {
 	if (typeof value !== "string" || value.trim().length === 0 || value.length > limit) return invalid$6(name);
 	return value;
 }
@@ -3519,7 +3521,7 @@ function coordination(ops) {
 		parameters: { template: stringField("Template ID to instantiate.") },
 		async run(input) {
 			const args = fields$5(input, ["template"]);
-			return hire(text$11(args.template, ID_LIMIT, "template"));
+			return hire(text$12(args.template, ID_LIMIT, "template"));
 		}
 	});
 	if (assign) operations.push({
@@ -3541,8 +3543,8 @@ function coordination(ops) {
 				"prompt",
 				"mode"
 			]);
-			const member = text$11(args.member, ID_LIMIT, "member");
-			const prompt = text$11(args.prompt, TEXT_LIMIT, "prompt");
+			const member = text$12(args.member, ID_LIMIT, "member");
+			const prompt = text$12(args.prompt, TEXT_LIMIT, "prompt");
 			const mode = "mode" in args ? delegationMode(args.mode) : "async";
 			return assign(callId, {
 				member,
@@ -3557,7 +3559,7 @@ function coordination(ops) {
 		parameters: { work: stringField("Work ID returned by team_delegate.") },
 		async run(input) {
 			const args = fields$5(input, ["work"]);
-			return result(text$11(args.work, ID_LIMIT, "work"));
+			return result(text$12(args.work, ID_LIMIT, "work"));
 		}
 	});
 	if (send) operations.push({
@@ -3569,8 +3571,8 @@ function coordination(ops) {
 		},
 		async run(input, signal, callId) {
 			const args = fields$5(input, ["member", "body"]);
-			const member = text$11(args.member, RECIPIENT_LIMIT, "member");
-			const body = text$11(args.body, TEXT_LIMIT, "body");
+			const member = text$12(args.member, RECIPIENT_LIMIT, "member");
+			const body = text$12(args.body, TEXT_LIMIT, "body");
 			return send(callId, member, body, signal);
 		}
 	});
@@ -3580,7 +3582,7 @@ function coordination(ops) {
 		parameters: { text: stringField("Progress update.") },
 		async run(input, _signal, callId) {
 			const args = fields$5(input, ["text"]);
-			return report(callId, text$11(args.text, TEXT_LIMIT, "text"));
+			return report(callId, text$12(args.text, TEXT_LIMIT, "text"));
 		}
 	});
 	if (finish) operations.push({
@@ -3592,8 +3594,8 @@ function coordination(ops) {
 		},
 		async run(input, _signal, callId) {
 			const args = fields$5(input, ["work", "result"]);
-			const work = text$11(args.work, ID_LIMIT, "work");
-			const value = text$11(args.result, TEXT_LIMIT, "result");
+			const work = text$12(args.work, ID_LIMIT, "work");
+			const value = text$12(args.result, TEXT_LIMIT, "result");
 			return finish(callId, work, value);
 		}
 	});
@@ -3613,7 +3615,7 @@ function coordination(ops) {
 			async run(input, _signal, callId) {
 				const { member, expectedRevision } = fields$5(input, ["member", "expectedRevision"]);
 				if (typeof expectedRevision !== "number" || !Number.isSafeInteger(expectedRevision) || expectedRevision < 0) throw new Error("invalid Team revision");
-				return run(callId, text$11(member, ID_LIMIT, "member"), expectedRevision);
+				return run(callId, text$12(member, ID_LIMIT, "member"), expectedRevision);
 			}
 		});
 	}
@@ -3697,6 +3699,113 @@ function changes(ops) {
 			}
 		});
 	}
+	return result;
+}
+//#endregion
+//#region packages/tools/src/skills.ts
+const revision = {
+	type: "integer",
+	required: true,
+	description: "Current skill revision returned by team_skill_status."
+};
+const text$11 = (description) => ({
+	type: "string",
+	required: true,
+	description
+});
+function expectedRevision(input) {
+	const value = fields$5(input, ["expectedRevision"]).expectedRevision;
+	if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) throw new Error("invalid skill revision");
+	return value;
+}
+function skills(operations) {
+	const result = [];
+	const { skillStatus, skillLibrarySet, skillLibraryRemove, memberSkillChange } = operations;
+	if (skillStatus) result.push({
+		name: "team_skill_status",
+		description: "Read the team runtime skill libraries, revisions, and member mounts.",
+		parameters: {},
+		async run(input) {
+			fields$5(input, []);
+			return skillStatus();
+		}
+	});
+	if (skillLibrarySet) result.push({
+		name: "team_skill_library_set",
+		description: "Add or replace one runtime skill library descriptor and its inventory.",
+		parameters: {
+			expectedRevision: revision,
+			library: {
+				type: "json",
+				required: true,
+				description: "Library id, path, and skills with content hashes."
+			}
+		},
+		async run(input) {
+			const args = fields$5(input, ["expectedRevision", "library"]);
+			const expected = expectedRevision({ expectedRevision: args.expectedRevision });
+			return skillLibrarySet({
+				expectedRevision: expected,
+				library: args.library
+			});
+		}
+	});
+	if (skillLibraryRemove) result.push({
+		name: "team_skill_library_remove",
+		description: "Remove one runtime skill library that has no mounted skills.",
+		parameters: {
+			expectedRevision: revision,
+			library: text$11("Runtime library id.")
+		},
+		async run(input) {
+			const args = fields$5(input, ["expectedRevision", "library"]);
+			const expected = expectedRevision({ expectedRevision: args.expectedRevision });
+			if (typeof args.library !== "string" || !args.library) throw new Error("invalid library");
+			return skillLibraryRemove({
+				expectedRevision: expected,
+				library: args.library
+			});
+		}
+	});
+	if (memberSkillChange) result.push({
+		name: "team_member_skill_change",
+		description: "Mount, refresh, or unmount one skill for a member within its template policy.",
+		parameters: {
+			expectedRevision: revision,
+			member: text$11("Member instance id."),
+			library: text$11("Runtime library id."),
+			name: text$11("Skill name."),
+			action: {
+				type: "string",
+				required: true,
+				enum: [
+					"mount",
+					"update",
+					"unmount"
+				],
+				description: "Mount, refresh an existing mount, or unmount."
+			}
+		},
+		async run(input) {
+			const args = fields$5(input, [
+				"expectedRevision",
+				"member",
+				"library",
+				"name",
+				"action"
+			]);
+			const expected = expectedRevision({ expectedRevision: args.expectedRevision });
+			const { member, library, name, action } = args;
+			if (typeof member !== "string" || !member || typeof library !== "string" || !library || typeof name !== "string" || !name || action !== "mount" && action !== "update" && action !== "unmount") throw new Error("invalid member skill change");
+			return memberSkillChange({
+				expectedRevision: expected,
+				member,
+				library,
+				name,
+				action
+			});
+		}
+	});
 	return result;
 }
 //#endregion
@@ -3836,7 +3945,8 @@ function catalog(operations) {
 		...result,
 		...coordination(operations),
 		...changes(operations),
-		...reviews(operations)
+		...reviews(operations),
+		...skills(operations)
 	];
 }
 //#endregion
@@ -4585,7 +4695,7 @@ const RANK = {
 	ask: 1,
 	allow: 2
 };
-function isRecord$4(value) {
+function isRecord$7(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function isArray$2(value) {
@@ -4611,9 +4721,9 @@ function leaderCeiling(blueprint, capability, workspace) {
 		return null;
 	}
 	const data = blueprint.data;
-	if (!isRecord$4(data)) return null;
+	if (!isRecord$7(data)) return null;
 	const rawEnvelope = data["permissionMutationEnvelope"];
-	if (!isRecord$4(rawEnvelope)) return null;
+	if (!isRecord$7(rawEnvelope)) return null;
 	const rawRules = rawEnvelope["rules"];
 	if (!isArray$2(rawRules)) return null;
 	if (rawRules.length === 0) return {};
@@ -4626,11 +4736,11 @@ function leaderCeiling(blueprint, capability, workspace) {
 	};
 	const exact = /* @__PURE__ */ new Map();
 	for (const raw of rawRules) {
-		if (!isRecord$4(raw)) return null;
+		if (!isRecord$7(raw)) return null;
 		const operationClass = raw["operationClass"];
 		const matcher = raw["matcher"];
 		const maximumEffect = asVerdict(raw["maximumEffect"]);
-		if (typeof operationClass !== "string" || !isRecord$4(matcher) || maximumEffect === null) return null;
+		if (typeof operationClass !== "string" || !isRecord$7(matcher) || maximumEffect === null) return null;
 		if (operationClass !== tool) continue;
 		if (!fileClass) return null;
 		const kind = matcher["kind"];
@@ -6815,7 +6925,7 @@ const seq = {
 };
 //#endregion
 //#region node_modules/.pnpm/yaml@2.9.0/node_modules/yaml/browser/dist/schema/common/string.js
-const string = {
+const string$1 = {
 	identify: (value) => typeof value === "string",
 	default: true,
 	tag: "tag:yaml.org,2002:str",
@@ -6944,7 +7054,7 @@ const intHex$1 = {
 const schema$2 = [
 	map,
 	seq,
-	string,
+	string$1,
 	nullTag,
 	boolTag,
 	intOct$1,
@@ -7438,7 +7548,7 @@ const timestamp = {
 const schema = [
 	map,
 	seq,
-	string,
+	string$1,
 	nullTag,
 	trueTag,
 	falseTag,
@@ -7465,7 +7575,7 @@ const schemas = /* @__PURE__ */ new Map([
 	["failsafe", [
 		map,
 		seq,
-		string
+		string$1
 	]],
 	["json", schema$1],
 	["yaml11", schema],
@@ -7535,7 +7645,7 @@ var Schema = class Schema {
 		this.tags = getTags(customTags, this.name, merge);
 		this.toStringOptions = toStringDefaults ?? null;
 		Object.defineProperty(this, MAP, { value: map });
-		Object.defineProperty(this, SCALAR$1, { value: string });
+		Object.defineProperty(this, SCALAR$1, { value: string$1 });
 		Object.defineProperty(this, SEQ, { value: seq });
 		this.sortMapEntries = typeof sortMapEntries === "function" ? sortMapEntries : sortMapEntries === true ? sortMapEntriesByKey : null;
 	}
@@ -11214,7 +11324,7 @@ function oneOf$2(value, path, values) {
 }
 //#endregion
 //#region packages/domain/blueprint/src/v3-fields.ts
-const CONTROL$2 = /[\u0000-\u001f\u007f]/;
+const CONTROL$4 = /[\u0000-\u001f\u007f]/;
 const PROSE_CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 const WHITESPACE$1 = /\s/;
 const TOOL_INVISIBLE = /[\u0080-\u009f\u00ad\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060\u2066-\u2069\ufeff]/;
@@ -11308,7 +11418,7 @@ function optionalField(source, key) {
 function cleanString(value, path, maxLength, multiline = false) {
 	if (typeof value !== "string") invalid$5(path, "must be a string");
 	if (value.length > maxLength) invalid$5(path, `exceeds maximum length ${maxLength}`);
-	if ((multiline ? PROSE_CONTROL : CONTROL$2).test(value)) invalid$5(path, "contains control characters");
+	if ((multiline ? PROSE_CONTROL : CONTROL$4).test(value)) invalid$5(path, "contains control characters");
 	const trimmed = value.trim();
 	if (trimmed.length === 0) invalid$5(path, "must not be empty");
 	return trimmed;
@@ -11325,7 +11435,7 @@ function parseModelPreference(value, path) {
 }
 function parsePermissionPath(value, path) {
 	if (typeof value !== "string") invalid$5(path, "must be a non-empty string");
-	if (CONTROL$2.test(value)) invalid$5(path, "contains control characters");
+	if (CONTROL$4.test(value)) invalid$5(path, "contains control characters");
 	if (value.trim() !== value) invalid$5(path, "path must not contain leading or trailing whitespace");
 	const normalized = value;
 	if (normalized.length === 0) invalid$5(path, "must not be empty");
@@ -11354,7 +11464,7 @@ function parseBuiltinToolDeny(items, path) {
 	return items.map((item, index) => {
 		const itemPath = `${path}[${index}]`;
 		if (typeof item !== "string" || item.length === 0 || item.length > 128) invalid$5(itemPath, "must be a non-empty string of at most 128 characters");
-		if (CONTROL$2.test(item)) invalid$5(itemPath, "must not contain control characters");
+		if (CONTROL$4.test(item)) invalid$5(itemPath, "must not contain control characters");
 		if (WHITESPACE$1.test(item)) invalid$5(itemPath, "must not contain whitespace");
 		if (TOOL_INVISIBLE.test(item)) invalid$5(itemPath, "must not contain invisible or format characters");
 		return item;
@@ -11686,7 +11796,7 @@ function toHashable3(core) {
 }
 //#endregion
 //#region packages/domain/blueprint/src/version3.ts
-const CONTROL$1 = /[\u0000-\u001f\u007f]/;
+const CONTROL$3 = /[\u0000-\u001f\u007f]/;
 const SPACE = /\s/;
 const DOMAIN_PATTERN = /^[a-z][a-z0-9-]{0,63}$/;
 const POLICY_STATE_ID_PATTERN = /^[a-z][a-z0-9-]{0,63}$/;
@@ -11747,7 +11857,7 @@ function rejectLegacy(value, path) {
 function strictIdentifier(value, path, maxLength, code) {
 	if (typeof value !== "string") invalid$5(path, "must be a string", code);
 	if (value.length === 0 || value.length > maxLength) invalid$5(path, `must contain between 1 and ${maxLength} characters`, code);
-	if (CONTROL$1.test(value) || SPACE.test(value) || value.includes("@")) invalid$5(path, "must not contain whitespace, control characters or '@'", code);
+	if (CONTROL$3.test(value) || SPACE.test(value) || value.includes("@")) invalid$5(path, "must not contain whitespace, control characters or '@'", code);
 	return value;
 }
 function optionalPositiveInteger(source, key, path) {
@@ -13010,6 +13120,191 @@ function decode7(raw) {
 	};
 }
 //#endregion
+//#region packages/domain/blueprint/src/blueprint-v8.ts
+const SKILL_ID = /^[a-z][a-z0-9-]{0,63}$/;
+const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SHA256 = /^sha256:[0-9a-f]{64}$/;
+const CONTROL$2 = /[\u0000-\u001f\u007f-\u009f]/;
+const DEFAULTS = ["disabled", "runtime-adjustable"];
+const AVAILABILITIES = ["available", "disabled"];
+const LIBRARY_FIELDS = [
+	"id",
+	"path",
+	"skills"
+];
+const ENTRY_FIELDS = ["name", "hash"];
+const SKILLS_FIELDS = ["default", "entries"];
+const POLICY_ENTRY_FIELDS = [
+	"library",
+	"name",
+	"availability",
+	"mountOnStart"
+];
+function isRecord$6(value) {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function nonEmptyText(value, path, max) {
+	if (typeof value !== "string" || value.length === 0 || value.length > max || CONTROL$2.test(value)) invalid$5(path, `must be a non-empty string of at most ${max} characters without control characters`, "SKILL_LIBRARY_INVALID");
+	return value;
+}
+function parsePath(value, path) {
+	const text = nonEmptyText(value, path, 1024);
+	if (!text.startsWith("/") && !text.startsWith("~/")) invalid$5(path, "must be an absolute path or start with ~/", "SKILL_LIBRARY_INVALID");
+	if (text.split("/").some((part) => part === "." || part === "..")) invalid$5(path, "must not contain . or .. path segments", "SKILL_LIBRARY_INVALID");
+	return text;
+}
+function parseName(value, path) {
+	const text = nonEmptyText(value, path, 128);
+	if (!SKILL_NAME.test(text)) invalid$5(path, "must be a kebab-case skill name", "SKILL_LIBRARY_INVALID");
+	return text;
+}
+function parseHash(value, path) {
+	if (typeof value !== "string" || !SHA256.test(value)) invalid$5(path, "must be a sha256:<64 lowercase hex> hash", "SKILL_LIBRARY_INVALID");
+	return value;
+}
+function parseLibraries(value) {
+	if (value === void 0) return [];
+	const entries = list$3(value, "$.skillLibraries");
+	const ids = /* @__PURE__ */ new Set();
+	return entries.map((item, index) => {
+		const path = `$.skillLibraries[${index}]`;
+		const source = record$8(item, path, LIBRARY_FIELDS);
+		const id = nonEmptyText(source["id"], `${path}.id`, 64);
+		if (!SKILL_ID.test(id)) invalid$5(`${path}.id`, "must be a lowercase slug of at most 64 characters", "SKILL_LIBRARY_INVALID");
+		if (ids.has(id)) invalid$5(`${path}.id`, "library ids must be unique", "SKILL_LIBRARY_INVALID");
+		ids.add(id);
+		const libraryPath = parsePath(source["path"], `${path}.path`);
+		const skillItems = list$3(source["skills"], `${path}.skills`);
+		if (skillItems.length === 0) invalid$5(`${path}.skills`, "must contain at least one skill", "SKILL_LIBRARY_INVALID");
+		const names = /* @__PURE__ */ new Set();
+		return {
+			id,
+			path: libraryPath,
+			skills: skillItems.map((skill, skillIndex) => {
+				const skillPath = `${path}.skills[${skillIndex}]`;
+				const entry = record$8(skill, skillPath, ENTRY_FIELDS);
+				const name = parseName(entry["name"], `${skillPath}.name`);
+				if (names.has(name)) invalid$5(`${skillPath}.name`, "skill names must be unique in a library", "SKILL_LIBRARY_INVALID");
+				names.add(name);
+				return {
+					name,
+					hash: parseHash(entry["hash"], `${skillPath}.hash`)
+				};
+			})
+		};
+	});
+}
+function parsePolicy(value, path, libraries) {
+	const source = record$8(value, path, SKILLS_FIELDS);
+	const fallback = oneOf$2(source["default"], `${path}.default`, DEFAULTS);
+	const entriesRaw = source["entries"];
+	const entries = entriesRaw === void 0 ? [] : list$3(entriesRaw, `${path}.entries`);
+	const seen = /* @__PURE__ */ new Set();
+	const initiallyMounted = /* @__PURE__ */ new Set();
+	return {
+		default: fallback,
+		entries: entries.map((item, index) => {
+			const entryPath = `${path}.entries[${index}]`;
+			const entry = record$8(item, entryPath, POLICY_ENTRY_FIELDS);
+			const library = nonEmptyText(entry["library"], `${entryPath}.library`, 64);
+			if (!SKILL_ID.test(library)) invalid$5(`${entryPath}.library`, "must be a lowercase slug of at most 64 characters", "SKILL_LIBRARY_INVALID");
+			const name = parseName(entry["name"], `${entryPath}.name`);
+			const availability = oneOf$2(entry["availability"], `${entryPath}.availability`, AVAILABILITIES);
+			const mountRaw = entry["mountOnStart"];
+			if (mountRaw !== void 0 && typeof mountRaw !== "boolean") invalid$5(`${entryPath}.mountOnStart`, "must be a boolean");
+			const mountOnStart = mountRaw === true;
+			const libraryEntry = libraries.find((candidate) => candidate.id === library);
+			if (libraryEntry === void 0 || !libraryEntry.skills.some((skill) => skill.name === name)) invalid$5(`${entryPath}.name`, `skill (${library}, ${name}) is not declared in skillLibraries`, "SKILL_ENTRY_UNKNOWN");
+			if (availability === "disabled" && mountOnStart) invalid$5(`${entryPath}.mountOnStart`, "a disabled skill cannot be mounted on start", "SKILL_ENTRY_DISABLED");
+			const key = `${library}\0${name}`;
+			if (seen.has(key)) invalid$5(entryPath, "duplicate template skill entry", "SKILL_LIBRARY_INVALID");
+			seen.add(key);
+			if (availability === "available" && mountOnStart) {
+				if (initiallyMounted.has(name)) invalid$5(entryPath, `two available entries mount the same skill name on start: ${name}`, "SKILL_MOUNT_CONFLICT");
+				initiallyMounted.add(name);
+			}
+			return {
+				library,
+				name,
+				availability,
+				mountOnStart
+			};
+		})
+	};
+}
+function templatePolicy(template, path, libraries) {
+	if (!isRecord$6(template)) return void 0;
+	const capabilities = template["capabilities"];
+	if (!isRecord$6(capabilities) || !Object.hasOwn(capabilities, "skills")) return void 0;
+	return parsePolicy(capabilities["skills"], `${path}.capabilities.skills`, libraries);
+}
+function sanitizeTemplate(template, policy) {
+	if (!isRecord$6(template) || policy === void 0) return template;
+	const capabilities = template["capabilities"];
+	if (!isRecord$6(capabilities)) return template;
+	return {
+		...template,
+		capabilities: {
+			...capabilities,
+			skills: { kind: "deny" }
+		}
+	};
+}
+function attachPolicy(template, policy) {
+	if (!isRecord$6(template) || policy === void 0) return template;
+	const capabilities = template["capabilities"];
+	if (!isRecord$6(capabilities)) return template;
+	return {
+		...template,
+		capabilities: {
+			...capabilities,
+			skills: policy
+		}
+	};
+}
+function decode8(raw) {
+	const doc = record$8(raw, "$");
+	if (doc["schemaVersion"] !== 8) invalid$5("$.schemaVersion", typeof doc["schemaVersion"] === "number" ? `the v8 authoring grammar requires schemaVersion 8, got ${String(doc["schemaVersion"])}` : "the v8 authoring grammar requires integer schemaVersion 8", Number.isInteger(doc["schemaVersion"]) ? "SCHEMA_VERSION_MISMATCH" : "SCHEMA_VERSION_UNSUPPORTED");
+	const libraries = parseLibraries(doc["skillLibraries"]);
+	const hasLibraries = Object.hasOwn(doc, "skillLibraries");
+	const leaderRaw = doc["leader"];
+	const leaderPolicy = templatePolicy(leaderRaw, "$.leader", libraries);
+	const membersRaw = doc["members"];
+	const memberPolicies = [];
+	let sanitizedMembers = membersRaw;
+	if (Array.isArray(membersRaw)) sanitizedMembers = membersRaw.map((member, index) => {
+		const policy = templatePolicy(member, `$.members[${index}]`, libraries);
+		memberPolicies[index] = policy;
+		return sanitizeTemplate(member, policy);
+	});
+	const input7 = {
+		...doc,
+		schemaVersion: 7,
+		leader: sanitizeTemplate(leaderRaw, leaderPolicy),
+		...membersRaw !== void 0 ? { members: sanitizedMembers } : {}
+	};
+	delete input7["skillLibraries"];
+	const stage7 = decode7(input7);
+	const dataBase = stage7.data;
+	const hashBase = stage7.hashable;
+	return {
+		data: {
+			...dataBase,
+			schemaVersion: 8,
+			...hasLibraries ? { skillLibraries: libraries } : {},
+			...leaderPolicy !== void 0 ? { leader: attachPolicy(dataBase["leader"], leaderPolicy) } : {},
+			...Array.isArray(dataBase["members"]) ? { members: dataBase["members"].map((member, index) => attachPolicy(member, memberPolicies[index])) } : {}
+		},
+		hashable: {
+			...hashBase,
+			schemaVersion: 8,
+			...hasLibraries ? { skillLibraries: libraries } : {},
+			...leaderPolicy !== void 0 ? { leader: attachPolicy(hashBase["leader"], leaderPolicy) } : {},
+			...Array.isArray(hashBase["members"]) ? { members: hashBase["members"].map((member, index) => attachPolicy(member, memberPolicies[index])) } : {}
+		}
+	};
+}
+//#endregion
 //#region packages/domain/blueprint/src/decode.ts
 const CORE_TAGS = /* @__PURE__ */ new Set([
 	"tag:yaml.org,2002:null",
@@ -13135,7 +13430,7 @@ function parseYaml(text) {
 }
 function requireVersion(raw) {
 	const version = raw.schemaVersion;
-	if (typeof version !== "number" || !Number.isInteger(version) || version < 3 || version > 7) return invalid$5("schemaVersion", "supported blueprint schema versions are 3 through 7", "SCHEMA_VERSION_MISMATCH");
+	if (typeof version !== "number" || !Number.isInteger(version) || version < 3 || version > 8) return invalid$5("schemaVersion", "supported blueprint schema versions are 3 through 8", "SCHEMA_VERSION_MISMATCH");
 	return version;
 }
 function decodeStage(version, raw) {
@@ -13145,7 +13440,8 @@ function decodeStage(version, raw) {
 		case 5: return decode5(raw);
 		case 6: return decode6(raw);
 		case 7: return decode7(raw);
-		default: return invalid$5("schemaVersion", "supported blueprint schema versions are 3 through 7", "SCHEMA_VERSION_MISMATCH");
+		case 8: return decode8(raw);
+		default: return invalid$5("schemaVersion", "supported blueprint schema versions are 3 through 8", "SCHEMA_VERSION_MISMATCH");
 	}
 }
 function encodePrimitive(value) {
@@ -13252,12 +13548,12 @@ function expectedBoundary(executor) {
 	if (executor === "process" || executor === "terminal") return "confined-subprocess";
 	return executor === "web" ? "delegated-remote" : executor === "fs" ? "trusted-host" : void 0;
 }
-function isRecord$3(value) {
+function isRecord$5(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function memberDenies(member, capability) {
 	const caps = member["capabilities"];
-	if (!isRecord$3(caps)) return false;
+	if (!isRecord$5(caps)) return false;
 	const blocked = caps["builtinToolDeny"];
 	if (capability.key.source === "dsh-native" && Array.isArray(blocked)) {
 		if (blocked.includes(capability.key.name)) return true;
@@ -13406,6 +13702,459 @@ function memberPolicy(doc, templateId, context, registry, deployment) {
 		capabilities,
 		tools
 	};
+}
+//#endregion
+//#region packages/runtime/src/application/skills.ts
+var SkillError = class extends Error {
+	code;
+	constructor(code, message) {
+		super(`${code}: ${message}`);
+		this.name = "SkillError";
+		this.code = code;
+	}
+};
+const SUBJECT$1 = "dsh.skill.v1:";
+const ID = /^[a-z][a-z0-9-]{0,63}$/;
+const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const HASH = /^sha256:[0-9a-f]{64}$/;
+const CONTROL$1 = /[\u0000-\u001f\u007f-\u009f]/;
+const MAX_PATH$2 = 1024;
+function skillSubject(team) {
+	return SUBJECT$1 + team;
+}
+function isRecord$4(value) {
+	if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+	const proto = Object.getPrototypeOf(value);
+	return proto === Object.prototype || proto === null;
+}
+function string(value, label, max = 4096) {
+	if (typeof value !== "string" || value.length === 0 || value.length > max || CONTROL$1.test(value)) throw new SkillError("SKILL_LIBRARY_INVALID", `invalid ${label}`);
+	return value;
+}
+function skillName(value, label) {
+	const name = string(value, label, 128);
+	if (!NAME.test(name)) throw new SkillError("SKILL_LIBRARY_INVALID", `invalid ${label}`);
+	return name;
+}
+function hash(value, label) {
+	if (typeof value !== "string" || !HASH.test(value)) throw new SkillError("SKILL_LIBRARY_INVALID", `invalid ${label}`);
+	return value;
+}
+function resolvedPath(value, resolvePath, label) {
+	const raw = string(value, label, MAX_PATH$2);
+	if (raw !== "~" && !raw.startsWith("/") && !raw.startsWith("~/")) throw new SkillError("SKILL_LIBRARY_INVALID", `invalid ${label}`);
+	if (raw.split("/").some((part) => part === "." || part === "..")) throw new SkillError("SKILL_LIBRARY_INVALID", `invalid ${label}`);
+	const resolved = resolvePath(raw);
+	if (typeof resolved !== "string" || !resolved.startsWith("/") || resolved.length > MAX_PATH$2 || CONTROL$1.test(resolved)) throw new SkillError("SKILL_LIBRARY_INVALID", `invalid ${label}`);
+	return resolved;
+}
+function digest$1(path, skills) {
+	const canonical = JSON.stringify({
+		path,
+		skills: [...skills].sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0).map((skill) => ({
+			name: skill.name,
+			hash: skill.hash,
+			revision: skill.revision
+		}))
+	});
+	return "sha256:" + createHash("sha256").update(canonical).digest("hex");
+}
+function blueprintVersion(blueprint) {
+	if (blueprint.version !== 8) throw new SkillError("SKILL_BLUEPRINT_VERSION_REQUIRED", "skill runtime requires blueprint v8");
+}
+function templateOf$1(blueprint, templateId) {
+	const leader = blueprint.data.leader;
+	if (isRecord$4(leader) && leader.templateId === templateId) return leader;
+	const members = blueprint.data.members;
+	if (!Array.isArray(members)) return void 0;
+	return members.find((member) => isRecord$4(member) && member.templateId === templateId);
+}
+function policyOf(blueprint, templateId) {
+	if (blueprint.version !== 8) return void 0;
+	const template = templateOf$1(blueprint, templateId);
+	if (!isRecord$4(template)) return void 0;
+	const capabilities = template.capabilities;
+	if (!isRecord$4(capabilities)) return void 0;
+	const skills = capabilities.skills;
+	if (!isRecord$4(skills)) return void 0;
+	const fallback = skills.default;
+	if (fallback !== "disabled" && fallback !== "runtime-adjustable") throw new SkillError("SKILL_LIBRARY_INVALID", "invalid skills default");
+	const entriesRaw = skills.entries;
+	return {
+		default: fallback,
+		entries: (entriesRaw === void 0 ? [] : Array.isArray(entriesRaw) ? entriesRaw : (() => {
+			throw new SkillError("SKILL_LIBRARY_INVALID", "invalid skills entries");
+		})()).map((entry) => {
+			if (!isRecord$4(entry) || typeof entry.library !== "string" || typeof entry.name !== "string" || entry.availability !== "available" && entry.availability !== "disabled" || entry.mountOnStart !== void 0 && typeof entry.mountOnStart !== "boolean") throw new SkillError("SKILL_LIBRARY_INVALID", "invalid skills entry");
+			return {
+				library: entry.library,
+				name: entry.name,
+				availability: entry.availability,
+				mountOnStart: entry.mountOnStart === true
+			};
+		})
+	};
+}
+function policyEntry(policy, library, name) {
+	return policy?.entries.find((entry) => entry.library === library && entry.name === name);
+}
+function mountable(policy, library, name) {
+	if (policy === void 0) return false;
+	const entry = policyEntry(policy, library, name);
+	if (entry !== void 0) return entry.availability === "available";
+	return policy.default === "runtime-adjustable";
+}
+function initialMountable(policy, library, name) {
+	const entry = policyEntry(policy, library, name);
+	return entry !== void 0 && entry.availability === "available" && entry.mountOnStart;
+}
+function libraryOf(state, id) {
+	return state.libraries.find((library) => library.id === id);
+}
+function entryOf(library, name) {
+	return library?.skills.find((entry) => entry.name === name);
+}
+function emptyState$1(team) {
+	return Object.freeze({
+		version: 1,
+		team,
+		revision: 0,
+		libraries: [],
+		mounts: {}
+	});
+}
+function readStateRow(tx, team) {
+	return tx.get(skillSubject(team));
+}
+function decodeState(row, team) {
+	if (row === null) return emptyState$1(team);
+	const value = row.value;
+	if (!isRecord$4(value) || value.version !== 1 || value.team !== team || !Array.isArray(value.libraries) || !isRecord$4(value.mounts) || !Number.isSafeInteger(value.revision) || value.revision < 1) throw new SkillError("SKILL_LIBRARY_INVALID", "corrupt skill state");
+	return value;
+}
+function encodeState(team, revision, libraries, mounts) {
+	return {
+		version: 1,
+		team,
+		revision,
+		libraries,
+		mounts
+	};
+}
+function appendAudit(tx, subject, body) {
+	tx.append(subject, randomUUID(), "skill", body);
+}
+function stateFor(tx, team, blueprint, resolvePath) {
+	blueprintVersion(blueprint);
+	const row = readStateRow(tx, team);
+	if (row === null) {
+		const state = initialTeamState(team, blueprint, resolvePath);
+		return {
+			row: tx.create(skillSubject(team), encodeState(team, 1, state.libraries, state.mounts)),
+			state: {
+				...state,
+				revision: 1
+			}
+		};
+	}
+	return {
+		row,
+		state: decodeState(row, team)
+	};
+}
+function normalizeSkillLibraryInput(input, resolvePath) {
+	if (!isRecord$4(input)) throw new SkillError("SKILL_LIBRARY_INVALID", "invalid library");
+	const id = string(input.id, "library id", 64);
+	if (!ID.test(id)) throw new SkillError("SKILL_LIBRARY_INVALID", "invalid library id");
+	const path = resolvedPath(input.path, resolvePath, "library path");
+	if (!Array.isArray(input.skills) || input.skills.length === 0) throw new SkillError("SKILL_LIBRARY_INVALID", "library skills must be a non-empty array");
+	const names = /* @__PURE__ */ new Set();
+	return {
+		id,
+		path,
+		skills: input.skills.map((skill) => {
+			if (!isRecord$4(skill)) throw new SkillError("SKILL_LIBRARY_INVALID", "invalid skill entry");
+			const name = skillName(skill.name, "skill name");
+			if (names.has(name)) throw new SkillError("SKILL_LIBRARY_INVALID", "duplicate skill name");
+			names.add(name);
+			return {
+				name,
+				hash: hash(skill.hash, "skill hash"),
+				revision: 1
+			};
+		})
+	};
+}
+function initialTeamState(team, blueprint, resolvePath) {
+	const raw = blueprint.data.skillLibraries;
+	const libraries = (Array.isArray(raw) ? raw : []).map((item, index) => {
+		if (!isRecord$4(item)) throw new SkillError("SKILL_LIBRARY_INVALID", `invalid library ${index}`);
+		const normalized = normalizeSkillLibraryInput(item, resolvePath);
+		return {
+			id: normalized.id,
+			path: normalized.path,
+			digest: digest$1(normalized.path, normalized.skills),
+			skills: normalized.skills
+		};
+	});
+	const leader = blueprint.data.leader;
+	const leaderTemplate = isRecord$4(leader) && typeof leader.templateId === "string" ? leader.templateId : void 0;
+	const mounts = {};
+	if (leaderTemplate !== void 0) {
+		const policy = policyOf(blueprint, leaderTemplate);
+		if (policy !== void 0) {
+			const initial = policy.entries.filter((entry) => initialMountable(policy, entry.library, entry.name));
+			if (initial.length > 0) mounts[leaderTemplate] = initial.map((entry) => {
+				const library = libraries.find((item) => item.id === entry.library);
+				const skill = library?.skills.find((item) => item.name === entry.name);
+				if (library === void 0 || skill === void 0) throw new SkillError("SKILL_ENTRY_UNKNOWN", `initial skill unavailable: ${entry.library}/${entry.name}`);
+				return {
+					library: library.id,
+					name: skill.name,
+					hash: skill.hash,
+					path: library.path,
+					revision: skill.revision
+				};
+			});
+		}
+	}
+	return {
+		version: 1,
+		team,
+		revision: 0,
+		libraries,
+		mounts
+	};
+}
+function publicStatus(state, revision) {
+	const members = {};
+	for (const [member, mounts] of Object.entries(state.mounts)) members[member] = mounts.map((mount) => {
+		const library = libraryOf(state, mount.library);
+		const entry = entryOf(library, mount.name);
+		const effective = library !== void 0 && entry !== void 0 && entry.revision === mount.revision && entry.hash === mount.hash && library.path === mount.path;
+		return {
+			...mount,
+			stale: !effective,
+			effective
+		};
+	});
+	return {
+		revision,
+		libraries: state.libraries,
+		members
+	};
+}
+function effectiveMounts(state, member) {
+	return (state.mounts[member] ?? []).filter((mount) => {
+		const library = libraryOf(state, mount.library);
+		const entry = entryOf(library, mount.name);
+		return library !== void 0 && entry !== void 0 && entry.revision === mount.revision && entry.hash === mount.hash && library.path === mount.path;
+	});
+}
+function initialMemberSkillEntries(blueprint, templateId, resolvePath = (path) => path) {
+	if (blueprint.version !== 8) return [];
+	const policy = policyOf(blueprint, templateId);
+	if (policy === void 0) return [];
+	const raw = blueprint.data.skillLibraries;
+	const libraries = Array.isArray(raw) ? raw : [];
+	const result = [];
+	for (const entry of policy.entries) {
+		if (!initialMountable(policy, entry.library, entry.name)) continue;
+		const libraryRaw = libraries.find((item) => isRecord$4(item) && item.id === entry.library);
+		if (!isRecord$4(libraryRaw) || !Array.isArray(libraryRaw.skills)) throw new SkillError("SKILL_ENTRY_UNKNOWN", `initial skill unavailable: ${entry.library}/${entry.name}`);
+		const skillRaw = libraryRaw.skills.find((item) => isRecord$4(item) && item.name === entry.name);
+		if (!isRecord$4(skillRaw) || typeof skillRaw.hash !== "string") throw new SkillError("SKILL_ENTRY_UNKNOWN", `initial skill unavailable: ${entry.library}/${entry.name}`);
+		result.push({
+			library: entry.library,
+			path: resolvedPath(libraryRaw.path, resolvePath, "library path"),
+			name: entry.name,
+			hash: skillRaw.hash
+		});
+	}
+	return result;
+}
+function readSkillStatus(repository, team) {
+	return repository.transaction((tx) => {
+		const row = readStateRow(tx, team);
+		if (row === null) return publicStatus(emptyState$1(team), 0);
+		return publicStatus(decodeState(row, team), row.revision);
+	});
+}
+function effectiveSkillMounts(repository, team, member) {
+	return repository.transaction((tx) => {
+		const row = readStateRow(tx, team);
+		if (row === null) return [];
+		return effectiveMounts(decodeState(row, team), member);
+	});
+}
+function initializeTeamSkills(tx, team, blueprint, resolvePath = (path) => path) {
+	if (blueprint.version !== 8) return;
+	if (readStateRow(tx, team) !== null) return;
+	const state = initialTeamState(team, blueprint, resolvePath);
+	tx.create(skillSubject(team), encodeState(team, 1, state.libraries, state.mounts));
+	appendAudit(tx, skillSubject(team), {
+		actor: { kind: "owner" },
+		action: "initialize",
+		revision: 1
+	});
+}
+function initializeMemberSkills(tx, team, blueprint, member, templateId, resolvePath = (path) => path) {
+	if (blueprint.version !== 8) return;
+	const { row, state } = stateFor(tx, team, blueprint, resolvePath);
+	const policy = policyOf(blueprint, templateId);
+	if (policy === void 0) return;
+	const initial = policy.entries.filter((entry) => initialMountable(policy, entry.library, entry.name));
+	if (initial.length === 0) return;
+	const mounts = [...state.mounts[member] ?? []];
+	for (const entry of initial) {
+		const library = libraryOf(state, entry.library);
+		const skill = entryOf(library, entry.name);
+		if (library === void 0 || skill === void 0) throw new SkillError("SKILL_ENTRY_UNKNOWN", `initial skill unavailable: ${entry.library}/${entry.name}`);
+		if (mounts.some((mount) => mount.name === entry.name)) throw new SkillError("SKILL_MOUNT_CONFLICT", `initial skill name conflict: ${entry.name}`);
+		if (mounts.some((mount) => mount.library === entry.library && mount.name === entry.name)) throw new SkillError("SKILL_MOUNT_CONFLICT", `initial skill already mounted: ${entry.library}/${entry.name}`);
+		mounts.push({
+			library: library.id,
+			name: skill.name,
+			hash: skill.hash,
+			path: library.path,
+			revision: skill.revision
+		});
+	}
+	const nextRevision = (state.revision ?? 0) + 1;
+	const nextMounts = {
+		...state.mounts,
+		[member]: mounts
+	};
+	tx.change(row, encodeState(team, Math.max((row?.revision ?? 0) + 1, nextRevision), state.libraries, nextMounts), null);
+	appendAudit(tx, skillSubject(team), {
+		actor: { kind: "owner" },
+		action: "initial-mount",
+		member,
+		revision: Math.max((row?.revision ?? 0) + 1, nextRevision)
+	});
+}
+function requireRevision(row, expectedRevision) {
+	if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0 || row.revision !== expectedRevision) throw new SkillError("SKILL_REVISION_CONFLICT", "skill revision changed");
+}
+function setSkillLibrary(repository, team, blueprint, input, expectedRevision, actor, resolvePath = (path) => path) {
+	blueprintVersion(blueprint);
+	const normalized = normalizeSkillLibraryInput(input, resolvePath);
+	return repository.transaction((tx) => {
+		const { row, state } = stateFor(tx, team, blueprint, resolvePath);
+		requireRevision(row, expectedRevision);
+		const old = libraryOf(state, normalized.id);
+		const nextSkills = normalized.skills.map((skill) => {
+			const previous = old?.skills.find((item) => item.name === skill.name);
+			return {
+				...skill,
+				revision: previous === void 0 ? 1 : previous.revision + 1
+			};
+		});
+		if (old !== void 0) {
+			const kept = new Set(nextSkills.map((skill) => skill.name));
+			for (const entry of old.skills) {
+				if (kept.has(entry.name)) continue;
+				if (Object.values(state.mounts).some((mounts) => mounts.some((mount) => mount.library === old.id && mount.name === entry.name))) throw new SkillError("SKILL_ENTRY_IN_USE", `skill is mounted: ${old.id}/${entry.name}`);
+			}
+		}
+		const library = {
+			id: normalized.id,
+			path: normalized.path,
+			digest: digest$1(normalized.path, nextSkills),
+			skills: nextSkills
+		};
+		const libraries = old === void 0 ? [...state.libraries, library] : state.libraries.map((item) => item.id === old.id ? library : item);
+		const nextRevision = row.revision + 1;
+		tx.change(row, encodeState(team, nextRevision, libraries, state.mounts), null);
+		appendAudit(tx, skillSubject(team), {
+			actor,
+			action: old === void 0 ? "library-add" : "library-update",
+			library: library.id,
+			revision: nextRevision
+		});
+		return { revision: nextRevision };
+	});
+}
+function removeSkillLibrary(repository, team, blueprint, libraryId, expectedRevision, actor) {
+	blueprintVersion(blueprint);
+	return repository.transaction((tx) => {
+		const { row, state } = stateFor(tx, team, blueprint, (path) => path);
+		requireRevision(row, expectedRevision);
+		if (libraryOf(state, libraryId) === void 0) throw new SkillError("SKILL_LIBRARY_INVALID", "unknown library");
+		if (Object.values(state.mounts).some((mounts) => mounts.some((mount) => mount.library === libraryId))) throw new SkillError("SKILL_ENTRY_IN_USE", "library has mounted skills");
+		const nextRevision = row.revision + 1;
+		tx.change(row, encodeState(team, nextRevision, state.libraries.filter((item) => item.id !== libraryId), state.mounts), null);
+		appendAudit(tx, skillSubject(team), {
+			actor,
+			action: "library-remove",
+			library: libraryId,
+			revision: nextRevision
+		});
+		return { revision: nextRevision };
+	});
+}
+function changeMemberSkill(repository, team, blueprint, member, templateId, input, expectedRevision, actor) {
+	blueprintVersion(blueprint);
+	return repository.transaction((tx) => {
+		const { row, state } = stateFor(tx, team, blueprint, (path) => path);
+		requireRevision(row, expectedRevision);
+		if (member !== templateId && !blueprint.data.members?.some((item) => isRecord$4(item) && item.templateId === templateId)) throw new SkillError("SKILL_FORBIDDEN", "unverified member template");
+		const policy = policyOf(blueprint, templateId);
+		const mounts = [...state.mounts[member] ?? []];
+		const at = mounts.findIndex((mount) => mount.library === input.library && mount.name === input.name);
+		if (input.action === "unmount") {
+			if (at < 0) throw new SkillError("SKILL_MOUNT_MISSING", "mount not found");
+			mounts.splice(at, 1);
+		} else {
+			const library = libraryOf(state, input.library);
+			const entry = entryOf(library, input.name);
+			if (library === void 0 || entry === void 0) throw new SkillError("SKILL_ENTRY_UNKNOWN", "skill is not registered in the runtime library");
+			if (!mountable(policy, input.library, input.name)) throw new SkillError(policyEntry(policy, input.library, input.name)?.availability === "disabled" ? "SKILL_ENTRY_DISABLED" : "SKILL_ENTRY_NOT_MOUNTABLE", "skill is not mountable for this template");
+			if (input.action === "mount" && at >= 0) throw new SkillError("SKILL_MOUNT_CONFLICT", "skill is already mounted");
+			if (input.action === "update" && at < 0) throw new SkillError("SKILL_MOUNT_MISSING", "mount not found");
+			if (mounts.some((mount, index) => index !== at && mount.name === input.name)) throw new SkillError("SKILL_MOUNT_CONFLICT", "another skill with this name is mounted");
+			const next = {
+				library: library.id,
+				name: entry.name,
+				hash: entry.hash,
+				path: library.path,
+				revision: entry.revision
+			};
+			if (at >= 0) mounts[at] = next;
+			else mounts.push(next);
+		}
+		const nextRevision = row.revision + 1;
+		const nextMounts = {
+			...state.mounts,
+			[member]: mounts
+		};
+		tx.change(row, encodeState(team, nextRevision, state.libraries, nextMounts), null);
+		appendAudit(tx, skillSubject(team), {
+			actor,
+			action: "member-skill-" + input.action,
+			member,
+			library: input.library,
+			name: input.name,
+			revision: nextRevision
+		});
+		return { revision: nextRevision };
+	});
+}
+function clearMemberMounts(tx, team, member, actor = { kind: "owner" }) {
+	const row = readStateRow(tx, team);
+	if (row === null) return;
+	const state = decodeState(row, team);
+	if (state.mounts[member] === void 0) return;
+	const mounts = { ...state.mounts };
+	delete mounts[member];
+	const nextRevision = row.revision + 1;
+	tx.change(row, encodeState(team, nextRevision, state.libraries, mounts), null);
+	appendAudit(tx, skillSubject(team), {
+		actor,
+		action: "member-dispose",
+		member,
+		revision: nextRevision
+	});
 }
 //#endregion
 //#region packages/runtime/src/application/work.ts
@@ -13711,6 +14460,9 @@ function createWorkService(repository, binding, options) {
 		}
 		if (team.revision !== expectedRevision) fail$8("STALE_REVISION", "stale team revision");
 		const next = evolve(team, action);
+		if (action.kind === "terminate") {
+			if (next.members.find((candidate) => candidate.id === action.id)?.status === "DISPOSED") clearMemberMounts(tx, team.id, action.id);
+		}
 		let nextIndex = null;
 		if (action.kind === "finish") {
 			const assignment = next.members.flatMap((member) => member.history).find((item) => item.work === action.work);
@@ -13997,6 +14749,15 @@ function teamInstallation(raw) {
 		bash: program("bash", "dsh.subprocess")
 	};
 }
+function skillToolAllowed(blueprint, templateId) {
+	const data = blueprint.data;
+	const leader = data["leader"];
+	const members = data["members"];
+	const capabilities = (leader && leader["templateId"] === templateId ? leader : Array.isArray(members) ? members.find((item) => item && typeof item === "object" && item["templateId"] === templateId) : void 0)?.["capabilities"];
+	if (!capabilities || typeof capabilities !== "object" || Array.isArray(capabilities)) return true;
+	const deny = capabilities["builtinToolDeny"];
+	return !(Array.isArray(deny) && deny.includes("skill"));
+}
 function binding(input) {
 	const result = compilePolicy(input);
 	if (!result.ok) throw new Error(result.reason);
@@ -14083,7 +14844,10 @@ function teamPolicy(scope, input) {
 	} : memberPolicy(blueprint, template, context, caps, deployment);
 }
 function teamBinding(scope, input) {
-	return binding(applyOverrides(teamPolicy(scope, input), input.value));
+	return {
+		...binding(applyOverrides(teamPolicy(scope, input), input.value)),
+		skill: skillToolAllowed(scope.blueprint, scope.template)
+	};
 }
 //#endregion
 //#region packages/runtime/src/composition/change.ts
@@ -14091,7 +14855,7 @@ function mutation(scope, target, principal, input) {
 	const { blueprint, link, workspace } = scope;
 	if (link.role !== "member") throw new Error("only member permissions can change");
 	if (principal.kind === "leader" && principal.tool === "team_revoke_permission") {
-		if (!isRecord$5(input) || Object.hasOwn(input, "value")) throw new Error("invalid revocation");
+		if (!isRecord$8(input) || Object.hasOwn(input, "value")) throw new Error("invalid revocation");
 		input = {
 			...input,
 			value: input.action === "read" || input.action === "write" ? {
@@ -15058,7 +15822,7 @@ function createMessages(repository, options) {
 }
 //#endregion
 //#region packages/runtime/src/composition/deliver.ts
-function isRecord$2(value) {
+function isRecord$3(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function isRefusal(value) {
@@ -15085,7 +15849,7 @@ function parseRefusal(raw) {
 	};
 }
 function parseReceipt(raw) {
-	if (!isRecord$2(raw) || !Object.hasOwn(raw, "id") || !Object.hasOwn(raw, "status")) return null;
+	if (!isRecord$3(raw) || !Object.hasOwn(raw, "id") || !Object.hasOwn(raw, "status")) return null;
 	const { id, status, detail } = raw;
 	if (typeof id !== "string" || id.length === 0 || !isReceiptStatus(status)) return null;
 	if (detail !== void 0 && typeof detail !== "string") return null;
@@ -15136,14 +15900,14 @@ function normalize(reply, claim) {
 		}));
 	}
 	if (reply === null || reply === void 0) return unknownAll(messages, "missing-receipt", claim);
-	if (!isRecord$2(reply)) return unknownAll(messages, "invalid-receipt", claim);
+	if (!isRecord$3(reply)) return unknownAll(messages, "invalid-receipt", claim);
 	const refusal = parseRefusal(reply);
 	if (refusal === null) return unknownAll(messages, "invalid-receipt", claim);
 	return Object.freeze(messages.map((message) => makeOutcome(message.id, "failed", refusal.detail, claim)));
 }
 function thrownOutcomes(error, signal, claim) {
 	if (signal.aborted) return unknownAll(claim.messages, "canceled", claim);
-	if (isRecord$2(error)) {
+	if (isRecord$3(error)) {
 		let code;
 		let detail;
 		try {
@@ -15160,7 +15924,7 @@ function thrownOutcomes(error, signal, claim) {
 	return unknownAll(claim.messages, "send-error", claim);
 }
 function thrownRefusal(error, signal) {
-	if (signal.aborted || !isRecord$2(error)) return null;
+	if (signal.aborted || !isRecord$3(error)) return null;
 	try {
 		const code = error.code ?? error.status;
 		return isRefusal(code) ? code : null;
@@ -15176,7 +15940,7 @@ function report(status, claimId, outcomes = []) {
 	});
 }
 function createMessageDelivery(service, target) {
-	if (typeof target !== "function" && (!isRecord$2(target) || typeof target.send !== "function")) throw new TypeError("invalid delivery host");
+	if (typeof target !== "function" && (!isRecord$3(target) || typeof target.send !== "function")) throw new TypeError("invalid delivery host");
 	const send = typeof target === "function" ? target : (batch, signal) => target.send(batch, signal);
 	let active = null;
 	let released = false;
@@ -15234,7 +15998,7 @@ function createMessageDelivery(service, target) {
 			if (released) return report("released", claim.claimId);
 			if (caller?.aborted) return commit(claim, unknownAll(claim.messages, "canceled", claim));
 			if (options.releaseUncommitted === true) {
-				if ((isRecord$2(reply) ? parseRefusal(reply) : null) !== null) return requeue(claim);
+				if ((isRecord$3(reply) ? parseRefusal(reply) : null) !== null) return requeue(claim);
 			}
 			let outcomes;
 			try {
@@ -15506,7 +16270,7 @@ function invalid$3(message) {
 function invalidState() {
 	throw new Error("invalid team directory state");
 }
-function isRecord$1(value) {
+function isRecord$2(value) {
 	if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
 	const proto = Object.getPrototypeOf(value);
 	return proto === Object.prototype || proto === null;
@@ -15529,7 +16293,7 @@ function eventId(team) {
 	return `team:${team}`;
 }
 function parseEntry(value) {
-	if (!isRecord$1(value) || !hasKeys(value, ENTRY_KEYS, true)) invalid$3("entry");
+	if (!isRecord$2(value) || !hasKeys(value, ENTRY_KEYS, true)) invalid$3("entry");
 	return Object.freeze({
 		team: text$6(value.team, "team", 255),
 		instanceId: text$6(value.instanceId, "instanceId", 255),
@@ -15546,15 +16310,15 @@ function readEntry(value) {
 	}
 }
 function requireTx(value) {
-	if (!isRecord$1(value) || typeof value.get !== "function" || typeof value.create !== "function" || typeof value.append !== "function" || typeof value.binding !== "function") invalid$3("transaction");
+	if (!isRecord$2(value) || typeof value.get !== "function" || typeof value.create !== "function" || typeof value.append !== "function" || typeof value.binding !== "function") invalid$3("transaction");
 	return value;
 }
 function requireRepository(value) {
-	if (!isRecord$1(value) || typeof value.transaction !== "function") invalid$3("repository");
+	if (!isRecord$2(value) || typeof value.transaction !== "function") invalid$3("repository");
 	return value;
 }
 function parseQuery(value) {
-	if (!isRecord$1(value) || !hasKeys(value, QUERY_KEYS, false)) invalid$3("query");
+	if (!isRecord$2(value) || !hasKeys(value, QUERY_KEYS, false)) invalid$3("query");
 	const canView = value.canView;
 	if (!isCheck(canView)) invalid$3("canView");
 	const after = value.after === void 0 ? 0 : value.after, limit = value.limit === void 0 ? DEFAULT_LIMIT$1 : value.limit;
@@ -15568,7 +16332,7 @@ function parseQuery(value) {
 }
 function leaderBound(tx, entry) {
 	const raw = tx.binding(entry.leaderSessionId);
-	return isRecord$1(raw) && hasKeys(raw, LINK_KEYS$1, true) && typeof raw.member === "string" && raw.member.trim().length > 0 && raw.sessionId === entry.leaderSessionId && raw.instanceId === entry.instanceId && raw.role === "leader" && raw.team === entry.team;
+	return isRecord$2(raw) && hasKeys(raw, LINK_KEYS$1, true) && typeof raw.member === "string" && raw.member.trim().length > 0 && raw.sessionId === entry.leaderSessionId && raw.instanceId === entry.instanceId && raw.role === "leader" && raw.team === entry.team;
 }
 function hasHead(tx, create) {
 	const raw = tx.get(SUBJECT);
@@ -15577,9 +16341,9 @@ function hasHead(tx, create) {
 		tx.create(SUBJECT, { version: 1 });
 		return true;
 	}
-	if (!isRecord$1(raw) || !hasKeys(raw, HEAD_ROW_KEYS, true) || raw.subject !== SUBJECT || raw.pending !== null || raw.appliedRevision !== raw.revision) invalidState();
+	if (!isRecord$2(raw) || !hasKeys(raw, HEAD_ROW_KEYS, true) || raw.subject !== SUBJECT || raw.pending !== null || raw.appliedRevision !== raw.revision) invalidState();
 	const head = raw.value;
-	if (!isRecord$1(head) || !hasKeys(head, HEAD_KEYS, true) || head.version !== 1) invalidState();
+	if (!isRecord$2(head) || !hasKeys(head, HEAD_KEYS, true) || head.version !== 1) invalidState();
 	return true;
 }
 function scan(tx, visit) {
@@ -15589,7 +16353,7 @@ function scan(tx, visit) {
 		if (!isArray(events)) invalidState();
 		if (events.length === 0) return void 0;
 		for (const raw of events) {
-			if (!isRecord$1(raw) || !hasKeys(raw, ROW_KEYS, true)) invalidState();
+			if (!isRecord$2(raw) || !hasKeys(raw, ROW_KEYS, true)) invalidState();
 			const sequence = raw.sequence;
 			if (raw.subject !== SUBJECT || typeof sequence !== "number" || !Number.isSafeInteger(sequence) || sequence <= cursor) invalidState();
 			cursor = sequence;
@@ -15763,7 +16527,7 @@ function selectTemplateModel(input) {
 function inventory(host) {
 	const defaults = Reflect.get(host, "agentDefaultModel");
 	const llm = Reflect.get(host, "llm");
-	return isRecord$5(defaults) && typeof defaults.currentSelection === "function" && isRecord$5(llm) && typeof llm.listProviders === "function" && typeof llm.listModels === "function";
+	return isRecord$8(defaults) && typeof defaults.currentSelection === "function" && isRecord$8(llm) && typeof llm.listProviders === "function" && typeof llm.listModels === "function";
 }
 function choiceOf(plan, template) {
 	const choice = plan.choices.find((item) => item.templateId === template);
@@ -15839,7 +16603,7 @@ function readPlan(repository, team) {
 	if (!row || row.pending || row.revision !== 1 || row.appliedRevision !== 1 || !Array.isArray(row.value.choices) || row.value.choices.length !== preview.templates.length) throw new Error("invalid Team plan");
 	const result = planFor(preview, preview.templates.map(({ templateId }, index) => {
 		const choice = row.value.choices[index];
-		if (!isRecord$5(choice) || choice.templateId !== templateId || typeof choice.provider !== "string" || typeof choice.model !== "string") throw new Error("invalid saved model");
+		if (!isRecord$8(choice) || choice.templateId !== templateId || typeof choice.provider !== "string" || typeof choice.model !== "string") throw new Error("invalid saved model");
 		return Object.freeze({
 			templateId,
 			provider: choice.provider,
@@ -15853,16 +16617,17 @@ function readPlan(repository, team) {
 //#region packages/runtime/src/composition/team-record.ts
 const within$1 = (tx) => ({ transaction: (run) => run(tx) });
 const pointer = (team, member) => "dsh.member-session.v1:" + team + ":" + member;
+const skillPath$1 = (path) => path.startsWith("~/") ? join(homedir(), path.slice(2)) : path;
 function quotaOf(blueprint, field, perTemplate = false) {
 	const quotas = blueprint.data.quotas;
 	const bound = (part) => {
-		const n = isRecord$5(part) ? part[field] : void 0;
+		const n = isRecord$8(part) ? part[field] : void 0;
 		if (n === void 0) return Number.MAX_SAFE_INTEGER;
 		if (typeof n !== "number" || !Number.isSafeInteger(n) || n < 1) throw new Error("invalid member quota");
 		return n;
 	};
 	if (quotas === void 0) return Number.MAX_SAFE_INTEGER;
-	if (!isRecord$5(quotas)) throw new Error("invalid quota");
+	if (!isRecord$8(quotas)) throw new Error("invalid quota");
 	return bound(perTemplate ? quotas.members : quotas.team);
 }
 function recordTeam(repository, entry, source, plan, checks) {
@@ -15870,6 +16635,7 @@ function recordTeam(repository, entry, source, plan, checks) {
 		const scope = within$1(tx);
 		const { team, leaderSessionId: sessionId, instanceId } = entry;
 		const { blueprint } = createBlueprintCatalog(scope).create(team, source, plan.preview);
+		initializeTeamSkills(tx, team, blueprint, skillPath$1);
 		const templates = plan.preview.templates.filter((t) => t.role === "member").map((t) => t.templateId);
 		const member = plan.preview.templates.find((t) => t.role === "leader")?.templateId;
 		if (!member || templates.includes(member)) throw new Error("missing or duplicated leader");
@@ -15912,6 +16678,7 @@ function recordMember(repository, record, sessionId, template, checks) {
 			member,
 			template
 		});
+		initializeMemberSkills(tx, team, latest.blueprint, member, template, skillPath$1);
 		const link = tx.binding(sessionId);
 		if (link?.role !== "member" || link.team !== team || link.instanceId !== instanceId || link.member !== member || !checks.current()) throw new Error("Team member registration failed");
 		tx.create(pointer(team, member), { sessionId });
@@ -16111,7 +16878,7 @@ function collaboration(space, { record, channel }, generation, post) {
 //#region packages/runtime/src/composition/turn.ts
 async function memberPost() {
 	const llm = await import("@deepseek-ai/dsh-llm");
-	if (!isRecord$5(llm) || typeof llm.createUserMessage !== "function") throw new Error("DSH message API unavailable");
+	if (!isRecord$8(llm) || typeof llm.createUserMessage !== "function") throw new Error("DSH message API unavailable");
 	const create = llm.createUserMessage;
 	return (agent, text, live) => {
 		if (!live()) return "offline";
@@ -17549,7 +18316,7 @@ function subjectInfo(value) {
 		open
 	});
 }
-function summaryOf(item, execution) {
+function summaryOf$1(item, execution) {
 	const p = item.payload;
 	return Object.freeze({
 		id: item.id,
@@ -17564,9 +18331,9 @@ function summaryOf(item, execution) {
 	});
 }
 const describe = (tx, item) => {
-	if (item.status === "consumed") return summaryOf(item, recordedExecution(tx, item));
+	if (item.status === "consumed") return summaryOf$1(item, recordedExecution(tx, item));
 	if (tx.invocation(item.payload.callId) !== null) corrupt();
-	return summaryOf(item, "unconsumed");
+	return summaryOf$1(item, "unconsumed");
 };
 function recordedDecisions(tx, subject, leader, requester, now) {
 	if (leader.role !== "leader" || requester.team !== leader.team || requester.instanceId !== leader.instanceId || !sameLink$1(leader, linkOf$1(tx.binding(leader.sessionId))) || !sameLink$1(requester, linkOf$1(tx.binding(requester.sessionId)))) corrupt();
@@ -17685,14 +18452,14 @@ function createApprovalQueries(options) {
 		const view = required(tx);
 		const result = [];
 		visit(tx, view.admitted, (item) => {
-			result.push(summaryOf(item, "unconsumed"));
+			result.push(summaryOf$1(item, "unconsumed"));
 		});
 		return Object.freeze(result);
 	});
 	const decisions = () => config.repository.transaction((tx) => {
 		const view = required(tx);
 		const pending = [], resolved = [];
-		visit(tx, view.admitted, (item) => pending.push(summaryOf(item, "unconsumed")), (item) => resolved.push(describe(tx, item)));
+		visit(tx, view.admitted, (item) => pending.push(summaryOf$1(item, "unconsumed")), (item) => resolved.push(describe(tx, item)));
 		return Object.freeze({
 			pending: Object.freeze(pending),
 			resolved: Object.freeze(resolved)
@@ -18472,7 +19239,7 @@ function teamTools(host, agent, product) {
 }
 //#endregion
 //#region packages/execution/src/fs.ts
-const MAX_BYTES = 1048576;
+const MAX_BYTES$1 = 1048576;
 const FAILURE = "bound file read failed";
 const PUBLISH_FAILURE = "bound file publish failed";
 const PUBLISH_UNCERTAIN = "bound file publish failed; target state is uncertain";
@@ -18502,7 +19269,7 @@ const inspectPath = (path) => lstatSync(path, { bigint: true });
 const same$1 = (a, b) => a.dev === b.dev && a.ino === b.ino && a.mode === b.mode;
 const sameObject = (a, b) => a.dev === b.dev && a.ino === b.ino;
 const sameSnapshot = (a, b) => same$1(a, b) && a.nlink === b.nlink && a.size === b.size && a.mtimeNs === b.mtimeNs && a.ctimeNs === b.ctimeNs;
-const bounded$1 = (stat) => stat.size >= 0n && stat.size <= BigInt(MAX_BYTES);
+const bounded$1 = (stat) => stat.size >= 0n && stat.size <= BigInt(MAX_BYTES$1);
 const regular = (stat) => stat.isFile() && bounded$1(stat);
 const valid$1 = (stat, directory) => directory ? stat.isDirectory() : regular(stat) && stat.nlink === 1n;
 function versionOf(stat) {
@@ -18803,10 +19570,10 @@ function publishExistingFile(path, data, validate, expectedVersion) {
 	return finalVersion;
 }
 function publishBound(path, content, mode, validate, expectedVersion) {
-	if (typeof path !== "string" || typeof content !== "string" || typeof validate !== "function" || content.length > MAX_BYTES) throw new PublishFailure();
+	if (typeof path !== "string" || typeof content !== "string" || typeof validate !== "function" || content.length > MAX_BYTES$1) throw new PublishFailure();
 	if (expectedVersion !== void 0 && (typeof expectedVersion !== "string" || mode !== "overwrite")) throw new PublishFailure();
 	const data = Buffer.from(content, "utf8");
-	if (data.length > MAX_BYTES) throw new PublishFailure();
+	if (data.length > MAX_BYTES$1) throw new PublishFailure();
 	if (mode === "overwrite") return publishExistingFile(path, data, validate, expectedVersion);
 	if (mode !== "create") throw new PublishFailure();
 	return publishNewFile(path, data, validate);
@@ -24086,6 +24853,64 @@ function teamCommands(space, inspect) {
 			async run(data, current) {
 				return opened(await space.open(target(data), current, data.member === void 0 ? void 0 : text$2(data.member)));
 			}
+		},
+		{
+			name: "skills",
+			fields: ["workspace", "team"],
+			run(data, current) {
+				return space.skillStatus(target(data), current);
+			}
+		},
+		{
+			name: "skill-library-set",
+			fields: [
+				"workspace",
+				"team",
+				"revision",
+				"library"
+			],
+			async run(data, current) {
+				const revision = data.revision;
+				if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 0) throw new Error("invalid skill revision");
+				return space.skillLibrarySet(target(data), data.library, revision, current, { kind: "owner" });
+			}
+		},
+		{
+			name: "skill-library-remove",
+			fields: [
+				"workspace",
+				"team",
+				"revision",
+				"library"
+			],
+			async run(data, current) {
+				const revision = data.revision;
+				if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 0) throw new Error("invalid skill revision");
+				return space.skillLibraryRemove(target(data), text$2(data.library), revision, current, { kind: "owner" });
+			}
+		},
+		{
+			name: "member-skill-change",
+			fields: [
+				"workspace",
+				"team",
+				"revision",
+				"member",
+				"library",
+				"name",
+				"action"
+			],
+			async run(data, current) {
+				const { revision, action } = data;
+				if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 0) throw new Error("invalid skill revision");
+				if (action !== "mount" && action !== "update" && action !== "unmount") throw new Error("invalid member skill action");
+				return space.memberSkillChange(target(data), {
+					member: text$2(data.member),
+					library: text$2(data.library),
+					name: text$2(data.name),
+					action
+				}, revision, current, { kind: "owner" });
+			}
 		}
 	]);
 }
@@ -25756,7 +26581,7 @@ function observeReply(agent, signal, now = () => performance.now()) {
 	let current;
 	let revision = 0;
 	const remove = agent.ctx.on("agent/assistant-stream", (event) => {
-		if (signal.aborted || !isRecord$5(event) || event.agent !== agent || !isRecord$5(event.frame)) return;
+		if (signal.aborted || !isRecord$8(event) || event.agent !== agent || !isRecord$8(event.frame)) return;
 		const { type, attemptId, revision: next } = event.frame;
 		if (typeof attemptId !== "string" || !attemptId || typeof next !== "number" || !Number.isSafeInteger(next) || next <= revision) return;
 		if (type === "start") current = {
@@ -25808,13 +26633,13 @@ function failure(code) {
 	};
 }
 function summarize(name, value, save) {
-	if (!isRecord$5(value)) return value;
-	if (name.startsWith("mcp__") && value.isError === true && isRecord$5(value.error) && isRecord$5(value.error.info) && value.error.info.code === "MCP_TIMEOUT") return failure("MCP_TIMEOUT");
+	if (!isRecord$8(value)) return value;
+	if (name.startsWith("mcp__") && value.isError === true && isRecord$8(value.error) && isRecord$8(value.error.info) && value.error.info.code === "MCP_TIMEOUT") return failure("MCP_TIMEOUT");
 	if (value.isError !== false || !Array.isArray(value.content)) return value;
 	let bytes = 0;
 	const text = [];
 	for (const block of value.content) {
-		if (!isRecord$5(block) || block.type !== "text" || typeof block.text !== "string") return value;
+		if (!isRecord$8(block) || block.type !== "text" || typeof block.text !== "string") return value;
 		bytes += Buffer.byteLength(block.text);
 		if (bytes > capacity) return failure("TEAM_RESULT_TOO_LARGE");
 		if (block.text) text.push(block.text);
@@ -25848,7 +26673,7 @@ function summarize(name, value, save) {
 	};
 	if (name === "web_fetch") {
 		const page = value.value;
-		if (!isRecord$5(page) || !isRecord$5(page.body)) return failure("TEAM_RESULT_UNAVAILABLE");
+		if (!isRecord$8(page) || !isRecord$8(page.body)) return failure("TEAM_RESULT_UNAVAILABLE");
 		const body = {
 			kind: page.body.kind,
 			content: hint
@@ -25881,7 +26706,7 @@ function watchResults(host, agent, binding, active, signal, external, readable) 
 	const records = sessionResults(current);
 	const remove = agent.ctx.on("tools/execute", async (exec, next) => {
 		if (typeof next !== "function") throw new Error("expected tool continuation");
-		if (!isRecord$5(exec) || exec.agent !== agent || exec.host || typeof exec.name !== "string" || typeof exec.callId !== "string" || !isRecord$5(exec.definition)) return next();
+		if (!isRecord$8(exec) || exec.agent !== agent || exec.host || typeof exec.name !== "string" || typeof exec.callId !== "string" || !isRecord$8(exec.definition)) return next();
 		const origin = {
 			name: exec.name,
 			callId: exec.callId,
@@ -26471,6 +27296,172 @@ function prepareSession(host, runtime, signals, record, link, managed, definitio
 	});
 }
 //#endregion
+//#region packages/runtime/src/composition/skill-binding.ts
+const ACTIVE_PROVIDER = "dsh-agent-team";
+const MAX_BYTES = 1048576;
+function isRecord$1(value) {
+	if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+	const proto = Object.getPrototypeOf(value);
+	return proto === Object.prototype || proto === null;
+}
+function parseSkill(text, expectedName) {
+	const lines = text.replace(/\r\n?/g, "\n").split("\n");
+	if (lines[0] !== "---") return void 0;
+	const close = lines.indexOf("---", 1);
+	if (close < 0) return void 0;
+	let document;
+	try {
+		document = parseDocument(lines.slice(1, close).join("\n"), {
+			strict: true,
+			uniqueKeys: true,
+			merge: false
+		});
+	} catch {
+		return;
+	}
+	if (document.errors.length > 0) return void 0;
+	let fields;
+	try {
+		fields = document.toJS({ maxAliasCount: 0 });
+	} catch {
+		return;
+	}
+	if (!isRecord$1(fields)) return void 0;
+	if (fields.name !== expectedName) return void 0;
+	if (typeof fields.description !== "string" || fields.description.length === 0) return void 0;
+	if (fields.whenToUse !== void 0 && typeof fields.whenToUse !== "string") return void 0;
+	const disable = fields["disable-model-invocation"];
+	const user = fields["user-invocable"];
+	if (disable !== void 0 && typeof disable !== "boolean") return void 0;
+	if (user !== void 0 && typeof user !== "boolean") return void 0;
+	const invocation = Object.freeze({
+		modelInvocable: disable !== true,
+		userInvocable: user !== false
+	});
+	return {
+		name: expectedName,
+		description: fields.description,
+		...fields.whenToUse === void 0 ? {} : { whenToUse: fields.whenToUse },
+		invocation,
+		content: lines.slice(close + 1).join("\n")
+	};
+}
+async function readSkill(mount) {
+	let root;
+	try {
+		root = await realpath(mount.path);
+	} catch {
+		return;
+	}
+	const directory = join(root, mount.name);
+	const file = join(directory, "SKILL.md");
+	try {
+		const dir = await lstat(directory);
+		if (!dir.isDirectory() || dir.isSymbolicLink()) return void 0;
+		const info = await lstat(file);
+		if (!info.isFile() || info.isSymbolicLink() || info.size > MAX_BYTES) return void 0;
+		const actual = await realpath(file);
+		if (!actual.startsWith(root + sep)) return void 0;
+		const bytes = await readFile(actual);
+		if (bytes.byteLength > MAX_BYTES) return void 0;
+		if ("sha256:" + createHash("sha256").update(bytes).digest("hex") !== mount.hash) return void 0;
+		const parsed = parseSkill(bytes.toString("utf8"), mount.name);
+		if (parsed === void 0) return void 0;
+		return {
+			parsed,
+			file: actual,
+			locator: {
+				path: actual,
+				name: mount.name,
+				hash: mount.hash
+			}
+		};
+	} catch {
+		return;
+	}
+}
+function summaryOf(parsed, locator) {
+	return {
+		name: parsed.name,
+		description: parsed.description,
+		...parsed.whenToUse === void 0 ? {} : { whenToUse: parsed.whenToUse },
+		invocation: parsed.invocation,
+		source: "runtime",
+		provider: ACTIVE_PROVIDER,
+		rank: 100,
+		locator
+	};
+}
+async function verifySkillLibrary(input, resolvePath = (path) => path) {
+	const normalized = normalizeSkillLibraryInput(input, resolvePath);
+	for (const entry of normalized.skills) if (await readSkill({
+		library: normalized.id,
+		name: entry.name,
+		hash: entry.hash,
+		path: normalized.path,
+		revision: 1
+	}) === void 0) throw new SkillError("SKILL_CONTENT_INVALID", `skill content unavailable: ${normalized.id}/${entry.name}`);
+}
+function createSkillBinding(getOperations) {
+	const listeners = /* @__PURE__ */ new Set();
+	const notify = (agentId) => {
+		for (const listener of listeners) try {
+			listener(agentId);
+		} catch {}
+	};
+	async function mountsFor(agent) {
+		const operations = getOperations();
+		if (operations === void 0) return [];
+		const cwd = agent.session.header.cwd;
+		if (typeof cwd !== "string" || cwd.length === 0) return [];
+		try {
+			const store = await operations.workspaceStore(cwd, false);
+			if (store === void 0) return [];
+			const link = store.repository.transaction((tx) => tx.binding(agent.session.id));
+			if (link === null) return [];
+			const record = readTeam(store.repository, cwd, link.team, store.instanceId);
+			if (record.blueprint.version !== 8) return [];
+			if (typeof (link.role === "leader" ? record.blueprint.data.leader?.templateId : record.state.members.find((member) => member.id === link.member)?.template) !== "string") return [];
+			return effectiveSkillMounts(store.repository, link.team, link.member);
+		} catch {
+			return [];
+		}
+	}
+	return Object.freeze({
+		async list(agent) {
+			const result = [];
+			for (const mount of await mountsFor(agent)) {
+				const skill = await readSkill(mount);
+				if (skill === void 0) continue;
+				result.push(summaryOf(skill.parsed, skill.locator));
+			}
+			return result;
+		},
+		async get(agent, locator) {
+			if (!isRecord$1(locator) || typeof locator.path !== "string" || typeof locator.name !== "string" || typeof locator.hash !== "string") return;
+			const mount = (await mountsFor(agent)).find((item) => item.name === locator.name && item.hash === locator.hash);
+			if (mount === void 0) return void 0;
+			const skill = await readSkill(mount);
+			if (skill === void 0 || skill.file !== locator.path) return void 0;
+			return {
+				...summaryOf(skill.parsed, skill.locator),
+				content: skill.parsed.content,
+				resourceBase: {
+					kind: "directory",
+					path: dirname(skill.file)
+				}
+			};
+		},
+		subscribe(listener) {
+			listeners.add(listener);
+			return () => {
+				listeners.delete(listener);
+			};
+		},
+		notify
+	});
+}
+//#endregion
 //#region packages/runtime/src/composition/agents.ts
 function record$1(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -26901,7 +27892,7 @@ const actions = [
 	"unload"
 ];
 function stamps(value) {
-	if (!Array.isArray(value) || value.length > limit || !value.every((s) => isRecord$5(s) && (s.source === "work" || s.source === "mail") && typeof s.sequence === "number" && Number.isSafeInteger(s.sequence) && s.sequence > 0 && typeof s.at === "number" && Number.isSafeInteger(s.at) && s.at >= 0)) throw new Error("invalid Team timeline");
+	if (!Array.isArray(value) || value.length > limit || !value.every((s) => isRecord$8(s) && (s.source === "work" || s.source === "mail") && typeof s.sequence === "number" && Number.isSafeInteger(s.sequence) && s.sequence > 0 && typeof s.at === "number" && Number.isSafeInteger(s.at) && s.at >= 0)) throw new Error("invalid Team timeline");
 	return value;
 }
 function rememberEvent(tx, event, now) {
@@ -26922,7 +27913,7 @@ function rememberEvent(tx, event, now) {
 function kind(event) {
 	const { type, body } = event;
 	if (type === "work" && body.kind === "team.create") return "team.create";
-	if (type === "work" && isRecord$5(body.action)) {
+	if (type === "work" && isRecord$8(body.action)) {
 		const { kind } = body.action;
 		if (typeof kind === "string" && actions.includes(kind)) return kind;
 	}
@@ -26951,8 +27942,8 @@ function recentEvents(tx, state) {
 		const label = kind(event);
 		if (!label) return [];
 		const { action, recipient, actor } = event.body;
-		const who = isRecord$5(action) ? action.actor : actor;
-		const member = isRecord$5(action) ? action.id : recipient;
+		const who = isRecord$8(action) ? action.actor : actor;
+		const member = isRecord$8(action) ? action.id : recipient;
 		return [{
 			id,
 			at,
@@ -27208,6 +28199,7 @@ function sessionPool() {
 }
 //#endregion
 //#region packages/runtime/src/composition/team-space.ts
+const skillPath = (path) => path.startsWith("~/") ? join(homedir(), path.slice(2)) : path;
 function createTeamSpace(host, runtime, definitions) {
 	let data, closed = false;
 	const pool = sessionPool();
@@ -27373,6 +28365,11 @@ function createTeamSpace(host, runtime, definitions) {
 		check(current);
 		if (!name.trim() || name.length > 255) throw new Error("invalid Team name");
 		const { plan, summary } = await prepareTeam(host, runtime, path, source);
+		const decoded = decodeBlueprint(source);
+		if (decoded.version === 8) {
+			const libraries = decoded.data.skillLibraries;
+			if (Array.isArray(libraries)) for (const library of libraries) await verifySkillLibrary(library, skillPath);
+		}
 		const leader = plan.preview.templates.find((t) => t.role === "leader");
 		if (!leader || summary.digest !== digest) throw new Error("Team preview changed");
 		const state = await workspace(path, true, current);
@@ -27401,6 +28398,7 @@ function createTeamSpace(host, runtime, definitions) {
 				current: () => !closed && current() && host.agents.get(leaderSessionId) === managed.agent,
 				wasJustCreated: (id) => id === leaderSessionId
 			});
+			runtime.skillBinding?.notify();
 			const record = readTeam(signals.repository, path, team, instanceId);
 			return await activate(signals, record, record.leader, managed, current);
 		} catch (error) {
@@ -27417,6 +28415,17 @@ function createTeamSpace(host, runtime, definitions) {
 		if (revision !== void 0 && record.state.revision !== revision || !availableSeats(record, template)) throw new Error("TEAM_MEMBERS_CHANGED");
 		const plan = await planTeam(host, record.blueprint.source, record.plan);
 		check(valid);
+		if (record.blueprint.version === 8) for (const requirement of initialMemberSkillEntries(record.blueprint, template, skillPath)) {
+			await verifySkillLibrary({
+				id: requirement.library,
+				path: requirement.path,
+				skills: [{
+					name: requirement.name,
+					hash: requirement.hash
+				}]
+			}, skillPath);
+			check(valid);
+		}
 		const sessionId = randomUUID();
 		const managed = await createAgent(host, runtime.registration, () => void 0, {
 			retain: (dispose) => pool.retain(sessionId, dispose),
@@ -27429,11 +28438,13 @@ function createTeamSpace(host, runtime, definitions) {
 		try {
 			check(valid);
 			runtime.startTask(sessionId, "new-team");
-			return await activate(signals, record, recordMember(signals.repository, record, sessionId, template, {
+			const link = recordMember(signals.repository, record, sessionId, template, {
 				current: () => !closed && present() && host.agents.get(sessionId) === managed.agent,
 				admit: (tx) => leader.access.permissions.admitIn(tx) !== null,
 				wasJustCreated: (id) => id === sessionId
-			}), managed, valid);
+			});
+			runtime.skillBinding?.notify();
+			return await activate(signals, record, link, managed, valid);
 		} catch (error) {
 			await pool.retire(sessionId);
 			throw error;
@@ -27489,6 +28500,55 @@ function createTeamSpace(host, runtime, definitions) {
 			revision: row.revision,
 			tools: binding.snapshot.tools.map((tool) => tool.capability.key)
 		};
+	}
+	async function skillStatus(target, current) {
+		const { signals } = await locate(target, current);
+		check(current);
+		return readSkillStatus(signals.repository, target.team);
+	}
+	async function skillLibrarySet(target, library, expectedRevision, current, actor) {
+		const { signals, record } = await locate(target, current);
+		check(current);
+		if (record.blueprint.version === 8) await verifySkillLibrary(library, skillPath);
+		check(current);
+		const result = setSkillLibrary(signals.repository, target.team, record.blueprint, library, expectedRevision, actor, skillPath);
+		runtime.skillBinding?.notify();
+		return result;
+	}
+	async function skillLibraryRemove(target, library, expectedRevision, current, actor) {
+		const { signals, record } = await locate(target, current);
+		check(current);
+		const result = removeSkillLibrary(signals.repository, target.team, record.blueprint, library, expectedRevision, actor);
+		runtime.skillBinding?.notify();
+		return result;
+	}
+	async function memberSkillChange(target, input, expectedRevision, current, actor) {
+		const { signals, record } = await locate(target, current);
+		check(current);
+		const link = memberLink(signals.repository, record, input.member);
+		let template;
+		if (link.role === "leader") template = record.state.leader;
+		else {
+			const item = record.state.members.find((candidate) => candidate.id === link.member);
+			if (item === void 0 || item.status === "DISPOSED") throw new SkillError("SKILL_FORBIDDEN", "member is no longer active");
+			if (item.status === "ARCHIVED" && input.action !== "unmount") throw new SkillError("SKILL_FORBIDDEN", "archived members can only be unmounted");
+			template = item.template;
+		}
+		if (input.action !== "unmount") {
+			const library = readSkillStatus(signals.repository, target.team).libraries.find((item) => item.id === input.library);
+			const entry = library?.skills.find((item) => item.name === input.name);
+			if (library !== void 0 && entry !== void 0) await verifySkillLibrary({
+				id: library.id,
+				path: library.path,
+				skills: [{
+					name: entry.name,
+					hash: entry.hash
+				}]
+			}, skillPath);
+		}
+		const result = changeMemberSkill(signals.repository, target.team, record.blueprint, input.member, template, input, expectedRevision, actor);
+		runtime.skillBinding?.notify();
+		return result;
 	}
 	async function stop() {
 		closed = true;
@@ -27583,7 +28643,7 @@ function createTeamSpace(host, runtime, definitions) {
 			if (snapshot.samples.length) samples.set(target.team, snapshot.samples);
 			return snapshot;
 		}),
-		memberLife: (leader, input, current) => track(() => memberLife(lifecycle, leader, input, { owner: () => !closed && current() })),
+		memberLife: (leader, input, current) => track(() => memberLife(lifecycle, leader, input, { owner: () => !closed && current() }).finally(() => runtime.skillBinding?.notify())),
 		memberTool: (leader, input, generation) => track(() => memberLife(lifecycle, leader, input, { generation })),
 		live: (channel) => {
 			const active = sessions.get(channel.binding.sessionId);
@@ -27630,6 +28690,10 @@ function createTeamSpace(host, runtime, definitions) {
 			return obtain(signals, record, member === void 0 ? record.leader : memberLink(signals.repository, record, member), current);
 		}),
 		hire: (leader, template, current, revision) => track(() => hire(leader, template, current, revision)),
+		skillStatus: (target, current) => track(() => skillStatus(target, current)),
+		skillLibrarySet: (target, library, expectedRevision, current, actor) => track(() => skillLibrarySet(target, library, expectedRevision, current, actor)),
+		skillLibraryRemove: (target, library, expectedRevision, current, actor) => track(() => skillLibraryRemove(target, library, expectedRevision, current, actor)),
+		memberSkillChange: (target, input, expectedRevision, current, actor) => track(() => memberSkillChange(target, input, expectedRevision, current, actor)),
 		stop
 	});
 }
@@ -27637,7 +28701,7 @@ function createTeamSpace(host, runtime, definitions) {
 //#region packages/runtime/src/composition/installation.ts
 async function productSpace(host, runtime) {
 	const tools = await import("@deepseek-ai/dsh-tools");
-	if (!isRecord$5(tools) || typeof tools.defineTool !== "function") throw new Error("Team tools unavailable");
+	if (!isRecord$8(tools) || typeof tools.defineTool !== "function") throw new Error("Team tools unavailable");
 	const define = tools.defineTool;
 	const post = await memberPost();
 	const space = createTeamSpace(host, runtime, (session, generation) => {
@@ -27647,6 +28711,16 @@ async function productSpace(host, runtime) {
 		const key = runtime.installation?.bash?.capability.key;
 		const permits = (name) => canUseTeamTool(record.blueprint, link, record.state, name);
 		const leader = link.role === "leader";
+		const managesSkills = leader && teamActions(record.blueprint, link, record.state).includes("manage-skills");
+		const skillTool = (name) => managesSkills && permits(name);
+		const skillTarget = {
+			team: record.entry.team,
+			workspace: record.entry.workspace
+		};
+		const skillActor = {
+			kind: "leader",
+			member: link.member
+		};
 		const ask = key && !leader && permits("team_shell_ask") && teamActions(record.blueprint, link, record.state).includes("request-control") && launchRequirements(snapshot, {
 			key,
 			context
@@ -27675,7 +28749,11 @@ async function productSpace(host, runtime) {
 				...request,
 				close: generation.signal
 			}) : void 0,
-			ask: ask ? (input, signal) => askShell(space.live(channel), runtime.installation, input, signal) : void 0
+			ask: ask ? (input, signal) => askShell(space.live(channel), runtime.installation, input, signal) : void 0,
+			skillStatus: skillTool("team_skill_status") ? () => space.skillStatus(skillTarget, generation.allowed) : void 0,
+			skillLibrarySet: skillTool("team_skill_library_set") ? (input) => space.skillLibrarySet(skillTarget, input.library, input.expectedRevision, generation.allowed, skillActor) : void 0,
+			skillLibraryRemove: skillTool("team_skill_library_remove") ? (input) => space.skillLibraryRemove(skillTarget, input.library, input.expectedRevision, generation.allowed, skillActor) : void 0,
+			memberSkillChange: skillTool("team_member_skill_change") ? (input) => space.memberSkillChange(skillTarget, input, input.expectedRevision, generation.allowed, skillActor) : void 0
 		}, (spec) => define(spec), generation.allowed);
 	});
 	return space;
@@ -27941,7 +29019,7 @@ function readSafely(target, key) {
 	}
 }
 function isWebService(value) {
-	if (!isRecord$5(value)) return false;
+	if (!isRecord$8(value)) return false;
 	for (const method of [
 		"search",
 		"fetch",
@@ -27965,7 +29043,7 @@ function authorizeWebOf(host) {
 		if (name !== "web_search" && name !== "web_fetch") return false;
 		try {
 			const web = readSafely(binding, "web");
-			if (!web.ok || !isRecord$5(web.value)) return false;
+			if (!web.ok || !isRecord$8(web.value)) return false;
 			const key = readSafely(web.value, name);
 			if (!key.ok || key.value === void 0 || key.value === null) return false;
 			const current = readSafely(binding, "current");
@@ -27978,11 +29056,11 @@ function authorizeWebOf(host) {
 		}
 	};
 }
-function registerManaged(ctx, programs) {
-	return registerPreset(ctx, "team", authorizeWebOf(ctx), programs);
+function registerManaged(ctx, programs, skills) {
+	return registerPreset(ctx, "team", authorizeWebOf(ctx), programs, skills);
 }
 async function webServiceStatus(web) {
-	if (!isRecord$5(web) || typeof readValue$1(web, "searchReady") !== "function" || typeof readValue$1(web, "fetchReady") !== "function") return "unavailable";
+	if (!isRecord$8(web) || typeof readValue$1(web, "searchReady") !== "function" || typeof readValue$1(web, "fetchReady") !== "function") return "unavailable";
 	const service = web;
 	const probe = async (method) => {
 		try {
@@ -27999,9 +29077,9 @@ function webStatusOf(host) {
 	return webServiceStatus(actualWeb(host));
 }
 function isCurrentAgent(value, sessionId) {
-	if (!isRecord$5(value)) return false;
+	if (!isRecord$8(value)) return false;
 	const session = readValue$1(value, "session");
-	return readValue$1(value, "id") === sessionId && readValue$1(session, "id") === sessionId && isRecord$5(readValue$1(session, "header")) && objectValue$1(readValue$1(value, "ctx"));
+	return readValue$1(value, "id") === sessionId && readValue$1(session, "id") === sessionId && isRecord$8(readValue$1(session, "header")) && objectValue$1(readValue$1(value, "ctx"));
 }
 function currentAgent(host, sessionId) {
 	const agents = readValue$1(host, "agents");
@@ -28041,7 +29119,7 @@ function trustedWorkspace(host, agent) {
 	const roots = entries;
 	const matches = [];
 	for (const entry of roots) {
-		if (!isRecord$5(entry)) continue;
+		if (!isRecord$8(entry)) continue;
 		const ids = readValue$1(entry, "sessionIds");
 		if (!Array.isArray(ids)) continue;
 		if (ids.includes(sessionId)) matches.push(entry);
@@ -28177,7 +29255,7 @@ function createTeamOperations(host, config, resolveHome, registration, legacy) {
 				const info = await lstat(path);
 				empty = info.isDirectory() && !info.isSymbolicLink() && (await readdir(path)).length === 0;
 			} catch (error) {
-				if (!isRecord$5(error) || error.code !== "ENOENT") throw error;
+				if (!isRecord$8(error) || error.code !== "ENOENT") throw error;
 				empty = true;
 			}
 			ensureReady(runtime);
@@ -28741,10 +29819,11 @@ function startTeam(ctx, options) {
 				if (host === void 0 || config === void 0 || resolver === void 0 || legacy === void 0) return failTeam("TEAM_STORAGE_FAILED", "storage", "team storage startup did not complete");
 				let registration;
 				let programs;
+				const skills = createSkillBinding(() => operations);
 				try {
 					programs = teamInstallation(await preparePrograms(config.home));
 					if (stopRequested) return;
-					registration = await registerManaged(host, programs);
+					registration = await registerManaged(host, programs, skills);
 				} catch (cause) {
 					if (isTeamCompositionError(cause)) throw cause;
 					return failTeam("TEAM_PRESET_UNAVAILABLE", "preset", "team preset registration failed", cause);
@@ -28758,6 +29837,7 @@ function startTeam(ctx, options) {
 					config: created.config,
 					installation: programs,
 					registration,
+					skillBinding: skills,
 					workspaceStore: created.workspaceStore,
 					startTask: created.startTask,
 					restore: created.restore,

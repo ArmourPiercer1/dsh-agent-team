@@ -11,6 +11,7 @@ const rights = {
     'resolve-control',
     'archive-member',
     'restore-member',
+    'manage-skills',
   ],
   member: ['send-message', 'request-control', 'report-progress'],
 } as const
