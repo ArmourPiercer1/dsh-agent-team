@@ -14663,3 +14663,7 @@ c7a982be90bd109d0daa255dfd5a0a6fd0979c8c 在隔离的 rc.1 上复现旧入口丢
 ## 2026-12-24　蓝图 v8 支持后的不支持版本测试回调
 
 - 沿共享链登记 `shared-skills-callback2`：独立审查通过 `v040-r51-team-http-blueprint-errors` 测试体更新，仅把不支持版本探测从 `schemaVersion: 8` 改为 `9`，保留 `SCHEMA_VERSION_MISMATCH` 与错误消息断言；v8 现为受支持版本。
+
+## 2026-12-24　R7.8 技能库与成员挂载交付
+
+- 交付 R7.8 实现提交 `5daf148fd7056a9032e3ff2169ec1497f207afcc`（自 R7.8 分配提交 `21d2f4d16`）：蓝图 v8 技能库与模板策略、团队技能记录与过期/冲突/审计/生命周期、leader 工具与 `manage-skills` 治理动作、owner HTTP/UI 控制面与错误指引、隔离宿主技能 seam 与 alpha.9 两包重建。独立复核与测试通过；旧标签 `v0.3.6`/`v0.4.0-alpha.8` 与其回执保留。
