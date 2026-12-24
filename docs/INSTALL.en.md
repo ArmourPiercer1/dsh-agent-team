@@ -20,41 +20,40 @@ Unknown, corrupt, linked, incomplete or mixed old data is not claimed to be arch
 
 ## Install from a trial tag
 
-Use these steps once `v0.4.0-alpha.7` appears in the [remote tags](https://github.com/ArmourPiercer1/dsh-agent-team/tags). Set `DSH_CLI` to the JavaScript entry point of your installed rc.1 CLI. For an isolated trial, point `DSH_HOME` to a separate empty directory. To upgrade a stopped recognized v0.3.6 environment, keep that directory and point `DSH_HOME` to the existing home instead (never run both versions together). You can install either product without development dependencies or a local build.
+Use these steps once `v0.4.0-alpha.8` appears in the [remote tags](https://github.com/ArmourPiercer1/dsh-agent-team/tags). Set `DSH_CLI` to the JavaScript entry point of your installed rc.1 CLI. For an isolated trial, point `DSH_HOME` to a separate empty directory. To upgrade a stopped recognized v0.3.6 environment, keep that directory and point `DSH_HOME` to the existing home instead (never run both versions together). You can install either product without development dependencies or a local build.
 
-For a smaller download, get the product's `.tgz` and `SHA256SUMS` from the [prerelease](https://github.com/ArmourPiercer1/dsh-agent-team/releases/tag/v0.4.0-alpha.7). Run `sha256sum --check --ignore-missing SHA256SUMS` in the download directory. Check that your chosen file reports OK. Keep the archive and enter its absolute path on the trial instance's plugin page. Alternatively, in a fresh terminal set `ARCHIVE` to that path and use the commands below. Save the printed directory and use it for subsequent Web starts.
+**Install directly from GitHub (recommended).** Enter the GitHub address on the DSH plugin page or run these commands in a fresh terminal. The install fetches runtime and package source files from the source archive; tests, docs, scripts and historical evidence are not downloaded. Prepare a separate `DSH_HOME`:
 
 ```sh
-# Isolated empty-environment trial:
 trial_home=$(mktemp -d) && export DSH_HOME="$trial_home"
 printf '%s\n' "${trial_home:?}"
 # For an in-place upgrade of stopped recognized v0.3.6 data instead:
 # export DSH_HOME=/absolute/path/to/existing-dsh-home
-DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --offline --ignore-scripts "${ARCHIVE:?}"
 ```
 
-For Team, add `github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.7` on the DSH plugin page or run the following command.
+Install Team only:
 
 ```sh
 DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --ignore-scripts \
-  'github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.7'
+  'github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.8'
 ```
 
-For an ordinary restricted session, install Session Guard separately. The repository root installs Team. These commands extract the Guard manifest and compiled files from the same tag. Run them in a temporary directory.
+Install Session Guard only:
 
 ```sh
-set -eu
-tag=v0.4.0-alpha.7
-cache=$(mktemp -d)
-git -C "$cache" init -q
-git -C "$cache" fetch --depth=1 https://github.com/ArmourPiercer1/dsh-agent-team.git "refs/tags/$tag:refs/tags/$tag"
-test "$(git -C "$cache" cat-file -t "refs/tags/$tag")" = tag
-git -C "$cache" archive --format=tar.gz --prefix=package/ --output="$cache/guard.tgz" \
-  "$tag:packages/session-guard" package.json dist
-DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --offline --ignore-scripts "$cache/guard.tgz"
+DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --ignore-scripts \
+  'github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.8&path:/packages/session-guard'
 ```
 
-Keep the local archive. Start the web profile with the same `DSH_HOME`. Try [a small team task](user/team.en.md) to verify delegation and approvals, or check file access in a [restricted session](user/index.en.md).
+To install both, fix `DSH_HOME` once and run both commands in either order.
+
+**Use release assets for offline use or checksum verification.** Get the needed product `.tgz` and `SHA256SUMS` from the [prerelease](https://github.com/ArmourPiercer1/dsh-agent-team/releases/tag/v0.4.0-alpha.8), run `sha256sum --check --ignore-missing SHA256SUMS` in the download directory, and check that your chosen file reports OK. Keep the archive and enter its absolute path on the trial instance's plugin page, or set `ARCHIVE` to that path in a fresh terminal and run:
+
+```sh
+DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --offline --ignore-scripts "${ARCHIVE:?}"
+```
+
+Save the printed directory and use it for subsequent Web starts. After installing, try [a small team task](user/team.en.md) to verify delegation and approvals, or check file access in a [restricted session](user/index.en.md).
 
 ## Build and install
 
@@ -75,12 +74,12 @@ Start the web profile with the same `DSH_HOME`. Check that the selected products
 
 ## Same-home upgrade, directory mismatch and switching back
 
-**Recognized valid v0.3.6 Team data** (`storages/team_domain.json` or the per-record `storages/team_domain/` directory, `team_domain` version 2) may remain in the same `DSH_HOME`: stop the old DSH and plugin and confirm its tasks are stopped, then install and enable alpha.7. The new version never imports old permissions, approvals or jobs; it keeps new teams in its own data domain. Old Team sessions retain readable host history, while the Team tab explains that they were created by the old Team and cannot run new model steps, execute tools, restore background work or inherit old grants. After restart, new teams recover and legacy teams remain archived with old bytes unchanged. The old plugin and alpha.7 must never run together; to switch back, stop alpha.7 first and open the original environment with the old version. New writes from the two versions do not interoperate.
+**Recognized valid v0.3.6 Team data** (`storages/team_domain.json` or the per-record `storages/team_domain/` directory, `team_domain` version 2) may remain in the same `DSH_HOME`: stop the old DSH and plugin and confirm its tasks are stopped, then install and enable alpha.8. The new version never imports old permissions, approvals or jobs; it keeps new teams in its own data domain. Old Team sessions retain readable host history, while the Team tab explains that they were created by the old Team and cannot run new model steps, execute tools, restore background work or inherit old grants. After restart, new teams recover and legacy teams remain archived with old bytes unchanged. The old plugin and alpha.8 must never run together; to switch back, stop alpha.8 first and open the original environment with the old version. New writes from the two versions do not interoperate.
 
-**Unknown, corrupt, incomplete, linked, mixed or interrupted old data**, or a `TEAM_STORAGE_FAILED`, cached-entry or missing `composition-shim/index.js` notice, is not a claimed archived upgrade. Stop DSH using that directory and preserve all files; install alpha.7 with a separate empty `DSH_HOME`. For Web instances launched from the DSH repository, use the original terminal, checkout and data directory to remove just Team and restart as usual, leaving ordinary workspaces available:
+**Unknown, corrupt, incomplete, linked, mixed or interrupted old data**, or a `TEAM_STORAGE_FAILED`, cached-entry or missing `composition-shim/index.js` notice, is not a claimed archived upgrade. Stop DSH using that directory and preserve all files; install alpha.8 with a separate empty `DSH_HOME`. For Web instances launched from the DSH repository, use the original terminal, checkout and data directory to remove just Team and restart as usual, leaving ordinary workspaces available:
 
 ```sh
 pnpm dsh plugin --profile web remove dsh-agent-team
 ```
 
-Avoid clearing, renaming, downgrading or merging data. If the old file or directory is damaged, restore the original backup/version or verify the new version in a separate empty environment. Alpha.7 does not guess legacy session identities or block every ordinary session in place of recognition.
+Avoid clearing, renaming, downgrading or merging data. If the old file or directory is damaged, restore the original backup/version or verify the new version in a separate empty environment. Alpha.8 does not guess legacy session identities or block every ordinary session in place of recognition.

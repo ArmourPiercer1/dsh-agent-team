@@ -117,3 +117,9 @@
 | 未知/损坏旧数据与冲突 | `v040-a7-legacy-malformed`、`v040-storage-legacy-reader-2` | 畸形、不完整、版本不符、身份冲突、符号链接、`team-state` 与未知旧形态抛出 `LegacyTeamDataError`，不安装 Team runtime 且字节不变；冲突绑定拒绝接管并保持归档保护。 |
 | 独立蓝图兼容 | `v040-a7-legacy-blueprint`、`v040-independent-blueprint-grammar` | 独立 v3–v7 蓝图仍可新建团队；v1/v2 保持 `SCHEMA_VERSION_MISMATCH` 与字段拒绝；旧 Team 保存的快照、权限与审批永不接续。 |
 | 验证边界 | `v040-a7-legacy-upgrade` | 归档保证只针对可识别合法 v0.3.6 数据；未知/损坏旧数据不宣称归档并提示恢复或改用独立空位置；旧版与新版不得同时运行是操作前置，新版不探测旧进程也不锁/写旧库。 |
+
+## GitHub 安装归档（alpha.8）
+
+| 来源 | 验收场景 | 已核对的范围与限制 |
+| --- | --- | --- |
+| 用户 2026-12-24 快速安装要求 | Alpha.8 发布复核 | 根 `.gitattributes` 的 `export-ignore` 排除 `dev/`、`tests/`、`docs/`、`scripts/`、`.github/`、`.agents/`、`opshome/`、census 残留与根临时文件；GitHub 源码归档与 `github:` 安装只含运行时和包源文件。完整仓库、evidence、CI 与文档链接保持；`tests/v040/maintainability/sources.test.mjs` 经独立回调预批准改用不应用归档过滤的导出。旧标签只保留 `v0.3.6` 与 `v0.4.0-alpha.8`。 |
