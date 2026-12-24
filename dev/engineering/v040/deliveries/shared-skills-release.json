@@ -1,0 +1,42 @@
+{
+  "node": "shared-skills-release",
+  "base": "7dc2a0235d4ac5e29e0beb07c73019de1ff8bfd6",
+  "commit": "06c06c4ce0944320228a8987a996c2fb11ac9cb2",
+  "paths": [
+    "dev/engineering/v040/targets/release-evidence.json",
+    "package.json",
+    "packages/contracts/src/index.ts",
+    "packages/dsh-adapter/src/preset.ts",
+    "packages/dsh-adapter/src/services.ts",
+    "packages/dsh-adapter/src/skills.ts",
+    "packages/dsh-adapter/src/tools.ts",
+    "packages/session-guard/package.json",
+    "pnpm-lock.yaml",
+    "scripts/v040/distribution.mjs",
+    "scripts/v040/release-version.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/distribution.selfcheck.mjs",
+    "tests/v040/support/exports.selfcheck.mjs",
+    "tests/v040/support/mainline.selfcheck.mjs",
+    "tests/v040/support/release-version.selfcheck.mjs"
+  ],
+  "verifier": "Independent plan review and alpha.9 release contract selfchecks",
+  "operations": [
+    "Recognize alpha.9 as the current trial version while preserving prior trial deliveries and requiring R7.8 independent judgment for alpha.9.",
+    "Declare optional host skill peers, externalize their build imports and publish the Team preset isolated skill seam under the reviewed host boundary."
+  ],
+  "upstream": {
+    "shared-skills-plan-grant": "df232e7544d2d784273174b869e96e0764445963"
+  },
+  "actor": "codex",
+  "start": "4e21376f28e629118bdfece129c3a32a6a607289",
+  "branch": "codex/v040-skills-release3-20261224",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "100 support selfchecks passed with alpha.9 version recognition, R7.8 release-evidence mapping, optional host skill peers and the reviewed Team skill seam; the lockfile records the session-guard host peers; no runtime product implementation or old tags changed in this delivery."
+  }
+}
