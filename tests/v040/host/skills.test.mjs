@@ -6,7 +6,7 @@
   ["v040-skills-deny","builtinToolDeny removes the skill tool and its catalog from leader and member sessions","A template that denies the skill tool cannot load mounted skills through the model-facing tool"],
   ["v040-skills-legacy","v3 through v7 teams reject runtime skill library writes","A v7 team keeps parsing and hashing but cannot mutate runtime skill libraries"],
   ["v040-skills-conflict","a member cannot mount a same-name skill from a second runtime library","Runtime mount conflicts are refused until the existing same-name mount is removed"],
-  ["v040-skills-archive","an archived member's mounts keep the library in use until explicitly unmounted","Archived member mounts survive archive, block removal and can be unmounted by the owner"],
+  ["v040-skills-archive","an archived member keeps the library in use until explicitly unmounted","Archived member mounts survive archive, block removal and can be unmounted by the owner"],
   ["v040-skills-governance-gate","a v8 leader needs the manage-skills governance action to use skill management tools","Without the task action the leader receives no skill management tools"],
   ["v040-skills-default","a member cannot manage skills and unregistered runtime entries follow the default policy","Member tool denial and runtime-adjustable default mounting both follow the template policy"]
 ]}]

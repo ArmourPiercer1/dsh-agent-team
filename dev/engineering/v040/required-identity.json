@@ -7008,7 +7008,7 @@
       "test:pass"
     ],
     "id": "v040-skills-archive",
-    "name": "an archived member's mounts keep the library in use until explicitly unmounted",
+    "name": "an archived member keeps the library in use until explicitly unmounted",
     "assertions": [
       "Archived member mounts survive archive, block removal and can be unmounted by the owner"
     ]
