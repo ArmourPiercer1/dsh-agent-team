@@ -13951,6 +13951,31 @@ function effectiveMounts(state, member) {
 		return library !== void 0 && entry !== void 0 && entry.revision === mount.revision && entry.hash === mount.hash && library.path === mount.path;
 	});
 }
+function skillTemplatePolicies(blueprint) {
+	if (blueprint.version !== 8) return {};
+	const result = {};
+	const templates = [];
+	const leader = blueprint.data.leader;
+	if (isRecord$4(leader) && typeof leader.templateId === "string") templates.push(leader.templateId);
+	const members = blueprint.data.members;
+	if (Array.isArray(members)) {
+		for (const member of members) if (isRecord$4(member) && typeof member.templateId === "string") templates.push(member.templateId);
+	}
+	for (const templateId of templates) {
+		const policy = policyOf(blueprint, templateId);
+		if (policy === void 0) continue;
+		result[templateId] = {
+			default: policy.default,
+			entries: policy.entries.map((entry) => ({
+				library: entry.library,
+				name: entry.name,
+				availability: entry.availability,
+				mountOnStart: entry.mountOnStart
+			}))
+		};
+	}
+	return result;
+}
 function initialMemberSkillEntries(blueprint, templateId, resolvePath = (path) => path) {
 	if (blueprint.version !== 8) return [];
 	const policy = policyOf(blueprint, templateId);
@@ -28502,9 +28527,12 @@ function createTeamSpace(host, runtime, definitions) {
 		};
 	}
 	async function skillStatus(target, current) {
-		const { signals } = await locate(target, current);
+		const { signals, record } = await locate(target, current);
 		check(current);
-		return readSkillStatus(signals.repository, target.team);
+		return {
+			...readSkillStatus(signals.repository, target.team),
+			templates: skillTemplatePolicies(record.blueprint)
+		};
 	}
 	async function skillLibrarySet(target, library, expectedRevision, current, actor) {
 		const { signals, record } = await locate(target, current);

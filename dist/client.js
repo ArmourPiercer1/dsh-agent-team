@@ -33,7 +33,20 @@ var teamUi = (function(exports, react) {
 		TEAM_POLICY_UNAVAILABLE: "蓝图需要当前环境无法提供的工具或权限，请核对配置。",
 		TEAM_WORKSPACE_UNAVAILABLE: "找不到这个工作区，请重新选择。",
 		TEAM_MODEL_REQUIRED: "请先在 DSH 里选择一个默认模型。",
-		TEAM_MODEL_PROVIDER_UNAVAILABLE: "请先在 DSH 中配置蓝图要求的模型服务。"
+		TEAM_MODEL_PROVIDER_UNAVAILABLE: "请先在 DSH 中配置蓝图要求的模型服务。",
+		SKILL_LIBRARY_INVALID: "技能库登记无效；请核对库 ID、路径、技能名与 sha256 哈希。",
+		SKILL_ENTRY_UNKNOWN: "运行时技能库中没有这个技能；请先保存库清单。",
+		SKILL_ENTRY_DISABLED: "该技能已在模板中禁用，不能挂载。",
+		SKILL_ENTRY_NOT_MOUNTABLE: "该模板不允许挂载此技能；请检查默认策略或登记条目。",
+		SKILL_MOUNT_MISSING: "该成员没有这个挂载；请刷新后确认。",
+		SKILL_MOUNT_CONFLICT: "该成员已挂载同名技能；请先卸载现有挂载，再挂载另一个库的条目。",
+		SKILL_MOUNT_STALE: "该挂载已过期；请先更新挂载，再加载技能。",
+		SKILL_ENTRY_IN_USE: "仍有成员挂载这个库或条目（含过期挂载和已归档成员）；请先卸载所有挂载。",
+		SKILL_REVISION_CONFLICT: "技能库修订已变化；请刷新后重试。",
+		SKILL_CONTENT_INVALID: "技能内容不可用；文件缺失、哈希不符或 frontmatter 无效。",
+		SKILL_BLUEPRINT_VERSION_REQUIRED: "只有蓝图 v8 团队支持运行时技能库与挂载。",
+		SKILL_HOST_UNSUPPORTED: "当前宿主无法保证技能隔离或缺少公开技能接口；Team 已拒绝启用技能面。",
+		SKILL_FORBIDDEN: "当前角色不能修改技能库或成员挂载。"
 	};
 	const BLUEPRINT_CODE = /^[A-Z][A-Z0-9_]{0,63}$/;
 	const BLUEPRINT_PATH_LIMIT = 200;
@@ -1442,7 +1455,7 @@ var teamUi = (function(exports, react) {
 .team-skills input,.team-skills textarea,.team-skills select{font:inherit;font-size:12px;max-width:100%}
 .team-skills textarea{width:100%;min-height:60px}
 .team-skills .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}
-.team-skills .stale{color:#b45309}.team-skills .error{color:#b91c1c}
+.team-skills .stale{color:#b45309}.team-skills .disabled{color:#6b7280}.team-skills .error{color:#b91c1c}
 .team-skills button{font:inherit;font-size:12px}`;
 	function emptyForm() {
 		return {
@@ -1556,7 +1569,14 @@ var teamUi = (function(exports, react) {
 			type: "button",
 			disabled: busy || !online,
 			onClick: () => void removeLibrary(item.id)
-		}, "移除库"), /* @__PURE__ */ react.createElement("ul", null, item.skills.map((skill) => /* @__PURE__ */ react.createElement("li", { key: skill.name }, /* @__PURE__ */ react.createElement("code", null, skill.name), " · ", skill.hash.slice(0, 19), "… · 修订 ", skill.revision))))), status && libraries.length === 0 && /* @__PURE__ */ react.createElement("p", null, "运行时还没有技能库。"), /* @__PURE__ */ react.createElement("fieldset", null, /* @__PURE__ */ react.createElement("legend", null, "新增或替换运行时库"), /* @__PURE__ */ react.createElement("label", null, "库 ID ", /* @__PURE__ */ react.createElement("input", {
+		}, "移除库"), /* @__PURE__ */ react.createElement("ul", null, item.skills.map((skill) => /* @__PURE__ */ react.createElement("li", { key: skill.name }, /* @__PURE__ */ react.createElement("code", null, skill.name), " · ", skill.hash.slice(0, 19), "… · 修订 ", skill.revision))))), status && libraries.length === 0 && /* @__PURE__ */ react.createElement("p", null, "运行时还没有技能库。"), status?.templates && Object.keys(status.templates).length > 0 && /* @__PURE__ */ react.createElement("fieldset", null, /* @__PURE__ */ react.createElement("legend", null, "模板技能策略"), Object.entries(status.templates).map(([templateId, policy]) => /* @__PURE__ */ react.createElement("div", {
+			key: templateId,
+			className: "row",
+			"aria-label": "模板策略 " + templateId
+		}, /* @__PURE__ */ react.createElement("strong", null, team.roles.find((role) => role.id === templateId)?.title ?? templateId), /* @__PURE__ */ react.createElement("span", null, "未登记条目：", policy.default === "disabled" ? "禁用" : "运行时调整"), policy.entries.length === 0 && /* @__PURE__ */ react.createElement("span", null, "没有登记条目"), policy.entries.map((entry) => /* @__PURE__ */ react.createElement("span", {
+			key: entry.library + "/" + entry.name,
+			className: entry.availability === "disabled" ? "disabled" : void 0
+		}, entry.availability === "disabled" ? "禁用" : entry.mountOnStart ? "初始挂载" : "可用", " ", /* @__PURE__ */ react.createElement("code", null, entry.library, "/", entry.name)))))), /* @__PURE__ */ react.createElement("fieldset", null, /* @__PURE__ */ react.createElement("legend", null, "新增或替换运行时库"), /* @__PURE__ */ react.createElement("label", null, "库 ID ", /* @__PURE__ */ react.createElement("input", {
 			value: form.id,
 			onChange: (event) => edit({
 				...form,
