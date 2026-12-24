@@ -14651,3 +14651,7 @@ c7a982be90bd109d0daa255dfd5a0a6fd0979c8c 在隔离的 rc.1 上复现旧入口丢
 ## 2026-12-24　技能库治理宿主 seam 边界预批准
 
 - 沿共享链登记 `shared-skills-seam`：在共享技能 seam 交付前批准实现所需的公开宿主导入（`@deepseek-ai/dsh-scope`、`@deepseek-ai/dsh-skill`、`@deepseek-ai/dsh-tool-skill`）、组合层运行时依赖与 `@dsh-agent-team/runtime/application/skills` 公共入口；保留 alpha.3–alpha.8 回执、标签与 `v0.3.6` 支持。
+
+## 2026-12-24　技能库治理 alpha.9 版本识别与共享技能 seam
+
+- 沿共享链登记 `shared-skills-release`：alpha.9 版本识别与发布检查纳入 R7.8 独立判定；声明 `@deepseek-ai/dsh-scope`、`@deepseek-ai/dsh-skill`、`@deepseek-ai/dsh-tool-skill` 可选宿主 peer，构建外部化并接通 Team preset 隔离技能服务、加载器与提供者绑定 seam；发布 `@dsh-agent-team/runtime/application/skills` 公共入口；保留 alpha.3–alpha.8 回执与 `v0.3.6` 支持。
