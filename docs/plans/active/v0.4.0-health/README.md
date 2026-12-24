@@ -9,6 +9,7 @@
 | 开发与审查 | [R0–R7 逐项任务与改动位置](implementation.md) |
 | 分工与集成 | [谁可以先开工、接口 PoC 与返工处理](parallel.md) |
 | 测试与发布 | [新 CI、验收场景、Alpha 和回退](acceptance.md) |
+| 技能库与成员技能扩展（2026-12-24） | [实施计划](skills-implementation-plan.md)（设计见 [31](../../../design/31-v040-rebuild.md) §8 与 T15 #16） |
 
 ## 交付目标
 
