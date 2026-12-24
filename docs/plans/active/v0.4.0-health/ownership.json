@@ -813,6 +813,22 @@
     "judge": "independent"
   },
   {
+    "node": "R7.7",
+    "asOf": "2026-12-24",
+    "paths": [
+      "package.json",
+      "README.md",
+      "AGENTS.md",
+      "docs/",
+      "dist/",
+      "packages/session-guard/package.json",
+      "packages/session-guard/dist/",
+      "tests/v040/"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R7.7.json",
+    "judge": "independent"
+  },
+  {
     "node": "R7.2",
     "asOf": "2026-12-21",
     "paths": [
