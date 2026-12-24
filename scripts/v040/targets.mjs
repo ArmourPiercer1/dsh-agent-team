@@ -251,7 +251,7 @@ export const units = [
     ],
   }),
   layer('dsh-adapter', ['policy', 'execution'], {
-    host: true, publicHost: [], entry: 'packages/dsh-adapter/src/preset.ts', builtin: ['node:async_hooks', 'node:fs', 'node:crypto', 'node:path'],
+    host: true, publicHost: ['@deepseek-ai/dsh-scope', '@deepseek-ai/dsh-skill', '@deepseek-ai/dsh-tool-skill'], entry: 'packages/dsh-adapter/src/preset.ts', builtin: ['node:async_hooks', 'node:fs', 'node:crypto', 'node:path'],
     subpaths: {
       '@dsh-agent-team/dsh-adapter/models': 'packages/dsh-adapter/src/models.ts',
     },
@@ -259,6 +259,7 @@ export const units = [
   layer('domain', ['policy'], { root: 'packages/domain/', builtin: ['node:crypto'], external: ['yaml'] }),
   layer('application', ['policy', 'domain', 'contracts'], {
     root: 'packages/runtime/src/application/',
+    builtin: ['node:crypto'],
     // One migrated file stays with its use cases under the approved R4.2 ownership map.
     additionalFiles: ['packages/runtime/governance/permission-mutation.ts'],
     entry: 'packages/runtime/src/application/index.ts',
@@ -296,7 +297,8 @@ export const units = [
     root: 'packages/runtime/src/composition/', entry: 'packages/runtime/src/composition/team.ts',
     name: '@dsh-agent-team/runtime/composition', host: true,
     publicHost: ['@deepseek-ai/dsh-home-paths', '@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-llm', '@deepseek-ai/dsh-mcp-client'],
-    builtin: ['node:path', 'node:crypto', 'node:fs/promises'],
+    builtin: ['node:path', 'node:crypto', 'node:fs/promises', 'node:os'],
+    external: ['yaml'],
   }),
 ]
 
@@ -334,6 +336,7 @@ export function verifyEntrypoints(read, exists = existsSync, publication = {}) {
     second: exists(evidence.second),
     upgrade: exists(evidence.upgrade),
     slim: exists(evidence.slim),
+    skills: exists(evidence.skills),
     trial: exists(evidence.trial),
     tag: publication.tag, mainline: publication.cutover,
   })
