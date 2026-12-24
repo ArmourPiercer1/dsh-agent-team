@@ -6982,6 +6982,102 @@
     ]
   },
   {
+    "group": "domain",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R7.8",
+    "variant": "skill-library",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-skill-library-grammar",
+    "name": "v8 skill libraries validate closed fields, entry references and initial mount combinations",
+    "assertions": [
+      "The v8 grammar rejects unknown libraries, disabled initial mounts and duplicate entries while preserving v7 parsing"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.8",
+    "variant": "skills",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-skills-deny",
+    "name": "builtinToolDeny removes the skill tool and its catalog from leader and member sessions",
+    "assertions": [
+      "A template that denies the skill tool cannot load mounted skills through the model-facing tool"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.8",
+    "variant": "skills",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-skills-governance",
+    "name": "leader library updates require an explicit member update mount and stale skills stop loading",
+    "assertions": [
+      "Library revision and path changes make mounts stale; an update mount restores the new content through the public skill tool"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.8",
+    "variant": "skills",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-skills-initial",
+    "name": "v8 libraries mount template skills before the first member turn and hide unlisted skills",
+    "assertions": [
+      "A real Team preset loads only a mounted skill and refuses an unlisted global skill"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.8",
+    "variant": "skills",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-skills-legacy",
+    "name": "v3 through v7 teams reject runtime skill library writes",
+    "assertions": [
+      "A v7 team keeps parsing and hashing but cannot mutate runtime skill libraries"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.8",
+    "variant": "skills",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-skills-policy",
+    "name": "skill governance refuses disabled entries, conflicts, in-use removals and stale revisions",
+    "assertions": [
+      "Template policy, mount conflicts and library use checks fail with typed skill errors before any catalog change"
+    ]
+  },
+  {
     "group": "storage",
     "product": "team",
     "host": "none",

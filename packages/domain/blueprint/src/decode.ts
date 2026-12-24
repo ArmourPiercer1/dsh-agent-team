@@ -6,6 +6,7 @@ import { decode4 } from './version4.ts'
 import { decode5 } from './version5.ts'
 import { decode6 } from './version6.ts'
 import { decode7 } from './blueprint-v7.ts'
+import { decode8 } from './blueprint-v8.ts'
 
 export type Blueprint = Readonly<{
   version: number
@@ -328,11 +329,11 @@ function requireVersion(raw: Obj): number {
     typeof version !== 'number' ||
     !Number.isInteger(version) ||
     version < 3 ||
-    version > 7
+    version > 8
   ) {
     return invalid(
       'schemaVersion',
-      'supported blueprint schema versions are 3 through 7',
+      'supported blueprint schema versions are 3 through 8',
       'SCHEMA_VERSION_MISMATCH',
     )
   }
@@ -351,10 +352,12 @@ function decodeStage(version: number, raw: Obj): Stage {
       return decode6(raw)
     case 7:
       return decode7(raw)
+    case 8:
+      return decode8(raw)
     default:
       return invalid(
         'schemaVersion',
-        'supported blueprint schema versions are 3 through 7',
+        'supported blueprint schema versions are 3 through 8',
         'SCHEMA_VERSION_MISMATCH',
       )
   }
@@ -453,7 +456,7 @@ export function writeBlueprint(document: Obj): string {
 
   const candidate: Obj = Object.hasOwn(input, 'schemaVersion')
     ? input
-    : { schemaVersion: 7, ...input }
+    : { schemaVersion: 8, ...input }
 
   let rendered: string
   try {

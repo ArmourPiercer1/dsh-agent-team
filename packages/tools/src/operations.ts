@@ -41,4 +41,8 @@ export type Operations = Readonly<{
     | ((request: { after: number; timeoutMs: number; abort?: AbortSignal }) => Promise<unknown>)
     | undefined
   ask?: ((input: ShellRequest, signal?: AbortSignal) => Promise<unknown>) | undefined
+  skillStatus?: (() => unknown) | undefined
+  skillLibrarySet?: ((input: { expectedRevision: number; library: unknown }) => Promise<unknown> | unknown) | undefined
+  skillLibraryRemove?: ((input: { expectedRevision: number; library: string }) => Promise<unknown> | unknown) | undefined
+  memberSkillChange?: ((input: { expectedRevision: number; member: string; library: string; name: string; action: 'mount' | 'update' | 'unmount' }) => Promise<unknown> | unknown) | undefined
 }>
