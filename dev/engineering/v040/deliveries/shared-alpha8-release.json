@@ -1,0 +1,38 @@
+{
+  "node": "shared-alpha8-release",
+  "base": "a874dcb709235832363259dace48a35f8f730016",
+  "commit": "5358491b797a3ac0753fd38385bd5b577f55fe86",
+  "paths": [
+    ".gitattributes",
+    "dev/engineering/v040/targets/callback-handoff.json",
+    "dev/engineering/v040/targets/release-evidence.json",
+    "scripts/v040/distribution.mjs",
+    "scripts/v040/release-version.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/distribution.selfcheck.mjs",
+    "tests/v040/support/exports.selfcheck.mjs",
+    "tests/v040/support/mainline.selfcheck.mjs",
+    "tests/v040/support/release-version.selfcheck.mjs"
+  ],
+  "verifier": "Independent plan/callback reviews and release contract selfchecks for alpha.8",
+  "operations": [
+    "Recognize alpha.8 as the current trial version while preserving prior trial deliveries and requiring R7.7 independent judgment for alpha.8.",
+    "Publish the root export-ignore rules so GitHub source archives and github: installs omit development, tests, docs, scripts and evidence while the full repository checkout remains unchanged.",
+    "Preapprove the independently reviewed maintainability test callback update for the filtered archive tree."
+  ],
+  "upstream": {
+    "shared-alpha8-grant": "9ea296457951aacbb679227a3124d1ef6c60b98e"
+  },
+  "actor": "alpha8lead",
+  "start": "43cc8ad59c2bf6f12c6ee09a1939eafb4608caf8",
+  "branch": "codex/v040-alpha8-release",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.21.0, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs",
+      "node --input-type=module -e \"import {schedule} from './scripts/v040/schedule.mjs'; schedule()\""
+    ],
+    "observed": "99 support selfchecks passed with alpha.8 version recognition, R7.7 release-evidence mapping, the filtered GitHub archive rules and the callback preapproval; the full repository tree and evidence remain tracked."
+  }
+}

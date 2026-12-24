@@ -14633,3 +14633,7 @@ c7a982be90bd109d0daa255dfd5a0a6fd0979c8c 在隔离的 rc.1 上复现旧入口丢
 ## 2026-12-24　alpha.8 归档精简计划许可
 
 - 沿共享链登记 `shared-alpha8-grant`：独立审查通过计划提案 `90d214530842ccb867a0421860fb2450bc03aebe`，建立 alpha.8 / R7.7 的归档精简许可；保留 alpha.3–alpha.7 与 v0.3.6 的既有回执和标签，新增节点只声明产品取消 `export-ignore` 过滤范围之外不改变运行时行为。
+
+## 2026-12-24　alpha.8 归档精简计划启用与共享发布准备
+
+- `shared-alpha8-grant` 合并后，独立审查通过的 alpha.8 / R7.7 计划启用；修正合并引入的审批 first-parent 记录后，目标树可继续核验。`shared-alpha8-release` 交付 alpha.8 版本识别、R7.7 发布证据映射、根 `.gitattributes` 的 `export-ignore` 规则与经独立回调审查的 maintainability 测试预批准；完整检出和 evidence 保留，GitHub 源码归档仅含运行时与包源文件。
