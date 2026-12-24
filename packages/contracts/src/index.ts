@@ -114,6 +114,26 @@ export type PermissionEdit = {
   action: Right
   value: null | 'deny' | { allow: never[]; default: 'deny' }
 }
+export type SkillLibraryEntry = Readonly<{ name: string; hash: string }>
+export type SkillLibraryInput = Readonly<{ id: string; path: string; skills: readonly SkillLibraryEntry[] }>
+export type SkillStatus = Readonly<{
+  revision: number
+  libraries: readonly Readonly<{
+    id: string
+    path: string
+    digest: string
+    skills: readonly Readonly<{ name: string; hash: string; revision: number }>[]
+  }>[]
+  members: Readonly<Record<string, readonly Readonly<{
+    library: string
+    name: string
+    hash: string
+    path: string
+    revision: number
+    stale: boolean
+    effective: boolean
+  }>[]>>
+}>
 export type Requests = {
   permissions: [Target & { member: string }, MemberRights]
   change: [Target & { member: string; change: PermissionEdit }, {
@@ -147,4 +167,17 @@ export type Requests = {
   hire: [Target & { template: string; revision: number }, Created]
   open: [Target & { member?: string }, Opened]
   create: [{ workspace: string; source: string; digest: string; name: string }, Opened]
+  skills: [Target, SkillStatus]
+  'skill-library-set': [Target & { revision: number; library: SkillLibraryInput }, { revision: number }]
+  'skill-library-remove': [Target & { revision: number; library: string }, { revision: number }]
+  'member-skill-change': [
+    Target & {
+      revision: number
+      member: string
+      library: string
+      name: string
+      action: 'mount' | 'update' | 'unmount'
+    },
+    { revision: number },
+  ]
 }

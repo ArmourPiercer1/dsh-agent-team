@@ -1,5 +1,7 @@
 import type { Installation, Agent, Binding, Host, HostScope, Product, Registration, WebPolicy } from './services.ts'
 import { createReader } from './tools.ts'
+import { skillBinder, type ScopeFactory, type SkillBinding } from './skills.ts'
+export type { ScopeFactory, SkillBinding, SkillDefinition, SkillSummary } from './skills.ts'
 
 export { preparePrograms } from './launcher.ts'
 export { installedPrograms, temporaryShell } from './services.ts'
@@ -155,13 +157,21 @@ function removeBuiltin(claim: Claim | undefined): void {
   if (!claim) return
   if (claim.builtins[claim.key] === claim.provider) delete claim.builtins[claim.key]
 }
-function presetDefinition(id: string, name: string, providerKey: string, withWeb: boolean, builtins: Record<string, unknown>, programs: Installation | undefined, backendType: string, questions: boolean): unknown {
-  const isolate = withWeb
-    ? { fs: true, managedBinding: true, web: true }
-    : { fs: true, managedBinding: true }
+function presetDefinition(id: string, name: string, providerKey: string, skillKey: string | undefined, skillServiceKey: string | undefined, toolSkillKey: string | undefined, withWeb: boolean, builtins: Record<string, unknown>, programs: Installation | undefined, backendType: string, questions: boolean): unknown {
+  const isolate = {
+    fs: true,
+    managedBinding: true,
+    ...(withWeb ? { web: true } : {}),
+    ...(skillKey === undefined ? {} : { skills: true }),
+  }
   const config = [
     ...(programs?.bash ? [{ id: 'terminals', name: builtins.terminal ? 'cordis:terminal' : '@deepseek-ai/dsh-terminal' }] : []),
     { id: 'provider', name: `cordis:${providerKey}` },
+    ...(skillKey === undefined ? [] : [
+      { id: 'skill-service', name: skillServiceKey === undefined ? '@deepseek-ai/dsh-skill' : `cordis:${skillServiceKey}` },
+      { id: 'tool-skill', name: toolSkillKey === undefined ? '@deepseek-ai/dsh-tool-skill' : `cordis:${toolSkillKey}` },
+      { id: 'skills-binder', name: `cordis:${skillKey}` },
+    ]),
     { id: 'native', name: builtins.read ? 'cordis:read' : '@deepseek-ai/dsh-tool-fs', config: { read: true, readImage: false, write: true, edit: true, applyPatch: false } },
     ...((programs?.grep || programs?.glob) ? [{ id: 'native-search', name: builtins.fsSearch ? 'cordis:fsSearch' : '@deepseek-ai/dsh-tool-fs-search', config: { sampleOverCapGlobResults: false } }] : []),
     ...(programs?.bash ? [{ id: 'native-pty', name: builtins.bashPersistent ? 'cordis:bashPersistent' : '@deepseek-ai/dsh-tool-bash-persistent', config: { backendType, timeoutMs: 30000, maxOutputChars: 32_768 } }] : []),
@@ -180,7 +190,7 @@ function presetDefinition(id: string, name: string, providerKey: string, withWeb
     }],
   }
 }
-async function acquireNative(ctx: Host, id: string, programs?: Installation) {
+async function acquireNative(ctx: Host, id: string, programs?: Installation, skills = false) {
   const scope = await ctx.agentPresets.acquireScope(id)
   try {
     const read = ctx.tools.get('read', scope.key)
@@ -189,6 +199,11 @@ async function acquireNative(ctx: Host, id: string, programs?: Installation) {
     for (const name of ['write', 'edit', 'ask_user_question']) {
       const definition = ctx.tools.get(name, scope.key)
       if (objectValue(definition)) definitions.set(name, definition)
+    }
+    if (skills) {
+      const definition = ctx.tools.get('skill', scope.key)
+      if (!objectValue(definition)) throw new Error('native skill tool unavailable')
+      definitions.set('skill', definition)
     }
     for (const name of ['grep', 'glob', 'bash'] as const) {
       if (!programs?.[name]) continue
@@ -222,13 +237,24 @@ function protectWeb(ctx: Host, web: Host['web']): () => Host['web'] {
   }
 }
 
-export async function registerPreset(ctx: Host, product: Product, authorizeWeb?: WebPolicy, programs?: Installation): Promise<Registration> {
+export async function registerPreset(ctx: Host, product: Product, authorizeWeb?: WebPolicy, programs?: Installation, skills?: SkillBinding): Promise<Registration> {
   const id = presetId(product)
   const name = presetName(product)
   if (authorizeWeb !== undefined && typeof authorizeWeb !== 'function') throw new Error('invalid web policy')
   const withWeb = authorizeWeb !== undefined
   assertHost(ctx, withWeb)
   const questions = product === 'team' && ctx.questionsReady === true
+  const useSkills = product === 'team' && skills !== undefined
+  if (useSkills) {
+    let globalSkillTool: unknown
+    try {
+      const tools = ctx.tools as unknown as { get?: (name: string, scope?: unknown) => unknown }
+      globalSkillTool = tools.get?.('skill')
+    } catch { globalSkillTool = undefined }
+    if (globalSkillTool !== undefined && globalSkillTool !== null) {
+      throw new Error('SKILL_HOST_UNSUPPORTED: CORE_SEAM_BLOCKER: a global skill tool conflicts with the isolated Team skill surface')
+    }
+  }
 
   const conditions = new WeakMap<Agent, Condition>()
   const acquired = new WeakSet<Agent>()
@@ -273,6 +299,9 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
   const reader = createReader(readerHost, id, product, authorizeWeb, programs, backendType)
 
   let claim: Claim | undefined
+  let skillClaim: Claim | undefined
+  let skillServiceClaim: Claim | undefined
+  let toolSkillClaim: Claim | undefined
   let unregister: Release | undefined
   let selectedHook: Release | undefined
   let disposeHook: Release | undefined
@@ -352,6 +381,19 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
         claim = undefined
         removeBuiltin(owned)
       })
+      await attempt(failure, () => {
+        const owned = skillClaim
+        skillClaim = undefined
+        removeBuiltin(owned)
+      })
+      for (const name of ['skillServiceClaim', 'toolSkillClaim'] as const) {
+        await attempt(failure, () => {
+          const owned = name === 'skillServiceClaim' ? skillServiceClaim : toolSkillClaim
+          if (name === 'skillServiceClaim') skillServiceClaim = undefined
+          else toolSkillClaim = undefined
+          removeBuiltin(owned)
+        })
+      }
 
       if (failure.failed) throw failure.error
     })
@@ -365,12 +407,30 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
       'dispose hook',
     )
     claim = claimBuiltin(ctx, id, reader.provider)
+    if (useSkills && skills !== undefined) {
+      let scopeModule: { createScope?: unknown }
+      let skillModule: { default?: unknown }
+      let toolModule: unknown
+      try {
+        scopeModule = await import('@deepseek-ai/dsh-scope') as { createScope?: unknown }
+        skillModule = await import('@deepseek-ai/dsh-skill') as { default?: unknown }
+        toolModule = await import('@deepseek-ai/dsh-tool-skill')
+      } catch {
+        throw new Error('SKILL_HOST_UNSUPPORTED: CORE_SEAM_BLOCKER: required host skill packages are unavailable')
+      }
+      if (typeof scopeModule.createScope !== 'function' || skillModule.default === undefined || toolModule === undefined) {
+        throw new Error('SKILL_HOST_UNSUPPORTED: CORE_SEAM_BLOCKER: required host skill exports are unavailable')
+      }
+      skillServiceClaim = claimBuiltin(ctx, id + '-skill-service', skillModule.default as object)
+      toolSkillClaim = claimBuiltin(ctx, id + '-tool-skill', toolModule as object)
+      skillClaim = claimBuiltin(ctx, id + '-skills', skillBinder(skills, scopeModule.createScope as ScopeFactory))
+    }
     unregister = requireRelease(
-      await ctx.agentPresets.register(presetDefinition(id, name, claim.key, withWeb, claim.builtins, programs, backendType, questions)),
+      await ctx.agentPresets.register(presetDefinition(id, name, claim.key, skillClaim?.key, skillServiceClaim?.key, toolSkillClaim?.key, withWeb, claim.builtins, programs, backendType, questions)),
       'preset registration',
     )
     if (!open) throw new Error('registration disposed')
-    const native = await acquireNative(ctx, id, programs)
+    const native = await acquireNative(ctx, id, programs, useSkills)
     if (!open) throw new Error('registration disposed')
     reader.install(native.read, native.definitions)
     selectedHook = requireRelease(

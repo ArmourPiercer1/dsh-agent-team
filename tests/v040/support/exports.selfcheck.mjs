@@ -230,7 +230,7 @@ test('the installed composition resolves both input ports without a workspace cy
 
 test('both Git clients match the release inputs before and after the independent receipt', () => {
   const products = ['package.json', 'packages/session-guard/package.json']
-  function check(released, clients, version = released ? '0.4.0' : '0.4.0-alpha.0', trial = released, repair = released, retrial = released, second = released, upgrade = released, slim = released) {
+  function check(released, clients, version = released ? '0.4.0' : '0.4.0-alpha.0', trial = released, repair = released, retrial = released, second = released, upgrade = released, slim = released, skills = released) {
     verifyEntrypoints(file => {
       const index = products.indexOf(file)
       if (index < 0) return read(file)
@@ -247,6 +247,7 @@ test('both Git clients match the release inputs before and after the independent
       if (file === 'dev/engineering/v040/deliveries/R7.5.json') return second
       if (file === 'dev/engineering/v040/deliveries/R7.6.json') return upgrade
       if (file === 'dev/engineering/v040/deliveries/R7.7.json') return slim
+      if (file === 'dev/engineering/v040/deliveries/R7.8.json') return skills
       return existsSync(file)
     })
   }
@@ -266,12 +267,16 @@ test('both Git clients match the release inputs before and after the independent
   check(false, [client, client], '0.4.0-alpha.7', true, true, true, true, true)
   check(false, [client, client], '0.4.0-alpha.8', true, true, true, true, true)
   check(false, [client, client], '0.4.0-alpha.8', true, true, true, true, true, true)
-  check(false, [client, client], '0.4.0', true, true, true, true, true, true)
-  check(true, [client, client], '0.4.1', true, true, true, true, true, true)
+  check(false, [client, client], '0.4.0-alpha.8', true, true, true, true, true, true, true)
+  check(false, [client, client], '0.4.0-alpha.9', true, true, true, true, true, true)
+  check(false, [client, client], '0.4.0-alpha.9', true, true, true, true, true, true, true)
+  check(false, [client, client], '0.4.0', true, true, true, true, true, true, true)
+  check(true, [client, client], '0.4.1', true, true, true, true, true, true, true)
   assert.throws(() => check(false, [client, client], '0.4.0-alpha.7', true, true, true), /missing earlier trial evidence/)
   assert.throws(() => check(false, [client, client], '0.4.0-alpha.8', true, true, true, true), /missing earlier trial evidence/)
-  assert.throws(() => check(false, [client, client], '0.4.0', true, true, true, true, true), /missing trial evidence/)
-  assert.throws(() => check(false, [], '0.4.0', true, true, true, true, true, true), /unexpected public entry/)
+  assert.throws(() => check(false, [client, client], '0.4.0', true, true, true, true, true, true), /missing trial evidence/)
+  assert.throws(() => check(false, [client, client], '0.4.0-alpha.9', true, true, true, true, true), /missing earlier trial evidence/)
+  assert.throws(() => check(false, [], '0.4.0', true, true, true, true, true, true, true), /unexpected public entry/)
   assert.throws(() => check(true, [], '0.4.0-alpha.0'), /cannot restore/)
   assert.throws(() => check(false, [client, client], ['0.4.0', '0.4.0-alpha.0']), /versions must match/)
   assert.throws(() => check(false, [client, client], '0.4.1'), /unexpected first Git release/)
