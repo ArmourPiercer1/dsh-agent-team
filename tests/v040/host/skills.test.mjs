@@ -7,7 +7,8 @@
   ["v040-skills-legacy","v3 through v7 teams reject runtime skill library writes","A v7 team keeps parsing and hashing but cannot mutate runtime skill libraries"],
   ["v040-skills-conflict","a member cannot mount a same-name skill from a second runtime library","Runtime mount conflicts are refused until the existing same-name mount is removed"],
   ["v040-skills-archive","an archived member's mounts keep the library in use until explicitly unmounted","Archived member mounts survive archive, block removal and can be unmounted by the owner"],
-  ["v040-skills-governance-gate","a v8 leader needs the manage-skills governance action to use skill management tools","Without the task action the leader receives no skill management tools"]
+  ["v040-skills-governance-gate","a v8 leader needs the manage-skills governance action to use skill management tools","Without the task action the leader receives no skill management tools"],
+  ["v040-skills-default","a member cannot manage skills and unregistered runtime entries follow the default policy","Member tool denial and runtime-adjustable default mounting both follow the template policy"]
 ]}]
 */
 import assert from 'node:assert/strict'
@@ -193,16 +194,24 @@ test('v3 through v7 teams reject runtime skill library writes', async () => {
 
 
 test('a member cannot manage skills and unregistered runtime entries follow the default policy', async () => {
-  await withSkills(async ({ ctx, space, leader, member, workspace, current }) => {
+  await withSkills(async ({ ctx, space, leader, member, workspace, home, current }) => {
     const denied = await callTool(ctx, member.agent, 'team_skill_status', {})
     assert.equal(denied.isError, true)
     const target = { team: leader.record.entry.team, workspace }
     const before = await space.skillStatus(target, current)
     const trunk = before.libraries[0]
+    const third = '---\nname: third-skill\ndescription: third skill\n---\n\nthird body\n'
+    const thirdDir = join(home, 'library', 'third-skill')
+    await mkdir(thirdDir, { recursive: true })
+    await writeFile(join(thirdDir, 'SKILL.md'), third)
     const added = await space.skillLibrarySet(target, {
-      id: 'second', path: trunk.path, skills: [{ name: 'probe-skill', hash: trunk.skills[0].hash }],
+      id: 'second', path: trunk.path, skills: [{ name: 'third-skill', hash: hashOf(third) }],
     }, before.revision, current, { kind: 'owner' })
     assert.ok(added.revision > before.revision)
+    const mounted = await space.memberSkillChange(target, {
+      member: member.channel.binding.member, library: 'second', name: 'third-skill', action: 'mount',
+    }, added.revision, current, { kind: 'owner' })
+    assert.ok(mounted.revision > added.revision)
   }, { defaultPolicy: 'runtime-adjustable' })
 })
 

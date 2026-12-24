@@ -7039,6 +7039,22 @@
     "evidence": [
       "test:pass"
     ],
+    "id": "v040-skills-default",
+    "name": "a member cannot manage skills and unregistered runtime entries follow the default policy",
+    "assertions": [
+      "Member tool denial and runtime-adjustable default mounting both follow the template policy"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.8",
+    "variant": "skills",
+    "evidence": [
+      "test:pass"
+    ],
     "id": "v040-skills-deny",
     "name": "builtinToolDeny removes the skill tool and its catalog from leader and member sessions",
     "assertions": [
