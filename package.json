@@ -57,6 +57,7 @@
     "@deepseek-ai/dsh-tool-bash-persistent": "0.3.0-rc.1",
     "@deepseek-ai/dsh-tool-fs": "0.3.0-rc.1",
     "@deepseek-ai/dsh-tool-fs-search": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-tool-skill": "0.3.0-rc.1",
     "@deepseek-ai/dsh-tool-web": "0.3.0-rc.1",
     "@deepseek-ai/dsh-tools": "0.3.0-rc.1",
     "@deepseek-ai/dsh-web-fetch-http": "0.3.0-rc.1",
@@ -72,7 +73,10 @@
     "@deepseek-ai/dsh-tool-fs-search": "0.3.0-rc.1",
     "@deepseek-ai/dsh-tools": "0.3.0-rc.1",
     "@deepseek-ai/dsh-llm": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-mcp-client": "0.3.0-rc.1"
+    "@deepseek-ai/dsh-mcp-client": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-scope": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-skill": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-tool-skill": "0.3.0-rc.1"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/dsh-home-paths": {
@@ -88,6 +92,15 @@
       "optional": true
     },
     "@deepseek-ai/dsh-mcp-client": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-scope": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-skill": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-tool-skill": {
       "optional": true
     }
   }
