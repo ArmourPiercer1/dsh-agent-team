@@ -1,0 +1,12 @@
+{
+  "node": "shared-skills-callback2",
+  "actor": "codex",
+  "previous": "shared-skills-callback",
+  "paths": [
+    "dev/engineering/v040/targets/callback-handoff.json"
+  ],
+  "base": "d79af9a56b84ef3453498ca1142872b1d88d184e",
+  "upstream": {
+    "shared-skills-callback": "47a5cd2e39f128b3248d59a1c8093e921bdbbd40"
+  }
+}
