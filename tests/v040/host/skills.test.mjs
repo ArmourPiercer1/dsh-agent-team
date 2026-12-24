@@ -151,6 +151,13 @@ test('skill governance refuses disabled entries, conflicts, in-use removals and 
       space.skillLibraryRemove(target, 'local', before.revision, current, owner),
       error => error instanceof Error && error.message.startsWith('SKILL_ENTRY_IN_USE'),
     )
+    await assert.rejects(
+      space.skillLibrarySet(target, {
+        id: 'local', path: before.libraries[0].path,
+        skills: [{ name: 'probe-skill', hash: 'sha256:' + 'b'.repeat(64) }],
+      }, before.revision, current, owner),
+      error => error instanceof Error && error.message.startsWith('SKILL_CONTENT_INVALID'),
+    )
     const unmounted = await space.memberSkillChange(target, { member: memberId, library: 'local', name: 'probe-skill', action: 'unmount' }, before.revision, current, owner)
     assert.ok(unmounted.revision > before.revision)
     const after = await space.skillStatus(target, current)
