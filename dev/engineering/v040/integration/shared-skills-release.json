@@ -1,0 +1,27 @@
+{
+  "node": "shared-skills-release",
+  "actor": "codex",
+  "previous": "shared-skills-plan-grant",
+  "paths": [
+    "package.json",
+    "pnpm-lock.yaml",
+    "packages/session-guard/package.json",
+    "packages/contracts/src/index.ts",
+    "packages/dsh-adapter/src/skills.ts",
+    "packages/dsh-adapter/src/preset.ts",
+    "packages/dsh-adapter/src/tools.ts",
+    "packages/dsh-adapter/src/services.ts",
+    "scripts/v040/release-version.mjs",
+    "scripts/v040/distribution.mjs",
+    "scripts/v040/targets.mjs",
+    "dev/engineering/v040/targets/release-evidence.json",
+    "tests/v040/support/release-version.selfcheck.mjs",
+    "tests/v040/support/distribution.selfcheck.mjs",
+    "tests/v040/support/exports.selfcheck.mjs",
+    "tests/v040/support/mainline.selfcheck.mjs"
+  ],
+  "base": "cde6dcc80bf62ae49f8178acbc1fc133626fc624",
+  "upstream": {
+    "shared-skills-plan-grant": "df232e7544d2d784273174b869e96e0764445963"
+  }
+}
