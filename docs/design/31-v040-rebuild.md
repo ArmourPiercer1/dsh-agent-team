@@ -1,6 +1,6 @@
 # 31　v0.4.0 架构与权限设计
 
-> 本篇承载 `04-decision-register.md` 的 6 条当前裁决（T15 #2–#7），适用范围限于重构线。
+> 本篇承载 `04-decision-register.md` 的 7 条当前裁决（T15 #2–#7、#16），适用范围限于重构线。
 
 ## 范围
 
@@ -156,6 +156,18 @@ tools:
 ## 7　支持范围与交付条件
 
 T15 #5 按产品、宿主版本、工具、后端和具体操作确认支持。两件产品必须分别从交付物单装，双装还要验证两个安装顺序与解绑。公开能力缺失时给出可复核限制，不能静默换工具或给出空白界面。试用版只承诺明列且真实通过的旅程。正式版须在干净环境通过全部承诺组合、失败对照、数据隔离和恢复，验收对象与发货对象一致。先行实现通过只证明对应组合。缺少证据时不得扩大承诺。执行顺序见[验收计划](../plans/active/v0.4.0-health/acceptance.md)。
+
+## 8　技能库与成员技能
+
+本节按 T15 #16 记录重构线的技能库与成员技能决定。蓝图 v8 是新建文档默认版本，v3–v7 继续保留各自封闭语法与哈希，但只解析 `capabilities.skills` 并不产生运行时挂载；现有解析入口见 `packages/domain/blueprint/src/blueprint-v7.ts:248`、`packages/domain/blueprint/src/v3-fields.ts:58`，版本规则见 `docs/BLUEPRINT-VERSIONS.md:7`。
+
+**蓝图声明。** v8 顶层 `skillLibraries` 是库数组：每个库有唯一 `id`、`path` 与 `skills` 清单；`path` 为绝对路径或 `~` 开头路径，清单逐项给出技能名与内容哈希。模板 `capabilities.skills` 是闭合对象：`default` 只取 `disabled` 或 `runtime-adjustable`；`entries[]` 每项包含 `library`、`name`、`availability`（`available` 或 `disabled`）和 `mountOnStart`。条目必须引用该蓝图库清单中的 `(library, name)`；`disabled` 条目拒绝 `mountOnStart: true`；模板内同一 `(library, name)` 不得重复。
+
+**有效挂载。** 条目存在于团队运行时库中才能挂载，挂载记录绑定登记时的条目哈希；蓝图作者声明库即可信，但登记、挂载、更新挂载与每次加载均校验实际正文哈希，缺失或漂移按类型化错误拒绝且不回退旧内容。显式 `available` 条目无运行时调整时由 `mountOnStart` 决定：`true` 在 member instance 创建且首个模型步骤前可见，`false` 在创建时不可见；运行时调整按“最后一次对该 member 与条目的调整”覆盖初始状态。显式 `disabled` 永不可挂载。未登记条目按模板 `default`：`disabled` 时不可挂载（包括运行时库新增条目）；`runtime-adjustable` 时初始不可见，条目登记进运行时库后可由 leader 或 owner/人类挂载。同一 member 不能同时挂载两个同名技能条目。
+
+**运行时库与库更新。** 运行时库是团队级持久记录，只登记库位置、清单、哈希及治理所需修订元数据，不保存技能正文。蓝图声明的库在团队创建时成为初始运行时库。库条目更新对团队生效但不自动切换成员挂载：已挂载记录变为 stale，目录不再列出且 `skill` 工具拒绝，直到 leader 或 owner/人类对该成员执行再次更新挂载并绑定新哈希。仍被成员挂载的库条目不能移除，必须先卸载；移除后重新添加不恢复旧挂载。运行时库新增、更新、移除与成员挂载调整都由 leader 或已核实 owner/人类执行，共享用例持久化并附 `expectedRevision`、事务写入和审计记录；成员不能调整。
+
+**授权与边界。** Leader 的技能管理权限由蓝图 v8 的团队工具与治理动作授予；owner/人类使用已核实的操作路径。两类操作者都受模板 `availability` 与 `default` 上界约束，`disabled` 与 `default: disabled` 下的未登记条目均不能挂载。授权不使用 `permissionMutationEnvelope`：该族只定义工具权限变更上界，见 `packages/runtime/src/composition/change.ts:9` 与[权限分层](23-permission-layers.md)；技能挂载不是 `read`/`write`/`execute`/`web` 效果（效果集合见 `packages/policy/src/types.ts:16`）。技能挂载不授予任何工具权限；技能正文引出的工具调用仍按现有策略判定。成员目录、`skill` 工具加载与直接调用共用同一份有效挂载视图；宿主公开技能注册服务（`@deepseek-ai/dsh-skill`，见 `package.json:52`）按成员/预设作用域隔离，全局技能提供者不得向未挂载成员泄漏；公开 seam 无法保证隔离时按 `CORE_SEAM_BLOCKER` 处理。
 
 ## 证据边界
 
