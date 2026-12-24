@@ -9,6 +9,19 @@ const errors: Record<string, string> = {
   TEAM_WORKSPACE_UNAVAILABLE: '找不到这个工作区，请重新选择。',
   TEAM_MODEL_REQUIRED: '请先在 DSH 里选择一个默认模型。',
   TEAM_MODEL_PROVIDER_UNAVAILABLE: '请先在 DSH 中配置蓝图要求的模型服务。',
+  SKILL_LIBRARY_INVALID: '技能库登记无效；请核对库 ID、路径、技能名与 sha256 哈希。',
+  SKILL_ENTRY_UNKNOWN: '运行时技能库中没有这个技能；请先保存库清单。',
+  SKILL_ENTRY_DISABLED: '该技能已在模板中禁用，不能挂载。',
+  SKILL_ENTRY_NOT_MOUNTABLE: '该模板不允许挂载此技能；请检查默认策略或登记条目。',
+  SKILL_MOUNT_MISSING: '该成员没有这个挂载；请刷新后确认。',
+  SKILL_MOUNT_CONFLICT: '该成员已挂载同名技能；请先卸载现有挂载，再挂载另一个库的条目。',
+  SKILL_MOUNT_STALE: '该挂载已过期；请先更新挂载，再加载技能。',
+  SKILL_ENTRY_IN_USE: '仍有成员挂载这个库或条目（含过期挂载和已归档成员）；请先卸载所有挂载。',
+  SKILL_REVISION_CONFLICT: '技能库修订已变化；请刷新后重试。',
+  SKILL_CONTENT_INVALID: '技能内容不可用；文件缺失、哈希不符或 frontmatter 无效。',
+  SKILL_BLUEPRINT_VERSION_REQUIRED: '只有蓝图 v8 团队支持运行时技能库与挂载。',
+  SKILL_HOST_UNSUPPORTED: '当前宿主无法保证技能隔离或缺少公开技能接口；Team 已拒绝启用技能面。',
+  SKILL_FORBIDDEN: '当前角色不能修改技能库或成员挂载。',
 }
 const BLUEPRINT_CODE = /^[A-Z][A-Z0-9_]{0,63}$/
 const BLUEPRINT_PATH_LIMIT = 200

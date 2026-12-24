@@ -133,6 +133,15 @@ export type SkillStatus = Readonly<{
     stale: boolean
     effective: boolean
   }>[]>>
+  templates?: Readonly<Record<string, Readonly<{
+    default: 'disabled' | 'runtime-adjustable'
+    entries: readonly Readonly<{
+      library: string
+      name: string
+      availability: 'available' | 'disabled'
+      mountOnStart: boolean
+    }>[]
+  }>>>
 }>
 export type Requests = {
   permissions: [Target & { member: string }, MemberRights]
