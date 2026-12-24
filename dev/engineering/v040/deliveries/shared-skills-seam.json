@@ -1,0 +1,26 @@
+{
+  "node": "shared-skills-seam",
+  "base": "7dc2a0235d4ac5e29e0beb07c73019de1ff8bfd6",
+  "commit": "617a16b2c72a19e6fff657e76f9124ed710d3aa1",
+  "paths": [
+    "scripts/v040/targets.mjs"
+  ],
+  "verifier": "Independent plan review of the public host skill seam",
+  "operations": [
+    "Approve the reviewed host skill imports @deepseek-ai/dsh-scope, @deepseek-ai/dsh-skill and @deepseek-ai/dsh-tool-skill for the Team adapter and the reviewed composition runtime dependencies before their shared implementation is handed over."
+  ],
+  "upstream": {
+    "shared-skills-plan-grant": "df232e7544d2d784273174b869e96e0764445963"
+  },
+  "actor": "codex",
+  "start": "02a619b648a4571d211c79acd043c9d55635a333",
+  "branch": "codex/v040-skills-seam-20261224",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "100 support selfchecks passed with the reviewed host export boundary prepared for the shared skill seam; no adapter imports, product runtime files or old tags changed in this handoff."
+  }
+}

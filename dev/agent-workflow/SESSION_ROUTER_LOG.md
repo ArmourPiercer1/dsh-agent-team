@@ -14647,3 +14647,7 @@ c7a982be90bd109d0daa255dfd5a0a6fd0979c8c 在隔离的 rc.1 上复现旧入口丢
 ## 2026-12-24　技能库治理计划许可
 
 - 沿共享链登记 `shared-skills-plan-grant`：独立审查通过计划提案 `7c70e79adb0566dcc94d9a58d04b929d589249f4`，建立 v0.4.0-alpha.9 / R7.8 的技能库与成员挂载治理许可；保留 alpha.3–alpha.8 与 v0.3.6 的既有回执和标签。许可记录仅更新 `operational-handoff.json`，未引入产品路径或新标签。
+
+## 2026-12-24　技能库治理宿主 seam 边界预批准
+
+- 沿共享链登记 `shared-skills-seam`：在共享技能 seam 交付前批准实现所需的公开宿主导入（`@deepseek-ai/dsh-scope`、`@deepseek-ai/dsh-skill`、`@deepseek-ai/dsh-tool-skill`）与组合层运行时依赖；保留 alpha.3–alpha.8 回执、标签与 `v0.3.6` 支持。
