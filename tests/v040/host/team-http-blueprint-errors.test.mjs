@@ -47,7 +47,7 @@ function refusal(source) {
 }
 
 test('blueprint refusals carry bounded code, path and message while other dispatch failures stay generic', async () => {
-  const invalid = refusal('---\nschemaVersion: 8\n---\n')
+  const invalid = refusal('---\nschemaVersion: 9\n---\n')
   const app = route(async request => {
     const data = request.data
     if (data.kind === 'blueprint' || data.source === 'invalid') throw invalid

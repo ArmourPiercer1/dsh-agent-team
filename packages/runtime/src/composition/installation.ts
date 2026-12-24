@@ -27,6 +27,10 @@ export async function productSpace(host: ManagedHost, runtime: TeamRuntime): Pro
     const key = runtime.installation?.bash?.capability.key
     const permits = (name: string) => canUseTeamTool(record.blueprint, link, record.state, name)
     const leader = link.role === 'leader'
+    const managesSkills = leader && teamActions(record.blueprint, link, record.state).includes('manage-skills')
+    const skillTool = (name: string) => managesSkills && permits(name)
+    const skillTarget = { team: record.entry.team, workspace: record.entry.workspace }
+    const skillActor = { kind: 'leader' as const, member: link.member }
     const ask = key && !leader && permits('team_shell_ask') &&
       teamActions(record.blueprint, link, record.state).includes('request-control') &&
       launchRequirements(snapshot, { key, context }).ok
@@ -45,6 +49,18 @@ export async function productSpace(host: ManagedHost, runtime: TeamRuntime): Pro
       } : undefined,
       wait: (leader || mayReview(session)) && permits('wait_agent') ? request => channel.wait({ ...request, close: generation.signal }) : undefined,
       ask: ask ? (input, signal) => askShell(space.live(channel), runtime.installation, input, signal) : undefined,
+      skillStatus: skillTool('team_skill_status')
+        ? () => space.skillStatus(skillTarget, generation.allowed)
+        : undefined,
+      skillLibrarySet: skillTool('team_skill_library_set')
+        ? input => space.skillLibrarySet(skillTarget, input.library, input.expectedRevision, generation.allowed, skillActor)
+        : undefined,
+      skillLibraryRemove: skillTool('team_skill_library_remove')
+        ? input => space.skillLibraryRemove(skillTarget, input.library, input.expectedRevision, generation.allowed, skillActor)
+        : undefined,
+      memberSkillChange: skillTool('team_member_skill_change')
+        ? input => space.memberSkillChange(skillTarget, input, input.expectedRevision, generation.allowed, skillActor)
+        : undefined,
     }, spec => define(spec), generation.allowed)
   })
   return space

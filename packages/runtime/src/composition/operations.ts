@@ -1,7 +1,7 @@
 import { lstat, readdir, realpath } from 'node:fs/promises'
 import { join } from 'node:path'
 import { registerPreset } from '@dsh-agent-team/dsh-adapter'
-import type { Host, Installation, Registration } from '@dsh-agent-team/dsh-adapter'
+import type { Host, Installation, Registration, SkillBinding } from '@dsh-agent-team/dsh-adapter'
 import { startStorage, type Services } from './start-storage.ts'
 import {
   resolveHostHome,
@@ -90,8 +90,8 @@ function authorizeWebOf(host: Host): WebAuthorization {
   }
 }
 
-export function registerManaged(ctx: Host, programs?: Installation): Promise<Registration> {
-  return registerPreset(ctx, 'team', authorizeWebOf(ctx), programs)
+export function registerManaged(ctx: Host, programs?: Installation, skills?: SkillBinding): Promise<Registration> {
+  return registerPreset(ctx, 'team', authorizeWebOf(ctx), programs, skills)
 }
 
 export async function webServiceStatus(web: Host['web']): Promise<WebServiceStatus> {
