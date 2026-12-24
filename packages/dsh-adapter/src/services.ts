@@ -60,6 +60,7 @@ export type Binding = Readonly<{
   teamTools?: readonly object[]
   externalTools?: ExternalTools
   allowQuestions?: boolean
+  skill?: boolean
   web?: Readonly<Partial<Record<WebName,ToolKey>>>
   current?: ()=>boolean
   // A policy can be prepared while the durable activation is still closed.

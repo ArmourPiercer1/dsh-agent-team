@@ -12,7 +12,7 @@ import { BINDING, FS, presetBinding } from './preset-binding.ts'
 import { releaseQueue } from './session-lease.ts'
 
 const ASK = 'ask_user_question'
-type NativeName = ProgramName | Mutation | typeof ASK
+type NativeName = ProgramName | Mutation | typeof ASK | 'skill'
 const READ = 'read', WEB = 'web'
 
 export type Reader = {
@@ -196,7 +196,7 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
         if (!admitted(lease)) return DENIED
         if (webName !== undefined) return webCall(lease, lease.generation.state, exec, webName) ? undefined : WEB_DENIED
         if (exec.name === ASK && ctx.questionsReady !== true) return DENIED
-        if (exec.name === ASK || exec.name === 'write' || exec.name === 'edit' || exec.name === 'grep' || exec.name === 'glob' || exec.name === 'bash') {
+        if (exec.name === ASK || exec.name === 'write' || exec.name === 'edit' || exec.name === 'grep' || exec.name === 'glob' || exec.name === 'bash' || exec.name === 'skill') {
           return !exec.host && lease.pinned.includes(exec.name) && exec.definition === installed.get(exec.name)
             ? undefined : 'managed program refused'
         }
@@ -259,6 +259,7 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
       team.install(source.teamTools, source.externalTools)
       // rc31 restrict() applies only to inherited tools. Agent-owned tools are pinned separately.
       const pinned:NativeName[] = [...machine.programs, ...mutationsFor(binding)]
+      if (installed.has('skill') && source.skill !== false) pinned.push('skill')
       if (product === 'team' && source.allowQuestions === true && ctx.questionsReady === true &&
           binding.context.subject.product === 'team' && binding.context.subject.role === 'leader' && installed.has(ASK)) {
         pinned.push(ASK)
