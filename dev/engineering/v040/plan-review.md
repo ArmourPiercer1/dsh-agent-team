@@ -1,9 +1,16 @@
-Reviewed 90d214530842ccb867a0421860fb2450bc03aebe
+# Plan review — governed skill libraries and member mounts
+
+Reviewed: 7c70e79adb0566dcc94d9a58d04b929d589249f4
+Reviewer: opencode-go/deepseek-v4.1-flash
+Integrator: codex
+Date: 2026-12-24
+
 Verdict: APPROVE
 
-- 对象与范围：提交 90d2145，父提交 `7386b3bdb0207ec09d738f2b1ec29969463beb19`；仅修改 6 个允许文件，+40/-2：[04-decision-register.md](/home/armourpiercer/projects/dsh-agent-team/.worktrees/v040-alpha8/docs/design/04-decision-register.md)、[32-v040-experience.md](/home/armourpiercer/projects/dsh-agent-team/.worktrees/v040-alpha8/docs/design/32-v040-experience.md)、[implementation.md](/home/armourpiercer/projects/dsh-agent-team/.worktrees/v040-alpha8/docs/plans/active/v0.4.0-health/implementation.md)、[ownership.json](/home/armourpiercer/projects/dsh-agent-team/.worktrees/v040-alpha8/docs/plans/active/v0.4.0-health/ownership.json)、[parallel.md](/home/armourpiercer/projects/dsh-agent-team/.worktrees/v040-alpha8/docs/plans/active/v0.4.0-health/parallel.md)、[shared.json](/home/armourpiercer/projects/dsh-agent-team/.worktrees/v040-alpha8/docs/plans/active/v0.4.0-health/shared.json)；无其他路径，单一普通提交，未见历史改写。
-- 排程校验：`node --input-type=module -e "import {schedule} from './scripts/v040/schedule.mjs'; schedule()"` 退出码 0。R7.7 存在且依赖 R7.6；R7.2 的依赖列表已含 R7.7，R7.2 条目也改为收齐 R7.1–R7.7；所有 ownership 路径及 JSON 通过校验，无未排序写冲突。
-- 归属：R7.7 路径覆盖 `package.json`、`README.md`、`AGENTS.md`、`docs/`、`dist/`、`packages/session-guard/package.json`、`packages/session-guard/dist/`、`tests/v040/`，符合要求。根 [`.gitattributes`](/home/armourpiercer/projects/dsh-agent-team/.worktrees/v040-alpha8/.gitattributes) 已加入 shared.json，计划明确由丙先在共享链交付归档规则（保留现有 eol 规则并追加 `export-ignore`）、alpha.8 版本/发布检查增量及独立审查的测试回调预批准；R7.7 不持有该文件，归属一致。
-- 既有约束：计划保留已追踪 evidence，仅排除出源码归档；完整检出 CI 与标签 workflow 使用 checkout，不受 `export-ignore` 影响；标签正则 `v0.4.0-alpha.*` 已容纳 alpha.8；`release-version`/`distribution` 在共享链中增加 R7.7→alpha.8 识别后即可衔接；R7.7 使用自己的独立复核与回执，R7.2 纳入 R7.7 并另行验收，正式版不复用试用证明；未改变产品行为或旧数据边界。
-- 必须落实的实现条件（非阻塞）：当前 [sources.test.mjs](/home/armourpiercer/projects/dsh-agent-team/.worktrees/v040-alpha8/tests/v040/maintainability/sources.test.mjs) 的 `git archive HEAD -- docs scripts packages tests .agents` 在 `export-ignore` 后会失去这些目录，计划已点名该文件并要求独立审查的回调预批准；实施时须按现行单回调机制登记旧/新摘要并先随共享链落地。丁须独立核对归档体积、两包内容及源码/归档/Release 字节一致与真实 `github:` 安装；仅在 alpha.8 验证通过后才删除其余旧标签及对应 Release，保留 `v0.3.6`，且只按验证结果操作标签指向，不快进/强推、不移动标签。
-- 结论：未发现阻塞性矛盾、缺主路径或会必然失败的门禁， APPROVE。
+The six-file proposal was reviewed against the confirmed product semantics and the v0.4.0 rebuild constraints. The parent is 6b0b2ddba; the submission changes only 04-decision-register.md, 32-v040-experience.md, implementation.md, ownership.json, parallel.md, and shared.json. Design 31 and the working expansion document are not changed or relied upon.
+
+Verified: T15 #16 and design 32 carry the v8 library/template policy, runtime-adjustable default, per-entry revision staleness, explicit update mount, remove-in-use refusal, duplicate-name rule, v3–v7 parse/hash-only behavior, leader/owner authorization without permissionMutationEnvelope, no tool permission grant, no skill bodies persisted, and public host isolation/refusal behavior. The implementation plan defines v8 closed fields and hashes, path and SKILL.md safety, fixed error codes, single aggregate revision and audit events, transaction-external hash checks, lifecycle and initial-mount failure semantics, fixed leader tools and manage-skills action, owner UI, host peer/externalization requirements, live/cold human catalog checks, and alpha.9 independent acceptance. Schedule structure validation passes with R7.8 included.
+
+Resolved during review: plan-transition file-set mismatch, stale-by-hash-only behavior, v8 version gate and empty legacy state, exact v8 schema/hash/path contract, authorization matrix and UI entry, host profile isolation checks, aggregate revision and audit atomicity, design landing (32 instead of 31), and no author-supplied library hash field.
+
+Remaining scope: S0 live/cold `skills/list`, installed-package scope identity, global profile negative controls, and real host integration are implementation prerequisites and must be verified in the implementation branch; they are not claimed as complete by this plan review.
