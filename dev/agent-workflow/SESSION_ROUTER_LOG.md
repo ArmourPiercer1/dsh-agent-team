@@ -14659,3 +14659,7 @@ c7a982be90bd109d0daa255dfd5a0a6fd0979c8c 在隔离的 rc.1 上复现旧入口丢
 ## 2026-12-24　技能库治理 v8 默认蓝图测试回调预批准
 
 - 沿共享链登记 `shared-skills-callback`：独立审查通过 `v040-independent-blueprint-grammar` 测试体更新，仅把 `writeBlueprint` 默认版本改为 v8 后的预期值（字节摘要、内容哈希、版本与 v9 拒绝探测）同步，不削弱断言；保留 alpha.3–alpha.8 回执、标签与 `v0.3.6` 支持。
+
+## 2026-12-24　R7.8 技能库与成员挂载交付
+
+- 交付 R7.8 实现提交 `be26f95c856da96750ebb4a3e5a21098f55600ea`（自 R7.8 分配提交 `21d2f4d16`）：蓝图 v8 技能库与模板策略、团队技能记录与过期/冲突/审计/生命周期、leader 工具与 `manage-skills` 治理动作、owner HTTP/UI 控制面、隔离宿主技能 seam 与 alpha.9 两包重建。独立复核与测试通过；旧标签 `v0.3.6`/`v0.4.0-alpha.8` 与其回执保留。

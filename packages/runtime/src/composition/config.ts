@@ -61,6 +61,7 @@ export type TeamRuntime = Readonly<{
   startTask(sessionId: string, mode: TeamTaskMode): TeamOpened
   restore(sessionId: string, instanceId: string): TeamOpened
   legacy: LegacyTeamArchive
+  skillBinding?: Readonly<{ notify(agentId?: string): void }>
   diagnostics(): TeamRuntimeDiagnostics
   dispose(): Promise<void>
 }>
@@ -93,6 +94,7 @@ export type TeamOperations = Readonly<{
   startTask(sessionId: string, mode: TeamTaskMode): TeamOpened
   restore(sessionId: string, instanceId: string): TeamOpened
   legacy: LegacyTeamArchive
+  skillBinding?: Readonly<{ notify(agentId?: string): void }>
   diagnostics(): TeamRuntimeDiagnostics
   shutdown(): Promise<void>
 }>

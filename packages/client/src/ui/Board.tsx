@@ -3,6 +3,7 @@ import { MemberActions } from './MemberActions.tsx'
 import { Intervention, reviewStyles, decisionLabel } from './TeamInterventions.tsx'
 import { TeamView, type View } from './TeamView.tsx'
 import { TeamEvents } from './TeamEvents.tsx'
+import { SkillsPanel } from './SkillsPanel.tsx'
 import { WorkPulse } from './WorkPulse.tsx'
 import { Invite } from './Invite.tsx'
 import { MemberList, people } from './MemberList.tsx'
@@ -117,6 +118,7 @@ export function Board({
         overview={(show, expanded) => (
           <>
             {mode === 'info' && <TeamBoundaries team={team} close={dismiss} />}
+            {leader && <SkillsPanel team={team} online={online} refresh={refresh} />}
             <WorkPulse
               samples={team.samples}
               members={active}

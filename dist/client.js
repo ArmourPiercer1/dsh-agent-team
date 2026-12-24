@@ -33,7 +33,20 @@ var teamUi = (function(exports, react) {
 		TEAM_POLICY_UNAVAILABLE: "蓝图需要当前环境无法提供的工具或权限，请核对配置。",
 		TEAM_WORKSPACE_UNAVAILABLE: "找不到这个工作区，请重新选择。",
 		TEAM_MODEL_REQUIRED: "请先在 DSH 里选择一个默认模型。",
-		TEAM_MODEL_PROVIDER_UNAVAILABLE: "请先在 DSH 中配置蓝图要求的模型服务。"
+		TEAM_MODEL_PROVIDER_UNAVAILABLE: "请先在 DSH 中配置蓝图要求的模型服务。",
+		SKILL_LIBRARY_INVALID: "技能库登记无效；请核对库 ID、路径、技能名与 sha256 哈希。",
+		SKILL_ENTRY_UNKNOWN: "运行时技能库中没有这个技能；请先保存库清单。",
+		SKILL_ENTRY_DISABLED: "该技能已在模板中禁用，不能挂载。",
+		SKILL_ENTRY_NOT_MOUNTABLE: "该模板不允许挂载此技能；请检查默认策略或登记条目。",
+		SKILL_MOUNT_MISSING: "该成员没有这个挂载；请刷新后确认。",
+		SKILL_MOUNT_CONFLICT: "该成员已挂载同名技能；请先卸载现有挂载，再挂载另一个库的条目。",
+		SKILL_MOUNT_STALE: "该挂载已过期；请先更新挂载，再加载技能。",
+		SKILL_ENTRY_IN_USE: "仍有成员挂载这个库或条目（含过期挂载和已归档成员）；请先卸载所有挂载。",
+		SKILL_REVISION_CONFLICT: "技能库修订已变化；请刷新后重试。",
+		SKILL_CONTENT_INVALID: "技能内容不可用；文件缺失、哈希不符或 frontmatter 无效。",
+		SKILL_BLUEPRINT_VERSION_REQUIRED: "只有蓝图 v8 团队支持运行时技能库与挂载。",
+		SKILL_HOST_UNSUPPORTED: "当前宿主无法保证技能隔离或缺少公开技能接口；Team 已拒绝启用技能面。",
+		SKILL_FORBIDDEN: "当前角色不能修改技能库或成员挂载。"
 	};
 	const BLUEPRINT_CODE = /^[A-Z][A-Z0-9_]{0,63}$/;
 	const BLUEPRINT_PATH_LIMIT = 200;
@@ -1434,6 +1447,192 @@ var teamUi = (function(exports, react) {
 		}, "加载更多"), events.length === 100 && /* @__PURE__ */ react.createElement("p", { className: "crew-empty" }, "仅显示最近 100 条事件。"));
 	}
 	//#endregion
+	//#region packages/client/src/ui/SkillsPanel.tsx
+	const styles$1 = `.team-skills{margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:8px}
+.team-skills h2{font-size:14px;margin:0 0 8px}
+.team-skills fieldset{border:0;padding:0;margin:8px 0}
+.team-skills label{display:block;font-size:12px;margin:4px 0}
+.team-skills input,.team-skills textarea,.team-skills select{font:inherit;font-size:12px;max-width:100%}
+.team-skills textarea{width:100%;min-height:60px}
+.team-skills .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}
+.team-skills .stale{color:#b45309}.team-skills .disabled{color:#6b7280}.team-skills .error{color:#b91c1c}
+.team-skills button{font:inherit;font-size:12px}`;
+	function emptyForm() {
+		return {
+			id: "",
+			path: "",
+			skills: []
+		};
+	}
+	function SkillsPanel({ team, online, refresh }) {
+		const [status, setStatus] = react.useState(null);
+		const [error, setError] = react.useState("");
+		const [busy, setBusy] = react.useState(false);
+		const [reload, bump] = react.useState(0);
+		const [form, edit] = react.useState(emptyForm);
+		const [skillsJson, setSkillsJson] = react.useState("[]");
+		const [member, setMember] = react.useState("");
+		const [library, setLibrary] = react.useState("");
+		const [name, setName] = react.useState("");
+		const { team: id, workspace } = team;
+		react.useEffect(() => {
+			if (!online) return;
+			const controller = new AbortController();
+			rpc("skills", {
+				team: id,
+				workspace
+			}, controller.signal).then((value) => {
+				if (!controller.signal.aborted) {
+					setStatus(value);
+					setError("");
+				}
+			}, (cause) => {
+				if (!controller.signal.aborted) setError(reason(cause));
+			});
+			return () => controller.abort();
+		}, [
+			id,
+			workspace,
+			online,
+			reload
+		]);
+		async function act(operation) {
+			if (busy || !online) return;
+			setBusy(true);
+			setError("");
+			try {
+				await operation();
+				bump((value) => value + 1);
+				refresh();
+			} catch (cause) {
+				setError(reason(cause));
+			} finally {
+				setBusy(false);
+			}
+		}
+		const revision = status?.revision ?? 0;
+		const libraries = status?.libraries ?? [];
+		const members = Object.entries(status?.members ?? {});
+		function saveLibrary() {
+			let skills;
+			try {
+				skills = JSON.parse(skillsJson);
+			} catch {
+				setError("技能清单不是合法 JSON");
+				return;
+			}
+			if (!Array.isArray(skills)) {
+				setError("技能清单必须是数组");
+				return;
+			}
+			return act(() => rpc("skill-library-set", {
+				team: id,
+				workspace,
+				revision,
+				library: {
+					id: form.id,
+					path: form.path,
+					skills
+				}
+			}));
+		}
+		function removeLibrary(libraryId) {
+			return act(() => rpc("skill-library-remove", {
+				team: id,
+				workspace,
+				revision,
+				library: libraryId
+			}));
+		}
+		function changeMemberSkill(action, target, libraryId, skill) {
+			return act(() => rpc("member-skill-change", {
+				team: id,
+				workspace,
+				revision,
+				member: target,
+				library: libraryId,
+				name: skill,
+				action
+			}));
+		}
+		return /* @__PURE__ */ react.createElement("section", {
+			className: "team-skills",
+			"aria-label": "技能管理"
+		}, /* @__PURE__ */ react.createElement("style", null, styles$1), /* @__PURE__ */ react.createElement("h2", null, "技能库与成员挂载"), !online && /* @__PURE__ */ react.createElement("p", null, "离线时不加载或更改技能。"), error && /* @__PURE__ */ react.createElement("p", {
+			className: "error",
+			role: "alert"
+		}, error), /* @__PURE__ */ react.createElement("p", null, "运行时修订：", status?.revision ?? "未加载"), libraries.map((item) => /* @__PURE__ */ react.createElement("div", {
+			key: item.id,
+			className: "row",
+			"aria-label": "技能库 " + item.id
+		}, /* @__PURE__ */ react.createElement("strong", null, item.id), /* @__PURE__ */ react.createElement("code", null, item.path), /* @__PURE__ */ react.createElement("span", null, item.digest.slice(0, 19), "…"), /* @__PURE__ */ react.createElement("button", {
+			type: "button",
+			disabled: busy || !online,
+			onClick: () => void removeLibrary(item.id)
+		}, "移除库"), /* @__PURE__ */ react.createElement("ul", null, item.skills.map((skill) => /* @__PURE__ */ react.createElement("li", { key: skill.name }, /* @__PURE__ */ react.createElement("code", null, skill.name), " · ", skill.hash.slice(0, 19), "… · 修订 ", skill.revision))))), status && libraries.length === 0 && /* @__PURE__ */ react.createElement("p", null, "运行时还没有技能库。"), status?.templates && Object.keys(status.templates).length > 0 && /* @__PURE__ */ react.createElement("fieldset", null, /* @__PURE__ */ react.createElement("legend", null, "模板技能策略"), Object.entries(status.templates).map(([templateId, policy]) => /* @__PURE__ */ react.createElement("div", {
+			key: templateId,
+			className: "row",
+			"aria-label": "模板策略 " + templateId
+		}, /* @__PURE__ */ react.createElement("strong", null, team.roles.find((role) => role.id === templateId)?.title ?? templateId), /* @__PURE__ */ react.createElement("span", null, "未登记条目：", policy.default === "disabled" ? "禁用" : "运行时调整"), policy.entries.length === 0 && /* @__PURE__ */ react.createElement("span", null, "没有登记条目"), policy.entries.map((entry) => /* @__PURE__ */ react.createElement("span", {
+			key: entry.library + "/" + entry.name,
+			className: entry.availability === "disabled" ? "disabled" : void 0
+		}, entry.availability === "disabled" ? "禁用" : entry.mountOnStart ? "初始挂载" : "可用", " ", /* @__PURE__ */ react.createElement("code", null, entry.library, "/", entry.name)))))), /* @__PURE__ */ react.createElement("fieldset", null, /* @__PURE__ */ react.createElement("legend", null, "新增或替换运行时库"), /* @__PURE__ */ react.createElement("label", null, "库 ID ", /* @__PURE__ */ react.createElement("input", {
+			value: form.id,
+			onChange: (event) => edit({
+				...form,
+				id: event.target.value
+			})
+		})), /* @__PURE__ */ react.createElement("label", null, "库位置 ", /* @__PURE__ */ react.createElement("input", {
+			value: form.path,
+			onChange: (event) => edit({
+				...form,
+				path: event.target.value
+			})
+		})), /* @__PURE__ */ react.createElement("label", null, "技能清单 JSON ", /* @__PURE__ */ react.createElement("textarea", {
+			value: skillsJson,
+			onChange: (event) => setSkillsJson(event.target.value)
+		})), /* @__PURE__ */ react.createElement("button", {
+			type: "button",
+			disabled: busy || !online,
+			onClick: () => void saveLibrary()
+		}, "保存库")), /* @__PURE__ */ react.createElement("fieldset", null, /* @__PURE__ */ react.createElement("legend", null, "成员挂载"), members.map(([who, mounts]) => /* @__PURE__ */ react.createElement("div", {
+			key: who,
+			className: "row"
+		}, /* @__PURE__ */ react.createElement("strong", null, who), mounts.length === 0 && /* @__PURE__ */ react.createElement("span", null, "没有挂载"), mounts.map((mount) => /* @__PURE__ */ react.createElement("span", {
+			key: mount.library + "/" + mount.name,
+			className: mount.stale ? "stale" : void 0
+		}, /* @__PURE__ */ react.createElement("code", null, mount.name), " @ ", mount.library, " ", mount.stale ? "（过期，需更新挂载）" : "（有效）", /* @__PURE__ */ react.createElement("button", {
+			type: "button",
+			disabled: busy || !online || mount.effective === true,
+			onClick: () => void changeMemberSkill("update", who, mount.library, mount.name)
+		}, "更新挂载"), /* @__PURE__ */ react.createElement("button", {
+			type: "button",
+			disabled: busy || !online,
+			onClick: () => void changeMemberSkill("unmount", who, mount.library, mount.name)
+		}, "卸载"))))), /* @__PURE__ */ react.createElement("div", { className: "row" }, /* @__PURE__ */ react.createElement("input", {
+			"aria-label": "成员 ID",
+			placeholder: "成员 ID",
+			value: member,
+			onChange: (event) => setMember(event.target.value)
+		}), /* @__PURE__ */ react.createElement("select", {
+			"aria-label": "运行时库",
+			value: library,
+			onChange: (event) => setLibrary(event.target.value)
+		}, /* @__PURE__ */ react.createElement("option", { value: "" }, "选择库"), libraries.map((item) => /* @__PURE__ */ react.createElement("option", {
+			key: item.id,
+			value: item.id
+		}, item.id))), /* @__PURE__ */ react.createElement("input", {
+			"aria-label": "技能名",
+			placeholder: "技能名",
+			value: name,
+			onChange: (event) => setName(event.target.value)
+		}), /* @__PURE__ */ react.createElement("button", {
+			type: "button",
+			disabled: busy || !online,
+			onClick: () => void changeMemberSkill("mount", member, library, name)
+		}, "挂载"))));
+	}
+	//#endregion
 	//#region packages/client/src/ui/WorkPulse.tsx
 	const clock = new Intl.DateTimeFormat("zh-CN", {
 		hour: "2-digit",
@@ -1797,6 +1996,10 @@ var teamUi = (function(exports, react) {
 			overview: (show, expanded) => /* @__PURE__ */ react.createElement(react.Fragment, null, mode === "info" && /* @__PURE__ */ react.createElement(TeamBoundaries, {
 				team,
 				close: dismiss
+			}), leader && /* @__PURE__ */ react.createElement(SkillsPanel, {
+				team,
+				online,
+				refresh
 			}), /* @__PURE__ */ react.createElement(WorkPulse, {
 				samples: team.samples,
 				members: active,

@@ -1,0 +1,95 @@
+{
+  "node": "R7.8",
+  "base": "7d424ae86c8eee305b9e85bf979846d51cb7a263",
+  "start": "21d2f4d1652a17c037fd6da79ae6aeadab7ac452",
+  "commit": "be26f95c856da96750ebb4a3e5a21098f55600ea",
+  "paths": [
+    "dev/engineering/v040/required-identity.json",
+    "dist/client.js",
+    "dist/index.mjs",
+    "docs/BLUEPRINT-VERSIONS.md",
+    "docs/INSTALL.en.md",
+    "docs/INSTALL.md",
+    "docs/STATUS.md",
+    "docs/developer/v040-issues.md",
+    "docs/developer/v040-trial.md",
+    "package.json",
+    "packages/client/src/ui/Board.tsx",
+    "packages/client/src/ui/SkillsPanel.tsx",
+    "packages/client/src/ui/gateway.ts",
+    "packages/contracts/src/index.ts",
+    "packages/domain/blueprint/src/blueprint-v8.ts",
+    "packages/domain/blueprint/src/decode.ts",
+    "packages/runtime/src/application/skills.ts",
+    "packages/runtime/src/application/work.ts",
+    "packages/runtime/src/composition/config.ts",
+    "packages/runtime/src/composition/installation.ts",
+    "packages/runtime/src/composition/lifecycle.ts",
+    "packages/runtime/src/composition/operations.ts",
+    "packages/runtime/src/composition/skill-binding.ts",
+    "packages/runtime/src/composition/team-commands.ts",
+    "packages/runtime/src/composition/team-http.ts",
+    "packages/runtime/src/composition/team-policy.ts",
+    "packages/runtime/src/composition/team-record.ts",
+    "packages/runtime/src/composition/team-roles.ts",
+    "packages/runtime/src/composition/team-space.ts",
+    "packages/session-guard/package.json",
+    "packages/tools/src/operations.ts",
+    "packages/tools/src/skills.ts",
+    "packages/tools/src/tools.ts",
+    "tests/v040/domain/blueprint.test.ts",
+    "tests/v040/domain/skills.test.ts",
+    "tests/v040/host/skills.test.mjs"
+  ],
+  "version": "0.4.0-alpha.9",
+  "authors": [
+    "codex:/root"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash:independent-alpha9",
+  "operations": [
+    "Add v8 skill libraries and structured template skill policy with closed validation, preserved v3-v7 parsing/hashing, and writeBlueprint default v8.",
+    "Add team-scoped skill records with single revision, stale mounts, explicit update, in-use removal refusal, conflict checks, audit append, archive retention and terminate clearing.",
+    "Expose leader skill management tools under manage-skills, owner HTTP and UI controls, typed SKILL errors, template policy and conflict guidance.",
+    "Wire the isolated per-agent host skill seam with invalidation, builtinToolDeny, host refusal diagnostics, optional host peers and rebuilt alpha.9 bundles."
+  ],
+  "upstream": {
+    "R7.7": "49fe91f8634562157e6e51af9caafa830c8ec96e"
+  },
+  "actor": "codex",
+  "branch": "codex/v040-skills-impl-linear2-20261225",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0, DSH 0.3.0-rc.1 (rc31)",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs",
+      "node --test tests/v040/domain/*.test.ts tests/v040/host/skills.test.mjs",
+      "node scripts/v040/build.mjs",
+      "node --input-type=module -e \"import {inspect} from './scripts/v040/architecture.mjs'; inspect(null)\"",
+      "git diff --check"
+    ],
+    "observed": "Support selfchecks 100/100 and domain/host skill tests 21/21 pass; architecture check passes; new owner UI policy display is covered by host status tests. Independent review approved the implementation and the separate v8-default blueprint test callback."
+  },
+  "judgment": {
+    "role": "independent",
+    "reviewer": "opencode-go/deepseek-v4.1-flash:independent-alpha9",
+    "commit": "be26f95c856da96750ebb4a3e5a21098f55600ea",
+    "verdict": "pass",
+    "digests": {
+      "team": "638fbe9a7e36b2e341678740a5523f7baf93829bc006feb0767dbac3a4c24118",
+      "guard": "576f22b146f462a92464ffc3b03e96b926e8fe8398c1bb25dee440a6b9508ee0"
+    },
+    "evidence": {
+      "attempt": "alpha9-independent-verify",
+      "host": "DSH 0.3.0-rc.1 (rc31)",
+      "commands": [
+        "node --test tests/v040/support/*.selfcheck.mjs",
+        "node --test tests/v040/domain/*.test.ts tests/v040/host/skills.test.mjs",
+        "node scripts/v040/build.mjs",
+        "node --input-type=module -e \"import {inspect} from './scripts/v040/architecture.mjs'; inspect(null)\"",
+        "git diff --check"
+      ],
+      "observed": "Independent review of be26f95c856da96750ebb4a3e5a21098f55600ea approved the R7.8 implementation: support selfchecks 100/0, domain and host skill tests 21/0, build digests team 638fbe9a7e36b2e341678740a5523f7baf93829bc006feb0767dbac3a4c24118 and guard 576f22b146f462a92464ffc3b03e96b926e8fe8398c1bb25dee440a6b9508ee0, architecture ok, and built dist bytes match the candidate. The reviewer confirmed the previously reported UI policy defect is resolved and remaining test-matrix items are non-blocking follow-up. At the PR merge head the target also carries the independently approved v8-default blueprint callback and the target rebuilt guard dist."
+    },
+    "rerun": "node scripts/v040/build.mjs && node --test tests/v040/support/*.selfcheck.mjs && node --test tests/v040/domain/*.test.ts tests/v040/host/skills.test.mjs"
+  }
+}

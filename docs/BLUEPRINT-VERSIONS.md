@@ -8,7 +8,7 @@ Each saved source declares exactly one integer `schemaVersion`. The version sele
 
 Use the following version when creating a team or authoring a new revision.
 
-**Recommended version for new documents: `6`.** Versions 3, 4 and 5 remain accepted. Versions 1 and 2 are retired.
+**Recommended version for new documents: `8`.** Versions 3 through 7 remain accepted. Versions 1 and 2 are retired.
 
 ### Choosing a sandbox
 
@@ -33,6 +33,8 @@ To change the backend for an existing design, create a new revision. A team keep
 
 | Version | Fields and runtime consequences | Example |
 | --- | --- | --- |
+| **8** | Adds optional `skillLibraries` (unique library id, absolute or `~/` path, skill inventory with `SKILL.md` content hashes) and replaces template `capabilities.skills` with a closed policy: `default` (`disabled` or `runtime-adjustable`) and `entries` (`library`, `name`, `availability`, optional `mountOnStart`). v3–v7 documents keep parsing and hashing as before and create no runtime skill mounts. | A v7 document with `skillLibraries` added and template policies authored as structured `capabilities.skills`. |
+| **7** | Adds optional per-template `toolRestrictions` under `memberIoCeilings`. | A v6 document with narrowed tool restrictions. |
 | **6** | Adds optional `sandboxBackend`. Strong validation checks declared process policies against the selected backend. | [Trial revision 5](trial/trial-team.v6.yaml) |
 | **5** | Adds optional `reviewRouting`. When enabled, ordinary approvals go to the named Officer subject to the declared Leader exceptions. | [Trial revision 4](trial/trial-team.v5.yaml) |
 | **4** | Adds optional `toolBindings` and `memberIoCeilings`. A governed member needs a ceiling. A process call needs both execution authorization and an execution boundary. | Omit `reviewRouting` from the v5 example and give the document a new revision. |

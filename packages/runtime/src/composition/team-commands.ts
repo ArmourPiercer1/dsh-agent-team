@@ -145,5 +145,48 @@ export function teamCommands(space: TeamSpace, inspect?: () => Promise<Diagnosti
           data.member === undefined ? undefined : text(data.member)))
       },
     },
+    {
+      name: 'skills', fields: ['workspace', 'team'],
+      run(data, current) { return space.skillStatus(target(data), current) },
+    },
+    {
+      name: 'skill-library-set', fields: ['workspace', 'team', 'revision', 'library'],
+      async run(data, current) {
+        const revision = data.revision
+        if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0) {
+          throw new Error('invalid skill revision')
+        }
+        return space.skillLibrarySet(target(data), data.library, revision, current, { kind: 'owner' })
+      },
+    },
+    {
+      name: 'skill-library-remove', fields: ['workspace', 'team', 'revision', 'library'],
+      async run(data, current) {
+        const revision = data.revision
+        if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0) {
+          throw new Error('invalid skill revision')
+        }
+        return space.skillLibraryRemove(target(data), text(data.library), revision, current, { kind: 'owner' })
+      },
+    },
+    {
+      name: 'member-skill-change',
+      fields: ['workspace', 'team', 'revision', 'member', 'library', 'name', 'action'],
+      async run(data, current) {
+        const { revision, action } = data
+        if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0) {
+          throw new Error('invalid skill revision')
+        }
+        if (action !== 'mount' && action !== 'update' && action !== 'unmount') {
+          throw new Error('invalid member skill action')
+        }
+        return space.memberSkillChange(target(data), {
+          member: text(data.member),
+          library: text(data.library),
+          name: text(data.name),
+          action,
+        }, revision, current, { kind: 'owner' })
+      },
+    },
   ] satisfies Command[])
 }
