@@ -126,8 +126,11 @@ export function registerTeamHttp(host: Host, dispatch: Dispatch, ready: () => bo
         if (!current()) return deny()
         const blueprint = blueprintFailure(error)
         if (blueprint) return send(409, { error: 'TEAM_BLUEPRINT_INVALID', ...blueprint })
-        const code = error instanceof Error ? error.message : ''
+        const code = error instanceof Error && typeof (error as unknown as { code?: unknown }).code === 'string'
+          ? (error as unknown as { code: string }).code
+          : (error instanceof Error ? error.message : '')
         const known = /^(?:TEAM_MODEL|MODEL_)[A-Z_]+$/.test(code) ||
+          /^SKILL_[A-Z_]+$/.test(code) ||
           ['TEAM_LEGACY_HOME', 'TEAM_LEGACY_CONFLICT', 'TEAM_MEMBERS_CHANGED', 'TEAM_POLICY_UNAVAILABLE', 'TEAM_WORKSPACE_UNAVAILABLE'].includes(code)
         send(409, { error: known ? code : 'TEAM_ACTION_UNAVAILABLE' })
       }

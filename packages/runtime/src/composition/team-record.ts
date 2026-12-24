@@ -1,7 +1,10 @@
 import { officerOccupied } from './officer.ts'
 import { randomUUID } from 'node:crypto'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 import type { Blueprint, TeamState } from '@dsh-agent-team/domain'
 import type { Link, Repository, Transaction } from '@dsh-agent-team/storage'
+import { initializeMemberSkills, initializeTeamSkills } from '@dsh-agent-team/runtime/application/skills'
 import { createBlueprintCatalog } from './catalog.ts'
 import { isRecord } from './config.ts'
 import { createTeamDirectory, type DirectoryEntry } from './directory.ts'
@@ -20,6 +23,7 @@ export type TeamRecord = Readonly<{
 type Confirmation = Readonly<{ current(): boolean; wasJustCreated(id: string): boolean }>
 const within = (tx: Transaction): Repository => ({ transaction: run => run(tx) })
 const pointer = (team: string, member: string) => 'dsh.member-session.v1:' + team + ':' + member
+const skillPath = (path: string): string => path.startsWith('~/') ? join(homedir(), path.slice(2)) : path
 
 export function quotaOf(
   blueprint: Blueprint,
@@ -49,6 +53,7 @@ export function recordTeam(
     const scope = within(tx)
     const { team, leaderSessionId: sessionId, instanceId } = entry
     const { blueprint } = createBlueprintCatalog(scope).create(team, source, plan.preview)
+    initializeTeamSkills(tx, team, blueprint, skillPath)
     const templates = plan.preview.templates.filter(t => t.role === 'member').map(t => t.templateId)
     const member = plan.preview.templates.find(t => t.role === 'leader')?.templateId
     if (!member || templates.includes(member)) throw new Error('missing or duplicated leader')
@@ -101,6 +106,7 @@ export function recordMember(
       member,
       template,
     })
+    initializeMemberSkills(tx, team, latest.blueprint, member, template, skillPath)
     const link = tx.binding(sessionId)
     if (
       link?.role !== 'member' ||

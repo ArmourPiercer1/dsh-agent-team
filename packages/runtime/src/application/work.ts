@@ -1,4 +1,5 @@
 import { createTeam, evolve, DomainError } from '@dsh-agent-team/domain'
+import { clearMemberMounts } from './skills.ts'
 import type { Assignment, Member, MemberAction, TeamState } from '@dsh-agent-team/domain'
 
 export type WorkBinding = Readonly<{
@@ -262,6 +263,10 @@ export function createWorkService(
     }
     if (team.revision !== expectedRevision) fail('STALE_REVISION', 'stale team revision')
     const next = evolve(team, action)
+    if (action.kind === 'terminate') {
+      const member = next.members.find(candidate => candidate.id === action.id)
+      if (member?.status === 'DISPOSED') clearMemberMounts(tx, team.id, action.id)
+    }
     let nextIndex: Index | null = null
     if (action.kind === 'finish') {
       const assignment = next.members.flatMap(member => member.history).find(item => item.work === action.work)

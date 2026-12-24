@@ -31,6 +31,7 @@ import type {
   WebServiceStatus,
 } from './config.ts'
 import { createTeamOperations, registerManaged, webStatusOf } from './operations.ts'
+import { createSkillBinding } from './skill-binding.ts'
 import { inspectLegacyTeam, type LegacyTeamArchive } from './legacy-team.ts'
 import { installLegacyArchiveGuard } from './legacy-sessions.ts'
 
@@ -181,10 +182,11 @@ export function startTeam(ctx: Host, options?: TeamStartOptions): TeamController
         }
         let registration: Registration
         let programs: Installation | undefined
+        const skills = createSkillBinding(() => operations)
         try {
           programs = teamInstallation(await preparePrograms(config.home))
           if (stopRequested) return
-          registration = await registerManaged(host, programs)
+          registration = await registerManaged(host, programs, skills)
         } catch (cause) {
           if (isTeamCompositionError(cause)) throw cause
           return failTeam('TEAM_PRESET_UNAVAILABLE', 'preset', 'team preset registration failed', cause)
@@ -198,6 +200,7 @@ export function startTeam(ctx: Host, options?: TeamStartOptions): TeamController
           config: created.config,
           installation: programs,
           registration,
+          skillBinding: skills,
           workspaceStore: created.workspaceStore,
           startTask: created.startTask,
           restore: created.restore,
