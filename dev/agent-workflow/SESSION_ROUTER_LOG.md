@@ -14643,3 +14643,7 @@ c7a982be90bd109d0daa255dfd5a0a6fd0979c8c 在隔离的 rc.1 上复现旧入口丢
 ## 2026-12-24　alpha.8 归档精简交付（R7.7）
 
 - 交付 R7.7 实现提交 `49fe91f8634562157e6e51af9caafa830c8ec96e`：版本清单升至 `0.4.0-alpha.8`，安装/状态/试用/问题文档更新，沿用 alpha.7 产品行为与旧数据边界。根 `.gitattributes` 与测试回调修复使 GitHub 源码归档从约 414 MiB 解包树降至约 1.6 MB，实际 `github:` 安装与 rc31 Web 启动已独立复核；完整仓库、CI 与 evidence 保留。发布后按用户要求只保留 `v0.3.6` 与 `v0.4.0-alpha.8` 两个标签。
+
+## 2026-12-24　技能库治理计划许可
+
+- 沿共享链登记 `shared-skills-plan-grant`：独立审查通过计划提案 `7c70e79adb0566dcc94d9a58d04b929d589249f4`，建立 v0.4.0-alpha.9 / R7.8 的技能库与成员挂载治理许可；保留 alpha.3–alpha.8 与 v0.3.6 的既有回执和标签。许可记录仅更新 `operational-handoff.json`，未引入产品路径或新标签。
