@@ -1,0 +1,26 @@
+{
+  "node": "shared-skills-callback",
+  "base": "2d816930f51a617417e808bc4e34395685eab368",
+  "commit": "47a5cd2e39f128b3248d59a1c8093e921bdbbd40",
+  "paths": [
+    "dev/engineering/v040/targets/callback-handoff.json"
+  ],
+  "verifier": "Independent review of the v8 default blueprint test body update",
+  "operations": [
+    "Approve the existing v040-independent-blueprint-grammar test body change that updates writeBlueprint's v8 default expectations without removing or weakening any assertion."
+  ],
+  "upstream": {
+    "shared-skills-release": "540c631716f01ff0fcbd90fee7d4d392ca989887"
+  },
+  "actor": "codex",
+  "start": "4f3fe405bdba4825ffc4b6acc9a30a01bf8a04df",
+  "branch": "codex/v040-skills-callback-20261225",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "100 support selfchecks passed with the independently reviewed v8 default blueprint test callback recorded; no product runtime files, test bodies, tags or prior receipts changed in this handoff."
+  }
+}
