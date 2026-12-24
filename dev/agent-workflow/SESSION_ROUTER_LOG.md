@@ -14647,3 +14647,7 @@ c7a982be90bd109d0daa255dfd5a0a6fd0979c8c 在隔离的 rc.1 上复现旧入口丢
 ## 2026-12-24　技能库治理计划许可
 
 - 沿共享链登记 `shared-skills-plan-grant`：独立审查通过计划提案 `7c70e79adb0566dcc94d9a58d04b929d589249f4`，建立 v0.4.0-alpha.9 / R7.8 的技能库与成员挂载治理许可；保留 alpha.3–alpha.8 与 v0.3.6 的既有回执和标签。许可记录仅更新 `operational-handoff.json`，未引入产品路径或新标签。
+
+## 2026-12-24　技能库治理 alpha.9 版本识别与共享技能 seam
+
+- 沿共享链登记 `shared-skills-release`：alpha.9 版本识别与发布检查纳入 R7.8 独立判定；声明 `@deepseek-ai/dsh-scope`、`@deepseek-ai/dsh-skill`、`@deepseek-ai/dsh-tool-skill` 可选宿主 peer，构建外部化并接通 Team preset 隔离技能服务、加载器与提供者绑定 seam；保留 alpha.3–alpha.8 回执与 `v0.3.6` 支持。
