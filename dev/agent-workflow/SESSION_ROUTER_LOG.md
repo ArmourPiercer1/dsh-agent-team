@@ -14629,3 +14629,17 @@ c7a982be90bd109d0daa255dfd5a0a6fd0979c8c 在隔离的 rc.1 上复现旧入口丢
 ## 2026-12-23　alpha.7 同 Home 升级兼容交付（最终夹具）
 
 - 交付 R7.6 的实现提交 `a52c029e47375428914a38567e1f5a35c70aed9d`（父 `9fa4d9a97`，链自 `b5f96f98`）：修正翻译配对记录并将浏览器用例改为通过真实 UI 创建团队、进入真实 Team 会话后再安装兼容性 mock 并刷新 feed；产品代码/build inputs/dist 与此前独立复核一致（team `1c63ab92…`、guard `363ffa94…`）。标签发布前已独立复核两包/双装/真实 Git 安装（6 installs，content `4c8696a9…`）与旧标签保持；浏览器端结果由本 PR CI 验证。旧标签与旧回执未改。
+
+## 2026-12-24　alpha.8 归档精简计划许可
+
+- 沿共享链登记 `shared-alpha8-grant`：独立审查通过计划提案 `90d214530842ccb867a0421860fb2450bc03aebe`，建立 alpha.8 / R7.7 的归档精简许可；保留 alpha.3–alpha.7 与 v0.3.6 的既有回执和标签，新增节点只声明产品取消 `export-ignore` 过滤范围之外不改变运行时行为。
+
+## 2026-12-24　alpha.8 归档精简计划启用与共享发布准备
+
+- `shared-alpha8-grant` 合并后，独立审查通过的 alpha.8 / R7.7 计划启用并修正合并引入的 first-parent 记录。`shared-alpha8-release` 交付 alpha.8 版本识别、R7.7 发布证据映射与经独立回调审查的 maintainability 测试预批准；根归档规则与测试实现随下一交付一并验证，完整检出和 evidence 保留。
+
+- `shared-alpha8-archive` 交付根 `.gitattributes` 的 `export-ignore` 规则；完整仓库仍保留 dev、tests、docs、scripts 与 evidence，GitHub 源码归档只保留运行时与包源文件。测试回调修复随 R7.7 在同一候选树中验证。
+
+## 2026-12-24　alpha.8 归档精简交付（R7.7）
+
+- 交付 R7.7 实现提交 `49fe91f8634562157e6e51af9caafa830c8ec96e`：版本清单升至 `0.4.0-alpha.8`，安装/状态/试用/问题文档更新，沿用 alpha.7 产品行为与旧数据边界。根 `.gitattributes` 与测试回调修复使 GitHub 源码归档从约 414 MiB 解包树降至约 1.6 MB，实际 `github:` 安装与 rc31 Web 启动已独立复核；完整仓库、CI 与 evidence 保留。发布后按用户要求只保留 `v0.3.6` 与 `v0.4.0-alpha.8` 两个标签。

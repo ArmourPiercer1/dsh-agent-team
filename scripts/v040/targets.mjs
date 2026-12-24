@@ -333,6 +333,7 @@ export function verifyEntrypoints(read, exists = existsSync, publication = {}) {
     retrial: exists(evidence.retrial),
     second: exists(evidence.second),
     upgrade: exists(evidence.upgrade),
+    slim: exists(evidence.slim),
     trial: exists(evidence.trial),
     tag: publication.tag, mainline: publication.cutover,
   })

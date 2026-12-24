@@ -2,6 +2,7 @@
   "start": "R1.1",
   "writer": "丙",
   "paths": [
+    ".gitattributes",
     "package.json",
     "pnpm-workspace.yaml",
     "pnpm-lock.yaml",

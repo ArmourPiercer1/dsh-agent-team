@@ -1,0 +1,12 @@
+{
+  "node": "shared-alpha8-archive",
+  "actor": "alpha8lead",
+  "previous": "shared-alpha8-release",
+  "paths": [
+    ".gitattributes"
+  ],
+  "base": "3b2089c539fff57a841f396c6a249ee887bd47c4",
+  "upstream": {
+    "shared-alpha8-release": "3b84ccb5063c05ee8e62ffdccb58ac8c5c0ab43f"
+  }
+}
