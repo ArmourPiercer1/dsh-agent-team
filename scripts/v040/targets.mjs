@@ -251,7 +251,7 @@ export const units = [
     ],
   }),
   layer('dsh-adapter', ['policy', 'execution'], {
-    host: true, publicHost: [], entry: 'packages/dsh-adapter/src/preset.ts', builtin: ['node:async_hooks', 'node:fs', 'node:crypto', 'node:path'],
+    host: true, publicHost: ['@deepseek-ai/dsh-scope', '@deepseek-ai/dsh-skill', '@deepseek-ai/dsh-tool-skill'], entry: 'packages/dsh-adapter/src/preset.ts', builtin: ['node:async_hooks', 'node:fs', 'node:crypto', 'node:path'],
     subpaths: {
       '@dsh-agent-team/dsh-adapter/models': 'packages/dsh-adapter/src/models.ts',
     },
@@ -259,6 +259,7 @@ export const units = [
   layer('domain', ['policy'], { root: 'packages/domain/', builtin: ['node:crypto'], external: ['yaml'] }),
   layer('application', ['policy', 'domain', 'contracts'], {
     root: 'packages/runtime/src/application/',
+    builtin: ['node:crypto'],
     // One migrated file stays with its use cases under the approved R4.2 ownership map.
     additionalFiles: ['packages/runtime/governance/permission-mutation.ts'],
     entry: 'packages/runtime/src/application/index.ts',
@@ -274,6 +275,7 @@ export const units = [
       '@dsh-agent-team/runtime/application/approval': 'packages/runtime/src/application/approval.ts',
       '@dsh-agent-team/runtime/application/execution-result': 'packages/runtime/src/application/execution-result.ts',
       '@dsh-agent-team/runtime/application/approval-queries': 'packages/runtime/src/application/approval-queries.ts',
+      '@dsh-agent-team/runtime/application/skills': 'packages/runtime/src/application/skills.ts',
     },
   }),
   layer('storage', ['domain'], { builtin: [
@@ -296,7 +298,8 @@ export const units = [
     root: 'packages/runtime/src/composition/', entry: 'packages/runtime/src/composition/team.ts',
     name: '@dsh-agent-team/runtime/composition', host: true,
     publicHost: ['@deepseek-ai/dsh-home-paths', '@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-llm', '@deepseek-ai/dsh-mcp-client'],
-    builtin: ['node:path', 'node:crypto', 'node:fs/promises'],
+    builtin: ['node:path', 'node:crypto', 'node:fs/promises', 'node:os'],
+    external: ['yaml'],
   }),
 ]
 
@@ -365,6 +368,11 @@ export function verifyEntrypoints(read, exists = existsSync, publication = {}) {
     if (file === 'packages/runtime/package.json' &&
         !exists('dev/engineering/v040/deliveries/shared-models.json') &&
         !Object.hasOwn(actual ?? {}, './application/permission-mutation')) delete expected['./application/permission-mutation']
+    // The skills entry is published in the same shared handoff that records its
+    // receipt; until that handoff the targets may not require it yet.
+    if (file === 'packages/runtime/package.json' &&
+        !exists('dev/engineering/v040/deliveries/shared-skills-release.json') &&
+        !Object.hasOwn(actual ?? {}, './application/skills')) delete expected['./application/skills']
     assert.deepEqual(actual, expected, 'unexpected public entry ' + file)
   }
   return version
