@@ -829,6 +829,38 @@
     "judge": "independent"
   },
   {
+    "node": "R7.8",
+    "asOf": "2026-12-24",
+    "paths": [
+      "package.json",
+      "pnpm-lock.yaml",
+      "dist/",
+      "scripts/v040/",
+      "dev/engineering/v040/",
+      "docs/",
+      "tests/v040/",
+      "packages/domain/",
+      "packages/domain/package.json",
+      "packages/runtime/src/",
+      "packages/runtime/package.json",
+      "packages/tools/src/",
+      "packages/tools/package.json",
+      "packages/dsh-adapter/src/",
+      "packages/dsh-adapter/package.json",
+      "packages/contracts/src/",
+      "packages/contracts/package.json",
+      "packages/client/src/",
+      "packages/client/package.json",
+      "packages/remote/src/",
+      "packages/remote/package.json",
+      "packages/session-guard/package.json",
+      "packages/session-guard/dist/",
+      ".gitignore"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R7.8.json",
+    "judge": "independent"
+  },
+  {
     "node": "R7.2",
     "asOf": "2026-12-21",
     "paths": [

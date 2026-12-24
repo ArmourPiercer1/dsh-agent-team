@@ -225,9 +225,20 @@
 - [ ] 核对本地 `git archive` 与管理标记的源码归档仅含运行时和包源码，源码归档、Release 两包和 `git archive` 中的运行时字节一致；在隔离环境从 GitHub 执行真实 `github:...` 安装并记录下载体积与安装结果。`v0.4.0-alpha.8` 是唯一新试用标签，发布后只保留 `v0.3.6` 与 `v0.4.0-alpha.8` 两个标签。
 - [ ] 丁先独立复核归档过滤、Git 安装、两包内容与源码/Release 一致性；通过后由甲按[发布顺序](acceptance.md)创建并推送注释标签 `v0.4.0-alpha.8`，并跟进标签 CI；随后由丁独立复核远端标签指向、标签 CI 结果与实际安装。验收后删除其余旧标签及对应 Release，保留 `v0.3.6`。
 
+### R7.8　技能库与成员技能运行时治理及 alpha.9 独立验收
+
+- [ ] 丙先在共享链交付 alpha.9 版本识别/发布检查增量（纳入 R7.8 独立判定与 alpha.9 标签识别）、`@deepseek-ai/dsh-scope`/`@deepseek-ai/dsh-skill`/`@deepseek-ai/dsh-tool-skill` 的可选 peer/dev 依赖、构建外部化与安装清单检查，以及 Team preset 隔离技能服务、技能加载器和提供者绑定插件的公共 seam（`packages/dsh-adapter/src/skills.ts` 等共享文件）；保持 alpha.3–alpha.8 回执、标签与 `v0.3.6` 支持不变。
+- [ ] 在 `packages/domain/blueprint/src/` 增加 v8 解码、哈希投影与 `writeBlueprint` 默认版本，支持多个 `skillLibraries`（`id`、绝对或 `~/` 路径、技能清单与条目内容哈希）和结构化 `capabilities.skills`（`default: disabled | runtime-adjustable`、`availability`、`mountOnStart`）；v3–v7 的封闭语法和哈希逐字节不变且不产生运行时挂载。精确校验引用、重复条目、非法组合、路径与名称语法、`SKILL.md` 定位和 bounded 内容/frontmatter；所有结构、路径、哈希和版本错误给出固定错误码。
+- [ ] 在 `packages/runtime/src/application/` 增加团队级技能记录与用例：单一聚合 `revision`，按 leader/member identity 保存挂载（条目修订、哈希、解析后的库根），库条目更新推进条目修订并令旧挂载 stale（内容回退或仅路径变化也不自动恢复）；`set`/`remove` 与 `mount`/`update`/`unmount` 在同一同步事务内检查跨记录规则、`expectedRevision` 并追加审计事件，文件读取与哈希在事务外完成。v3–v7 团队拒绝运行时技能写入；已有 alpha.8 团队缺技能记录视作空库零挂载。
+- [ ] 实现成员/leader instance 生命周期与初始挂载：创建实例时按模板 `available`/`mountOnStart` 在首个模型步骤前材料化；条目缺失、哈希/路径不符或禁用时创建失败并回滚；archive 保留挂载并计入“仍被挂载”，永久终止由确定事务清空挂载；移除任何仍被挂载（含 stale、归档）的条目必须拒绝并要求先卸载；同成员不能同时挂载同名条目。
+- [ ] 在 `packages/tools/src/`、`packages/contracts/src/`、`packages/runtime/src/composition/team-*.ts` 与 `packages/client/src/ui/` 接通 leader 工具 `team_skill_status`、`team_skill_library_set`、`team_skill_library_remove`、`team_member_skill_change` 和固定治理动作 `manage-skills`（v8 `teamTools` 与团队/成员动作信封均须明确授予），以及 owner/人类的可信 HTTP/Team 控制面技能区；member 不能自管，leader/owner 受模板上界约束，不将技能操作并入 `permissionMutationEnvelope`。UI 显示库、有效/过期挂载、禁用与冲突并支持 owner/人类操作。
+- [ ] 在 `packages/dsh-adapter/src/` 与 `packages/runtime/src/composition/` 按已通过的公开 seam 探针接通隔离技能服务、`@deepseek-ai/dsh-tool-skill` 和每 agent 提供者：只返回当前有效挂载；`skill` 工具仅 Team live 会话可执行并纳入可见工具/guard/释放校验，`builtinToolDeny` 可禁用；不向全局层泄漏提供者；不支持的宿主组合（全局 `tool-skill`/`skill-filesystem` 或无法证明 scope 同一实例）在注册、蓝图 preview/建团前拒绝并给出类型化诊断或 `CORE_SEAM_BLOCKER`。
+- [ ] 增加 v8 蓝图、运行时用例、并发/审计、owner/leader 负向、真实 rc31 宿主、安装包 scope 身份/第二副本负控、live/cold 人类 `skills/list` 和 Team UI 测试；`tests/v040/probes/skills.mjs` 及后续探针作为前置证据，失败保留首次失败与环境。共享链未交付前不接通生产。
+- [ ] 更新版本/蓝图作者/用户与状态文档，记录旧 22 §2.3/G.6 在重构线由 T15 #16 取代，重建两份发布包并核对 digest。丁先独立复核两包、双装、真实安装和技能旅程；通过后由甲按发布顺序创建并推送注释标签 `v0.4.0-alpha.9`，跟进标签 CI 并复核远端指向与实际安装；旧标签与回执不动。
+
 ### R7.2　候选与切换
 
-- [ ] 先完成 R7.2首 的完整试用。由丁在干净检出独立验证试用版本的两个包、宿主、双装、卸载和真实 Git 安装，单独绑定提交、作者、验证者、包摘要、命令和证据。收齐 R7.1–R7.7 及此前交付并纳入全部分组。对版本不符、错误分支、非当前提交、试用与正式证明混用、遗漏检查和产物被换的反例分别验证。绑定最新重构线提交跑完整候选，推送注释标签后重验标签和实际安装。操作方式与前置见[并行计划](parallel.md)。这一步不切换主线、不改开发指针。
+- [ ] 先完成 R7.2首 的完整试用。由丁在干净检出独立验证试用版本的两个包、宿主、双装、卸载和真实 Git 安装，单独绑定提交、作者、验证者、包摘要、命令和证据。收齐 R7.1–R7.8 及此前交付并纳入全部分组。对版本不符、错误分支、非当前提交、试用与正式证明混用、遗漏检查和产物被换的反例分别验证。绑定最新重构线提交跑完整候选，推送注释标签后重验标签和实际安装。操作方式与前置见[并行计划](parallel.md)。这一步不切换主线、不改开发指针。
 
 - [ ] 正式合并后模拟下一次正常开发。新的模块修改与增量测试应能验收，改写旧回执、已有断言或未经审查替换检查器应失败。复核主线提交的真实双亲和发布产物。重构任务表在主线只保留历史证据。
 
