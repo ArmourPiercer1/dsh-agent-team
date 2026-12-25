@@ -122,6 +122,14 @@ before the body by the single centre (`admission.ts`), never by a `team_*` tool:
 | `bash` `pwsh` | `process.exec` | `toolBindings[].authorization` + `executionBoundary`; NOT a path lane |
 | `skill` `todo_write` goals `subagent` `send_message` `interrupt_agent` | `host.service` | bound-call record only (preserved host capabilities) |
 
+**Member shell runtime boundary.** A governed member's `bash` is a persistent shell,
+but its runtime image binds only `bash` plus its loader/libc/libtinfo. Do not ask members
+to run `ls`, `mkdir`, `date`, `cat`, `python3`, or other coreutils/Python/system
+commands, and `/dev/null` is unavailable; widening read allow to `/usr` or `/lib` does
+not change that, and `team_shell_ask` does not add binaries. Ask members to use
+`read`/`write`/`edit` (managed writes create allowed missing parent directories) and
+route computation through an approved external compute/MCP service or the human.
+
 Lane outcomes: `allow` runs; `deny` is refused with `LANE_DENY` / `NETWORK_DENY` before
 the body; `ask` raises a real durable Control request and waits (§6). A call with no
 binding is refused (`ADMISSION_NO_BINDING`), never forwarded to a composition provider.

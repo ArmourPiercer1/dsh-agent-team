@@ -122,7 +122,7 @@ function catalog(operations: Operations): Operation[] {
     result.push({
       name: 'team_shell_ask',
       description:
-        'Ask for approval to run a single command in a separate sandbox. Only request paths requiring approval.',
+        'Ask for approval to run a single command in a separate sandbox. Only request paths requiring approval. The managed member shell runtime contains only Bash and its loader/libraries; coreutils, Python, and other system programs are unavailable.',
       parameters: {
         command: {
           type: 'string',

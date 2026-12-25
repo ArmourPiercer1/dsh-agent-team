@@ -28,6 +28,10 @@ When a member needs extra permission, “待我审批” (Pending my approval) a
 
 “已允许，尚未执行” (Allowed, not yet executed) means permission is granted, not that the command finished. In Team, open “已裁决” (Resolved) and follow “尚未启动” (Not started) and “执行中” (Running) until “执行成功” (Succeeded) or “执行失败” (Failed). Only Succeeded confirms a result. If you see “执行结果待确认” (Result needs confirmation), refresh before resending. Expired or revoked requests need a new submission.
 
+## Member command and computation limits
+
+A governed member's `bash` is a persistent shell, but its runtime image contains only `bash` and the loader, libc, and libtinfo it needs to start. It does not contain coreutils, Python, developer tools, or `/dev/null`: commands such as `ls`, `mkdir`, `date`, `cat`, and `python3` are unavailable. Expanding blueprint read allowances to `/usr`, `/bin`, `/lib`, or similar directories does not add those programs to the image. Use `write` or `edit` to create or edit files; they create allowed missing parent directories inside the member's write tree. For Python, data processing, or other external programs, use an allowed external compute/MCP service or ask a human to run the task. `team_shell_ask` does not change the runtime image. Member bash is for shell builtins and simple operations on existing files, not a general command execution environment. This is a deliberate security boundary, not a PATH or read-permission misconfiguration.
+
 ## Fix Errors, Restore, and Leave
 
 If blueprint validation fails, read the error on the creation page, correct the file, and import it again. Imported files must not exceed 900,000 bytes and must use UTF-8. If unsure, click “使用示例” (Use example) to restore the built-in blueprint. If offline, reconnect before creating a team or submitting an approval. If access is denied, reconnect from an authorized device and choose “重试” (Retry).
