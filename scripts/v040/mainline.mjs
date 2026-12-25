@@ -1,5 +1,5 @@
 import { verifyActivation, checkCandidate } from './scope.mjs'
-import { trialVersion, formalVersion } from './release-version.mjs'
+import { headlessTrial, trialVersion, formalVersion } from './release-version.mjs'
 import { spawnSync } from 'node:child_process'
 
 export const priorMaster = '6280d6762b8ba4d96e1cb57d7e0bc3cf73e0589f'
@@ -136,10 +136,10 @@ export function verifyPublication({ cwd, commit, tip, tag, trial = false }) {
   if (commit !== tip) throw new Error('publication commit must equal the mainline tip')
 
   if (tag === undefined || tag === null) return
-  const RELEASE_TAG = 'v' + (trial ? trialVersion : formalVersion)
-  if (tag !== RELEASE_TAG) throw new Error(`publication tag must be ${RELEASE_TAG}`)
+  const allowed = trial ? ['v' + headlessTrial, 'v' + trialVersion] : ['v' + formalVersion]
+  if (!allowed.includes(tag)) throw new Error(`publication tag must be ${allowed.join(' or ')}`)
 
-  const ref = `refs/tags/${RELEASE_TAG}`
+  const ref = `refs/tags/${tag}`
   if (objectType(cwd, ref) !== 'tag') throw new Error(`${ref} must point to an annotated tag`)
 
   const raw = gitText(cwd, ['cat-file', 'tag', ref])
@@ -149,8 +149,8 @@ export function verifyPublication({ cwd, commit, tip, tag, trial = false }) {
   if (oneHeader(raw, 'object') !== commit) {
     throw new Error('annotated tag object must refer to the published commit')
   }
-  if (oneHeader(raw, 'tag') !== RELEASE_TAG) {
-    throw new Error(`annotated tag object must carry tag name ${RELEASE_TAG}`)
+  if (oneHeader(raw, 'tag') !== tag) {
+    throw new Error(`annotated tag object must carry tag name ${tag}`)
   }
   const tagger = oneHeader(raw, 'tagger')
   if (tagger === null || !tagger.trim()) {

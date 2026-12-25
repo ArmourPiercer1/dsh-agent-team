@@ -1,0 +1,24 @@
+{
+  "node": "shared-external-tools-release",
+  "actor": "lead",
+  "previous": "shared-external-tools-grant",
+  "paths": [
+    "dev/engineering/v040/targets/release-evidence.json",
+    "scripts/v040/distribution.mjs",
+    "scripts/v040/mainline.mjs",
+    "scripts/v040/release-version.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/fixtures/external-extra-tool.mjs",
+    "tests/v040/fixtures/external-fs-tool.mjs",
+    "tests/v040/fixtures/external-fs-write-tool.mjs",
+    "tests/v040/fixtures/external-web-tool.mjs",
+    "tests/v040/support/distribution.selfcheck.mjs",
+    "tests/v040/support/exports.selfcheck.mjs",
+    "tests/v040/support/mainline.selfcheck.mjs",
+    "tests/v040/support/release-version.selfcheck.mjs"
+  ],
+  "base": "1ce10da1041c160589fb1e2541b175a81da1c4a6",
+  "upstream": {
+    "shared-external-tools-grant": "f4341ff1046dc8b2aab700a2bd3efcd44941c3c7"
+  }
+}

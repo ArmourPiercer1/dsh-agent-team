@@ -8,5 +8,6 @@
   "formal": "dev/engineering/v040/deliveries/R7.2.json",
   "skills": "dev/engineering/v040/deliveries/R7.8.json",
   "large": "dev/engineering/v040/deliveries/R7.9.json",
-  "headless": "dev/engineering/v040/deliveries/R7.10.json"
+  "headless": "dev/engineering/v040/deliveries/R7.10.json",
+  "external": "dev/engineering/v040/deliveries/R7.11.json"
 }
