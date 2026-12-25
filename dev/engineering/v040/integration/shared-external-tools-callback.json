@@ -1,0 +1,12 @@
+{
+  "node": "shared-external-tools-callback",
+  "actor": "lead",
+  "previous": "shared-external-tools-release",
+  "paths": [
+    "dev/engineering/v040/targets/callback-handoff.json"
+  ],
+  "base": "49491c181453136be0402511cd6c3ce6d42938ae",
+  "upstream": {
+    "shared-external-tools-release": "1c9e21d92cca47db2b18a1ec9174a5741bfeb017"
+  }
+}
