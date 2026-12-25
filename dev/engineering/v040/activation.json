@@ -1,13 +1,13 @@
 {
   "version": 1,
   "target": "refs/heads/codex/v0.4.0-rebuild",
-  "planCommit": "997efe27ab7dbdda1456241c7ea62f293fe6cdcb",
+  "planCommit": "d95a9df5ff027ea1955ebb578a4325874da53d62",
   "decision": "approve",
   "reviewer": "opencode-go/deepseek-v4.1-flash",
   "integrator": "codex",
-  "previousReceipt": "48a35fd4ff69f14b62ce7af3c130dab4a2ba0f88",
+  "previousReceipt": "b1bc37a583e95875e3dde7bca7d6bff2910c2876",
   "scopeSha256": "4e5104a677f4618b077eacb8714d1227da0ed103fb0ee0de14e9c4c3b69b7ced",
-  "reviewSha256": "bac8a40056046d0f0f7bc489ab7181c3accc1dbfb7048d5c0a4752203dc0b0a5",
+  "reviewSha256": "0e854981c62ac9cc09821e362a04750117275a595cf2a38512eafc8d5da37726",
   "manifest": {
     "files": [
       {
@@ -28,7 +28,7 @@
       },
       {
         "path": "docs/design/04-decision-register.md",
-        "oid": "fa7bc4111d30c339bd47c8ab62c9827814bede34"
+        "oid": "a32a63d12c31c37f8e8d2f57427442802db3dacc"
       },
       {
         "path": "docs/design/05-product-definition.md",
@@ -100,7 +100,7 @@
       },
       {
         "path": "docs/design/32-v040-experience.md",
-        "oid": "8efd01d4d57785fe62d86418b6c6cee66d27758a"
+        "oid": "42c9e878cec9cac9413308fb2d5c03c01c0cdcb5"
       },
       {
         "path": "docs/design/40-implementation-status.md",
@@ -128,15 +128,15 @@
       },
       {
         "path": "docs/plans/active/v0.4.0-health/implementation.md",
-        "oid": "9f52b6ca96e358c0e8348dc418fbf77eda42d601"
+        "oid": "6e2e8a3a4467fcce4dbf5772353740732c5df8ab"
       },
       {
         "path": "docs/plans/active/v0.4.0-health/ownership.json",
-        "oid": "835e903a52575a0c63cf48c5938198dfab8491b5"
+        "oid": "46e3cbfbd083c0441e7b8b76bfb2f186fc62aed8"
       },
       {
         "path": "docs/plans/active/v0.4.0-health/parallel.md",
-        "oid": "21958e40e0826bf8e0b1fb51134240d9cc68d82c"
+        "oid": "f33c52f718344f67e8e309563a30009ba2a6afa4"
       },
       {
         "path": "docs/plans/active/v0.4.0-health/review.md",
@@ -148,7 +148,7 @@
       },
       {
         "path": "docs/plans/active/v0.4.0-health/shared.json",
-        "oid": "9244f3fbcf84a493032bf3ad10404f00b8520b26"
+        "oid": "e72f4e37185d6b8c5363432bc338c11529daade8"
       },
       {
         "path": "scripts/v040/schedule.mjs",
@@ -159,6 +159,6 @@
         "oid": "b80508e48a5e1c6c9f6184d34fe55245ba0721ae"
       }
     ],
-    "sha256": "e449159d194007a5148fbf1c4ef05745cc3f484c7f81a1abc6d598f868ed631d"
+    "sha256": "1e35ee3a901548386809bf983835c5078cd0b3ed69abdf6c3e1a2b5b70a90661"
   }
 }

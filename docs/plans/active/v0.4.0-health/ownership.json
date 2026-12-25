@@ -897,6 +897,26 @@
     "judge": "independent"
   },
   {
+    "node": "R7.11",
+    "asOf": "2026-12-26",
+    "paths": [
+      "package.json",
+      "README.md",
+      "AGENTS.md",
+      "docs/",
+      "dist/",
+      "packages/runtime/src/",
+      "packages/domain/blueprint/src/",
+      "packages/dsh-adapter/src/",
+      "packages/session-guard/package.json",
+      "packages/session-guard/dist/",
+      "tests/v040/",
+      "dev/engineering/v040/"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R7.11.json",
+    "judge": "independent"
+  },
+  {
     "node": "R7.2",
     "asOf": "2026-12-21",
     "paths": [
