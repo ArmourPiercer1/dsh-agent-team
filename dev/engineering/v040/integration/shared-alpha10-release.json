@@ -1,0 +1,20 @@
+{
+  "node": "shared-alpha10-release",
+  "actor": "alpha10lead",
+  "previous": "shared-alpha10-grant",
+  "paths": [
+    "dev/engineering/v040/targets/release-evidence.json",
+    "scripts/v040/distribution.mjs",
+    "scripts/v040/release-version.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/distribution.selfcheck.mjs",
+    "tests/v040/support/exports.selfcheck.mjs",
+    "tests/v040/support/mainline.selfcheck.mjs",
+    "tests/v040/support/release-version.selfcheck.mjs",
+    "tests/v040/fixtures/legacy-large.mjs"
+  ],
+  "base": "a9f075413f1a522555dec1cde11b9566bfb24c01",
+  "upstream": {
+    "shared-alpha10-grant": "2c5c5350411b625ad5470eef5bacdbdae889eb50"
+  }
+}
