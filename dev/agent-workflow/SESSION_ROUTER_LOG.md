@@ -14696,3 +14696,7 @@ c7a982be90bd109d0daa255dfd5a0a6fd0979c8c 在隔离的 rc.1 上复现旧入口丢
 ## 2026-12-26　alpha.11 共享版本识别与发布检查
 
 - 沿共享链登记 `shared-headless-release`：版本识别改为 alpha.11，新增 R7.10 发布证据映射并保留 alpha.3–alpha.10 的试用/正式规则；support selfcheck 全部通过。旧标签、旧回执与 `v0.3.6` 支持不变。
+
+## 2026-12-26　alpha.12 外部工具登记计划许可
+
+- 沿共享链登记 `shared-external-tools-grant`：独立审查通过计划提案 `d95a9df5ff027ea1955ebb578a4325874da53d62`，建立 R7.11 / alpha.12 的外部插件工具登记许可；旧标签、旧回执与 `v0.3.6` 支持不变。
