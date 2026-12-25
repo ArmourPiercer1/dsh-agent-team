@@ -210,6 +210,14 @@ call reaches a confined runner) — it does NOT promise one fresh child per comm
 shipped governed `bash` is a **persistent governed PTY** whose cwd/env/background state
 survive across calls (issue #856).
 
+**Member shell runtime is intentionally minimal.** A governed member's `bash` image
+binds only `bash` and its loader/libc/libtinfo. `ls`, `mkdir`, `date`, `cat`, `python3`,
+package managers, and `/dev/null` are absent; widening read allow to `/usr` or `/lib`
+does not add them, and `team_shell_ask` reuses the same minimal image. Author workflows
+around `read`/`write`/`edit` (managed writes create allowed missing parent directories)
+or an approved external compute/MCP service; do not promise member Python or CLI
+execution. This is a deliberate runtime boundary, not a PATH or read-lane bug.
+
 **Process permissions.** The effective policy intersects the member ceiling with the binding of the calling tool. Specify `authorization: ask` to require approval for the tool itself. A path listed in an I/O `ask` lane remains unavailable to ordinary processes. A separately approved scope only applies to that single task.
 
 Two operational facts for the ask lane: (1) `authorization: ask` on a Team-scoped
