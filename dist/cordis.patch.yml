@@ -1,10 +1,6 @@
-[
-  {
-    "insert": [
-      {
-        "id": "dsh-agent-team",
-        "name": "dsh-agent-team"
-      }
-    ]
-  }
-]
+- insert:
+    - id: dsh-agent-team
+      name: dsh-agent-team
+    - id: dsh-agent-team-headless-workspace
+      name: '@deepseek-ai/dsh-workspace'
+      disabled: !!js "ctx.get('profileContext')?.name !== 'headless'"

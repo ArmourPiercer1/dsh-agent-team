@@ -41,6 +41,13 @@ export async function mount(home, workspace, options = {}) {
   try {
     await installHost(ctx, home, options.origin ?? 'http://127.0.0.1:1', { delegates: [] })
     await addWorkspace(ctx, workspace)
+    if (options.globalSkill === true) {
+      const skill = load('@deepseek-ai/dsh-skill')
+      const filesystem = load('@deepseek-ai/dsh-skill-filesystem')
+      await ctx.plugin(skill.default ?? skill, {})
+      await ctx.plugin(filesystem.default ?? filesystem, {})
+      await ctx.plugin(load('@deepseek-ai/dsh-tool-skill'), {})
+    }
     controller = startTeam(ctx, { home })
     const status = await controller.ready
     assert.equal(status.state, 'ready', status.startupError?.message)

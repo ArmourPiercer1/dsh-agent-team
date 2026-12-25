@@ -5895,7 +5895,7 @@ function presetDefinition(id, name, providerKey, skillKey, skillServiceKey, tool
 		}]
 	};
 }
-async function acquireNative(ctx, id, programs, skills = false) {
+async function acquireNative(ctx, id, programs, skills = false, globalSkill) {
 	const scope = await ctx.agentPresets.acquireScope(id);
 	try {
 		const read = ctx.tools.get("read", scope.key);
@@ -5912,6 +5912,7 @@ async function acquireNative(ctx, id, programs, skills = false) {
 		if (skills) {
 			const definition = ctx.tools.get("skill", scope.key);
 			if (!objectValue(definition)) throw new Error("native skill tool unavailable");
+			if (globalSkill !== void 0 && globalSkill !== null && definition === globalSkill) throw new Error("SKILL_HOST_UNSUPPORTED: CORE_SEAM_BLOCKER: a global skill tool conflicts with the isolated Team skill surface");
 			definitions.set("skill", definition);
 		}
 		for (const name of [
@@ -5956,14 +5957,11 @@ async function registerPreset(ctx, product, authorizeWeb, programs, skills) {
 	assertHost(ctx, withWeb);
 	const questions = product === "team" && ctx.questionsReady === true;
 	const useSkills = product === "team" && skills !== void 0;
-	if (useSkills) {
-		let globalSkillTool;
-		try {
-			globalSkillTool = ctx.tools.get?.("skill");
-		} catch {
-			globalSkillTool = void 0;
-		}
-		if (globalSkillTool !== void 0 && globalSkillTool !== null) throw new Error("SKILL_HOST_UNSUPPORTED: CORE_SEAM_BLOCKER: a global skill tool conflicts with the isolated Team skill surface");
+	let globalSkillTool;
+	if (useSkills) try {
+		globalSkillTool = ctx.tools.get?.("skill");
+	} catch {
+		globalSkillTool = void 0;
 	}
 	const conditions = /* @__PURE__ */ new WeakMap();
 	const acquired = /* @__PURE__ */ new WeakSet();
@@ -6120,7 +6118,7 @@ async function registerPreset(ctx, product, authorizeWeb, programs, skills) {
 		}
 		unregister = requireRelease(await ctx.agentPresets.register(presetDefinition(id, name, claim.key, skillClaim?.key, skillServiceClaim?.key, toolSkillClaim?.key, withWeb, claim.builtins, programs, backendType, questions)), "preset registration");
 		if (!open) throw new Error("registration disposed");
-		const native = await acquireNative(ctx, id, programs, useSkills);
+		const native = await acquireNative(ctx, id, programs, useSkills, globalSkillTool);
 		if (!open) throw new Error("registration disposed");
 		reader.install(native.read, native.definitions);
 		selectedHook = requireRelease(ctx.on("agent-preset/selected", (agentId, selection) => {

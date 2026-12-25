@@ -2965,6 +2965,22 @@
     ]
   },
   {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.10",
+    "variant": "skills-global",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-global-skill-isolated",
+    "name": "a headless host skill tool stays outside the Team member skill surface",
+    "assertions": [
+      "A globally registered skill is unavailable to a Team member while the member keeps its own scoped skill tool"
+    ]
+  },
+  {
     "group": "ordinary",
     "product": "guard",
     "host": "rc31",
@@ -3010,6 +3026,22 @@
     "name": "leader wait_agent and bound team_inbox preserve ordered team mail",
     "assertions": [
       "The real Team inbox and wait tools isolate session messages and keep all 24 ordered, including stale and empty receipt paths"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.10",
+    "variant": "headless",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-headless-profile",
+    "name": "an installed Team bundle activates in the headless profile without an HTTP surface",
+    "assertions": [
+      "The headless profile mounts the Team preset and its workspace service, keeps the host skill tool, and never waits for web-only services"
     ]
   },
   {
