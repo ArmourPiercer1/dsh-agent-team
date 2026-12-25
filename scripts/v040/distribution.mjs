@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { buildProduct } from './build.mjs'
 import { reloadEntry, verifyReleaseTree } from './release-content.mjs'
-import { originalTrial, repairTrial, retrialTrial, secondTrial, upgradeTrial, archiveTrial, trialVersion, formalVersion, devVersion } from './release-version.mjs'
+import { originalTrial, repairTrial, retrialTrial, secondTrial, upgradeTrial, archiveTrial, skillsTrial, trialVersion, formalVersion, devVersion } from './release-version.mjs'
 import { checkIndependentVerdict } from './schedule.mjs'
 
 // Delivery is a one-off requirement for the cutover, the release and its tag.
@@ -17,11 +17,12 @@ export function deliveryForRelease(ledger, version) {
     if (trial && id === 'R7.2') continue
     assert(ledger.receipts[id], 'unfinished delivery ' + id)
   }
-  const required = ['R5.4', 'R7.2首', 'R7.3', 'R7.4', 'R7.5', 'R7.6', 'R7.7', 'R7.8']
+  const required = ['R5.4', 'R7.2首', 'R7.3', 'R7.4', 'R7.5', 'R7.6', 'R7.7', 'R7.8', 'R7.9']
   if (!trial) required.push('R7.2')
   const versions = {
     'R7.2首': originalTrial, 'R7.3': repairTrial, 'R7.4': retrialTrial,
-    'R7.5': secondTrial, 'R7.6': upgradeTrial, 'R7.7': archiveTrial, 'R7.8': trialVersion, 'R7.2': formalVersion,
+    'R7.5': secondTrial, 'R7.6': upgradeTrial, 'R7.7': archiveTrial,
+    'R7.8': skillsTrial, 'R7.9': trialVersion, 'R7.2': formalVersion,
   }
   const seen = new Set()
   for (const node of required) {
