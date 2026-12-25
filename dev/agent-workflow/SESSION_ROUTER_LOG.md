@@ -14688,3 +14688,7 @@ c7a982be90bd109d0daa255dfd5a0a6fd0979c8c 在隔离的 rc.1 上复现旧入口丢
 ## 2026-12-26　alpha.11 无界面支持计划许可
 
 - 沿共享链登记 `shared-headless-grant`：独立审查通过计划提案 `997efe27ab7dbdda1456241c7ea62f293fe6cdcb`，建立 R7.10 / alpha.11 的 headless profile 支持许可；旧标签、旧回执与 `v0.3.6` 支持不变。
+
+## 2026-12-26　alpha.11 无界面共享组合前置
+
+- 沿共享链登记 `shared-headless-seam`：Team bundle patch 只在 headless profile 激活唯一的 `@deepseek-ai/dsh-workspace` 补充行，Web/SDK 保持该行禁用；全局 `skill` 工具仅在 Team 预设作用域确实拥有并遮蔽它时共存；新增共享 headless profile 夹具。R7.10 的宿主回归与 selfcheck 在组合后通过。
