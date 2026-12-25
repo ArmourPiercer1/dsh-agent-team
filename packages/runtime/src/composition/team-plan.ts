@@ -1,13 +1,16 @@
 import { createHash } from 'node:crypto'
+import { decodeBlueprint } from '@dsh-agent-team/domain'
 import type { Host } from '@dsh-agent-team/dsh-adapter'
 import type { Repository, Transaction } from '@dsh-agent-team/storage'
 import { createBlueprintCatalog, previewBlueprint, type BlueprintPreview } from './catalog.ts'
 import { isRecord } from './config.ts'
 import { selectTemplateModel, type ModelRoute } from './model-selection.ts'
+import { planExternalTools, verifyExternalToolPlan, type PlannedExternalTool } from './declared-tools.ts'
 
 export type Plan = Readonly<{
   preview: BlueprintPreview
   choices: readonly (ModelRoute & { templateId: string })[]
+  externalTools: readonly PlannedExternalTool[]
   digest: string
 }>
 
@@ -31,9 +34,21 @@ export function choiceOf(plan: Plan, template: string): ModelRoute {
   return { provider: choice.provider, model: choice.model }
 }
 
-function planFor(preview: BlueprintPreview, choices: Plan['choices']): Plan {
-  const digest = createHash('sha256').update(JSON.stringify([preview.bytesHash, choices])).digest('hex')
-  return Object.freeze({ preview, choices: Object.freeze(choices), digest })
+function stable(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(stable)
+  if (isRecord(value)) {
+    return Object.fromEntries(Object.keys(value).sort().map(key => [key, stable(value[key])]))
+  }
+  return value
+}
+
+function planFor(preview: BlueprintPreview, choices: Plan['choices'], externalTools: readonly PlannedExternalTool[]): Plan {
+  // Empty external-tool declarations keep the original plan digest so teams
+  // created before this field existed remain valid.
+  const digest = createHash('sha256')
+    .update(JSON.stringify([preview.bytesHash, choices, ...(externalTools.length ? [stable(externalTools)] : [])]))
+    .digest('hex')
+  return Object.freeze({ preview, choices: Object.freeze(choices), externalTools: Object.freeze(externalTools), digest })
 }
 
 // A missing preference explicitly selects the current host default at creation.
@@ -42,6 +57,10 @@ function planFor(preview: BlueprintPreview, choices: Plan['choices']): Plan {
 export async function planTeam(host: Host, source: string, saved?: Plan): Promise<Plan> {
   const preview = previewBlueprint(source)
   if (!inventory(host)) throw new Error('TEAM_MODELS_UNAVAILABLE')
+  const blueprint = decodeBlueprint(source)
+  const externalTools = saved
+    ? verifyExternalToolPlan(host, blueprint, saved.externalTools ?? [])
+    : planExternalTools(host, blueprint)
   const defaults = saved ? choiceOf(saved, preview.templates[0]!.templateId) : host.agentDefaultModel.currentSelection()
   if (!defaults?.provider || !defaults.model) throw new Error('TEAM_MODEL_REQUIRED')
   const defaultRoute = { provider: defaults.provider, model: defaults.model }
@@ -68,15 +87,35 @@ export async function planTeam(host: Host, source: string, saved?: Plan): Promis
     const { selected } = selectTemplateModel({ template, trustedRoutes, defaultRoute })
     return Object.freeze({ templateId: template.templateId, ...selected })
   })
-  const result = planFor(preview, choices)
+  const result = planFor(preview, choices, externalTools)
   if (saved && result.digest !== saved.digest) throw new Error('saved Team plan changed')
   return result
 }
 
 const subject = (team: string) => 'dsh.team-plan.v1:' + team
 
+function readExternalTools(value: unknown): readonly PlannedExternalTool[] {
+  if (value === undefined) return []
+  if (!Array.isArray(value)) throw new Error('invalid saved external tool registration')
+  return value.map((item, index) => {
+    if (!isRecord(item) || typeof item['name'] !== 'string' || typeof item['source'] !== 'string' ||
+        (item['effect'] !== 'read' && item['effect'] !== 'write' && item['effect'] !== 'network' && item['effect'] !== 'no-persistent-effect') ||
+        (item['constraintMethod'] !== 'fs' && item['constraintMethod'] !== 'subprocess' && item['constraintMethod'] !== 'pty' && item['constraintMethod'] !== 'none') ||
+        (item['authorization'] !== 'allow' && item['authorization'] !== 'ask' && item['authorization'] !== 'deny') ||
+        (item['fingerprint'] !== null && typeof item['fingerprint'] !== 'string') ||
+        (item['io'] !== undefined && !isRecord(item['io']))) {
+      throw new Error(`invalid saved external tool registration at index ${index}`)
+    }
+    return Object.freeze({ ...item }) as PlannedExternalTool
+  })
+}
+
 export function savePlan(tx: Transaction, team: string, plan: Plan): void {
-  tx.create(subject(team), { digest: plan.digest, choices: plan.choices })
+  tx.create(subject(team), {
+    digest: plan.digest,
+    choices: plan.choices,
+    ...(plan.externalTools.length ? { externalTools: plan.externalTools } : {}),
+  })
 }
 
 export function readPlan(repository: Repository, team: string): Plan {
@@ -93,7 +132,8 @@ export function readPlan(repository: Repository, team: string): Plan {
         typeof choice.provider !== 'string' || typeof choice.model !== 'string') throw new Error('invalid saved model')
     return Object.freeze({ templateId, provider: choice.provider, model: choice.model })
   })
-  const result = planFor(preview, choices)
+  const externalTools = readExternalTools(row.value.externalTools)
+  const result = planFor(preview, choices, externalTools)
   if (result.digest !== row.value.digest) throw new Error('invalid saved Team plan')
   return result
 }

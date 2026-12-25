@@ -17,6 +17,7 @@ import { permissionSubject } from './membership.ts'
 import { createSignals, type Signals } from './signals.ts'
 import { choiceOf, planTeam } from './team-plan.ts'
 import { closedBinding, teamBinding } from './team-policy.ts'
+import { preflightExternalToolSources, resolveExternalTools } from './declared-tools.ts'
 import { teamDashboard } from './team-dashboard.ts'
 import { rememberEvent } from './team-events.ts'
 import type { PulseSample } from './pulse.ts'
@@ -151,6 +152,11 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
       memberLink(signals.repository, record, link.member).sessionId !== id
     )
       throw new Error('Team identity changed')
+    if (link.role === 'member') {
+      const externalTools = resolveExternalTools(host, record.blueprint, record.plan.externalTools)
+      await preflightExternalToolSources(host, record.blueprint, externalTools)
+      check(current)
+    }
     const session = prepareSession(host, runtime, signals, record, link, managed, definitions, present)
     pool.retain(id, session.stop)
     if (!session.channel.team()) throw new Error('Team is not current')
@@ -226,7 +232,7 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     if (!name.trim() || name.length > 255) throw new Error('invalid Team name')
     const { plan, summary } = await prepareTeam(host, runtime, path, source)
     const decoded = decodeBlueprint(source)
-    if (decoded.version === 8) {
+    if (decoded.version >= 8) {
       const libraries = decoded.data.skillLibraries
       if (Array.isArray(libraries)) {
         for (const library of libraries) await verifySkillLibrary(library as { id: string; path: string; skills: readonly { name: string; hash: string }[] }, skillPath)
@@ -278,7 +284,7 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     }
     const plan = await planTeam(host, record.blueprint.source, record.plan)
     check(valid)
-    if (record.blueprint.version === 8) {
+    if (record.blueprint.version >= 8) {
       for (const requirement of initialMemberSkillEntries(record.blueprint, template, skillPath)) {
         await verifySkillLibrary({ id: requirement.library, path: requirement.path, skills: [{ name: requirement.name, hash: requirement.hash }] }, skillPath)
         check(valid)
@@ -362,6 +368,7 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
       installation: runtime.installation,
       blueprint: record.blueprint,
       webAvailable: !!host.web,
+      externalTools: resolveExternalTools(host, record.blueprint, record.plan.externalTools),
     }, { subject, revision: row.revision, generation, value: row.value })
     return {
       revision: row.revision,
@@ -377,7 +384,7 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
   async function skillLibrarySet(target: Target, library: unknown, expectedRevision: number, current: Confirmation, actor: SkillActor) {
     const { signals, record } = await locate(target, current)
     check(current)
-    if (record.blueprint.version === 8) await verifySkillLibrary(library as { id: string; path: string; skills: readonly { name: string; hash: string }[] }, skillPath)
+    if (record.blueprint.version >= 8) await verifySkillLibrary(library as { id: string; path: string; skills: readonly { name: string; hash: string }[] }, skillPath)
     check(current)
     const result = setSkillLibrary(signals.repository, target.team, record.blueprint, library as never, expectedRevision, actor, skillPath)
     runtime.skillBinding?.notify()

@@ -3,7 +3,10 @@ import { canonicalPath, decide } from '@dsh-agent-team/policy'
 import type { Binding, Host } from './services.ts'
 
 export type Mutation = 'write' | 'edit'
-type Stage = { binding: Binding; session: Session; call(): string; token: object; name: Mutation }
+type Stage = {
+  binding: Binding; session: Session; call(): string; token: object; name: Mutation
+  key: Binding['key']; service: string; external: boolean
+}
 type Options = { cwd: string; signal?: AbortSignal }
 type Request = { path: string; token: object; name: Mutation }
 
@@ -62,13 +65,13 @@ export function fileChanges(fs: Host['fs'], current: () => Stage) {
     return target
   }
   function take(target: unknown, name: Mutation, signal?: AbortSignal) {
-    const { token, binding, call, session } = current()
+    const { token, call, session, key, service, external, binding } = current()
     if (!record(target)) reject()
     const request = requests.get(target)
-    if (!request || request.name !== name || request.token !== token || signal?.aborted ||
+    if (!request || (request.name !== name && !external) || request.token !== token || signal?.aborted ||
         fs.processPath(target) !== request.path) reject()
     requests.delete(target)
-    const key = { ...binding.key, name }, { service, context, snapshot } = binding
+    const { context, snapshot } = binding
     const path = request.path
     const verdict = decide(snapshot, { context, key, effects: [{ effect: 'write', target: path }] })
     if (verdict.verdict !== 'allow') reject()

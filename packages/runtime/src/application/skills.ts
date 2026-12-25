@@ -104,7 +104,7 @@ function digest(path: string, skills: readonly RuntimeSkillEntry[]): string {
   return 'sha256:' + createHash('sha256').update(canonical).digest('hex')
 }
 function blueprintVersion(blueprint: BlueprintLike): void {
-  if (blueprint.version !== 8) throw new SkillError('SKILL_BLUEPRINT_VERSION_REQUIRED', 'skill runtime requires blueprint v8')
+  if (blueprint.version < 8) throw new SkillError('SKILL_BLUEPRINT_VERSION_REQUIRED', 'skill runtime requires blueprint v8 or later')
 }
 function templateOf(blueprint: BlueprintLike, templateId: string): Obj | undefined {
   const leader = blueprint.data.leader
@@ -114,7 +114,7 @@ function templateOf(blueprint: BlueprintLike, templateId: string): Obj | undefin
   return members.find(member => isRecord(member) && member.templateId === templateId)
 }
 function policyOf(blueprint: BlueprintLike, templateId: string): Policy | undefined {
-  if (blueprint.version !== 8) return undefined
+  if (blueprint.version < 8) return undefined
   const template = templateOf(blueprint, templateId)
   if (!isRecord(template)) return undefined
   const capabilities = template.capabilities
@@ -270,7 +270,7 @@ export function skillTemplatePolicies(blueprint: BlueprintLike): Record<string, 
   default: 'disabled' | 'runtime-adjustable'
   entries: readonly { library: string; name: string; availability: 'available' | 'disabled'; mountOnStart: boolean }[]
 }> {
-  if (blueprint.version !== 8) return {}
+  if (blueprint.version < 8) return {}
   const result: Record<string, {
     default: 'disabled' | 'runtime-adjustable'
     entries: readonly { library: string; name: string; availability: 'available' | 'disabled'; mountOnStart: boolean }[]
@@ -305,7 +305,7 @@ export function initialMemberSkillEntries(
   templateId: string,
   resolvePath: (path: string) => string = path => path,
 ): readonly { library: string; path: string; name: string; hash: string }[] {
-  if (blueprint.version !== 8) return []
+  if (blueprint.version < 8) return []
   const policy = policyOf(blueprint, templateId)
   if (policy === undefined) return []
   const raw = blueprint.data.skillLibraries
@@ -354,7 +354,7 @@ export function initializeTeamSkills(
   blueprint: BlueprintLike,
   resolvePath: (path: string) => string = path => path,
 ): void {
-  if (blueprint.version !== 8) return
+  if (blueprint.version < 8) return
   if (readStateRow(tx, team) !== null) return
   const state = initialTeamState(team, blueprint, resolvePath)
   tx.create(skillSubject(team), encodeState(team, 1, state.libraries, state.mounts))
@@ -369,7 +369,7 @@ export function initializeMemberSkills(
   templateId: string,
   resolvePath: (path: string) => string = path => path,
 ): void {
-  if (blueprint.version !== 8) return
+  if (blueprint.version < 8) return
   const { row, state } = stateFor(tx, team, blueprint, resolvePath)
   const policy = policyOf(blueprint, templateId)
   if (policy === undefined) return

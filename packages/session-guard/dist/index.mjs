@@ -916,15 +916,12 @@ function fileChanges(fs, current) {
 		return target;
 	}
 	function take(target, name, signal) {
-		const { token, binding, call, session } = current();
+		const { token, call, session, key, service, external, binding } = current();
 		if (!record$3(target)) reject$1();
 		const request = requests.get(target);
-		if (!request || request.name !== name || request.token !== token || signal?.aborted || fs.processPath(target) !== request.path) reject$1();
+		if (!request || request.name !== name && !external || request.token !== token || signal?.aborted || fs.processPath(target) !== request.path) reject$1();
 		requests.delete(target);
-		const key = {
-			...binding.key,
-			name
-		}, { service, context, snapshot } = binding;
+		const { context, snapshot } = binding;
 		const path = request.path;
 		if (decide(snapshot, {
 			context,
@@ -4830,7 +4827,7 @@ function webKey(map, name) {
 	return key;
 }
 function freezeBinding(source) {
-	const key = source.key, current = source.current, sourceWeb = source.web, admit = source.admit;
+	const key = source.key, current = source.current, sourceWeb = source.web, admit = source.admit, declaredTools = source.declaredTools;
 	if (admit !== void 0 && (source.context.subject.product !== "team" || typeof admit !== "function")) refuse();
 	if (current !== void 0 && typeof current !== "function") refuse();
 	const copiedKey = Object.freeze({
@@ -4844,7 +4841,8 @@ function freezeBinding(source) {
 		key: copiedKey,
 		service: source.service,
 		...current === void 0 ? {} : { current },
-		...admit === void 0 ? {} : { admit }
+		...admit === void 0 ? {} : { admit },
+		...declaredTools === void 0 ? {} : { declaredTools }
 	};
 	if (sourceWeb === void 0) return Object.freeze(copy);
 	const web = {};
@@ -4875,7 +4873,7 @@ function hostWebOf(ctx) {
 		return;
 	}
 }
-function visibleMatches(ctx, installed, native, agent, readVisible, webNames, commands, team, creating = false) {
+function visibleMatches(ctx, installed, native, agent, readVisible, webNames, commands, team, declared, creating = false) {
 	if (native === void 0) return false;
 	const visible = ctx.tools.getAll(agent);
 	const actual = visible.map((tool) => tool.name);
@@ -4886,6 +4884,10 @@ function visibleMatches(ctx, installed, native, agent, readVisible, webNames, co
 		expected.add(name);
 	}
 	for (const item of visible) if (team.accepts(item.name, item)) expected.add(item.name);
+	for (const [name, definition] of declared) {
+		if (ctx.tools.get(name, agent) !== definition) return false;
+		expected.add(name);
+	}
 	if (readVisible) expected.add(READ$1);
 	if (!creating && actual.length !== expected.size) return false;
 	if (new Set(actual).size !== actual.length || actual.includes(READ$1) !== readVisible) return false;
@@ -5042,16 +5044,16 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 	let generation, native;
 	let stopGuard, stopExecute, stopPreStep;
 	const { runtime, ordinary, handoff, handedOff, ours } = presetBinding(ctx, id, product, () => generation);
-	function environment(agent, gen, readVisible, webNames, commands, team) {
+	function environment(agent, gen, readVisible, webNames, commands, team, declared) {
 		try {
-			return runtime(agent, gen) && visibleMatches(ctx, installed, native, agent, readVisible, webNames, commands, team);
+			return runtime(agent, gen) && visibleMatches(ctx, installed, native, agent, readVisible, webNames, commands, team, declared);
 		} catch {
 			return false;
 		}
 	}
 	function currentBinding(agent, lease) {
 		try {
-			return ctx.agents.get(agent.session.id) === agent && !closed && generation === lease.generation && lease.generation.state.active && leases.get(agent) === lease && agent.session.header.cwd === lease.workspace && bindingCurrent(lease.binding) && lease.context.subject.product === product && lease.context.subject.session === agent.session.id && environment(agent, lease.generation, lease.readVisible, lease.authorizedWeb, lease.pinned, lease.team);
+			return ctx.agents.get(agent.session.id) === agent && !closed && generation === lease.generation && lease.generation.state.active && leases.get(agent) === lease && agent.session.header.cwd === lease.workspace && bindingCurrent(lease.binding) && lease.context.subject.product === product && lease.context.subject.session === agent.session.id && environment(agent, lease.generation, lease.readVisible, lease.authorizedWeb, lease.pinned, lease.team, lease.declared);
 		} catch {
 			return false;
 		}
@@ -5071,10 +5073,18 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 			return false;
 		}
 	}
+	function declaredTool(lease, exec) {
+		if (exec.host || !present(exec.definition)) return void 0;
+		if (lease.declared.get(exec.name) !== exec.definition) return void 0;
+		return lease.binding.declaredTools?.find((tool) => tool.name === exec.name);
+	}
 	function live(exec, state) {
-		if (exec.name !== READ || exec.host || !state.active || closed) return void 0;
+		if (exec.host || !state.active || closed) return void 0;
 		const lease = leases.get(exec.agent);
-		return lease && lease === dispatch.getStore()?.lease && lease.generation.state === state && validLease(exec.agent, lease) ? lease : void 0;
+		if (!lease || lease !== dispatch.getStore()?.lease || lease.generation.state !== state || !validLease(exec.agent, lease)) return void 0;
+		if (exec.name === READ) return lease;
+		const declared = declaredTool(lease, exec);
+		return declared?.method === "fs" && declared.effect === "read" && declared.key !== void 0 ? lease : void 0;
 	}
 	function webAllowed(binding, name) {
 		const key = webKey(binding.web, name);
@@ -5105,9 +5115,16 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 		try {
 			const gen = lease.generation;
 			if (authorizeWeb === void 0 || gen.web === void 0 || !state.active || gen.state !== state || closed) return false;
+			if (!validLease(lease.agent, lease)) return false;
+			if (ctx.agentPresets.serviceFor(lease.agent, WEB) !== gen.web) return false;
+			const declared = declaredTool(lease, exec);
+			if (declared?.method === "web" && declared.effect === "network" && declared.key !== void 0) {
+				if (exec.host || exec.definition === void 0 || ctx.tools.get(exec.name, lease.agent) !== exec.definition || !snapshotHasTool(lease.binding.snapshot, declared.key)) return false;
+				return hostWebOf(ctx) !== void 0;
+			}
 			if (exec.name !== name || exec.host || !present(exec.definition) || definitions.get(lease)?.get(name) !== exec.definition) return false;
-			if (!validLease(lease.agent, lease) || !lease.authorizedWeb.includes(name) || !webAllowed(lease.binding, name)) return false;
-			if (ctx.agentPresets.serviceFor(lease.agent, WEB) !== gen.web || ctx.tools.get(name, lease.agent) !== exec.definition) return false;
+			if (!lease.authorizedWeb.includes(name) || !webAllowed(lease.binding, name)) return false;
+			if (ctx.tools.get(name, lease.agent) !== exec.definition) return false;
 			return hostWebOf(ctx) !== void 0;
 		} catch {
 			return false;
@@ -5147,8 +5164,21 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 		const frame = dispatch.getStore();
 		if (!frame?.live) refuse();
 		const lease = live(frame.exec, state);
-		if (!lease || !lease.readVisible) refuse();
-		return readRegular(ctx.fs, path, options, lease, () => frame.live && frame.exec.signal?.aborted !== true && live(frame.exec, state) === lease && admitted(lease));
+		if (!lease) refuse();
+		let fileLease;
+		if (frame.exec.name === READ) {
+			if (!lease.readVisible) refuse();
+			fileLease = lease;
+		} else {
+			const declared = declaredTool(lease, frame.exec);
+			if (declared?.method !== "fs" || declared.effect !== "read" || declared.key === void 0) refuse();
+			fileLease = {
+				...lease,
+				key: declared.key,
+				service: declared.service ?? "files"
+			};
+		}
+		return readRegular(ctx.fs, path, options, fileLease, () => frame.live && frame.exec.signal?.aborted !== true && live(frame.exec, state) === lease && admitted(lease));
 	}
 	const { finish, stopped, pending } = releaseQueue();
 	async function detach(stop) {
@@ -5192,7 +5222,7 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 				if (exec.name === ASK && ctx.questionsReady !== true) return DENIED;
 				if (exec.name === ASK || exec.name === "write" || exec.name === "edit" || exec.name === "grep" || exec.name === "glob" || exec.name === "bash" || exec.name === "skill") return !exec.host && lease.pinned.includes(exec.name) && exec.definition === installed.get(exec.name) ? void 0 : "managed program refused";
 				if (exec.name === READ) return lease.readVisible && !exec.host ? void 0 : DENIED;
-				if (product === "team" && !exec.host && present(exec.definition) && (lease.team.definitions.get(exec.name) === exec.definition || lease.team.accepts(exec.name, exec.definition))) return void 0;
+				if (product === "team" && !exec.host && present(exec.definition) && (lease.declared.get(exec.name) === exec.definition || lease.team.definitions.get(exec.name) === exec.definition || lease.team.accepts(exec.name, exec.definition))) return void 0;
 				return "managed tool not enabled";
 			}
 			const state = states.get(agent);
@@ -5253,10 +5283,16 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 			const pinned = [...machine.programs, ...mutationsFor(binding)];
 			if (installed.has("skill") && source.skill !== false) pinned.push("skill");
 			if (product === "team" && source.allowQuestions === true && ctx.questionsReady === true && binding.context.subject.product === "team" && binding.context.subject.role === "leader" && installed.has(ASK)) pinned.push(ASK);
+			const declared = /* @__PURE__ */ new Map();
+			for (const tool of binding.declaredTools ?? []) {
+				const definition = ctx.tools.get(tool.name, agent);
+				if (present(definition)) declared.set(tool.name, definition);
+			}
 			const expected = [
 				...readVisible ? [READ] : [],
 				...allowedWeb,
-				...pinned
+				...pinned,
+				...declared.keys()
 			];
 			if (programs || authorizeWeb !== void 0 || !readVisible || installed.has("write") || installed.has("edit")) {
 				visibility = restrictVisibility(agent, expected);
@@ -5265,7 +5301,7 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 					refuse();
 				}
 			}
-			if (!runtime(agent, gen) || !visibleMatches(ctx, installed, native, agent, readVisible, allowedWeb, pinned, team, creating)) refuse();
+			if (!runtime(agent, gen) || !visibleMatches(ctx, installed, native, agent, readVisible, allowedWeb, pinned, team, declared, creating)) refuse();
 			let webTools;
 			if (!creating && authorizeWeb !== void 0) {
 				webTools = /* @__PURE__ */ new Map();
@@ -5294,6 +5330,7 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 				service,
 				native: machine,
 				call: nextCallId,
+				declared,
 				...visibility === void 0 ? {} : { visibility }
 			});
 			created = next;
@@ -5333,10 +5370,14 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 	}
 	function executing(name, finalRead = false) {
 		const frame = dispatch.getStore();
-		if (!frame?.live || frame.exec.name !== name || frame.exec.host || frame.exec.definition !== installed.get(name)) throw new Error("managed program requires a live native dispatch");
+		if (!frame?.live || frame.exec.name !== name || frame.exec.host) throw new Error("managed program requires a live native dispatch");
 		const { agent } = frame.exec;
 		const lease = leases.get(agent);
-		if (!lease || frame.lease !== lease || !validLease(agent, lease, finalRead) || !admitted(lease) || !lease.pinned.includes(name)) throw new Error("managed program unavailable");
+		if (!lease || frame.lease !== lease || !validLease(agent, lease, finalRead) || !admitted(lease)) throw new Error("managed program unavailable");
+		const native = lease.pinned.includes(name) && frame.exec.definition === installed.get(name);
+		const declared = declaredTool(lease, frame.exec);
+		const external = declared?.method === "fs" && declared.effect === "write" && declared.key !== void 0;
+		if (!native && !external) throw new Error("managed program unavailable");
 		return lease;
 	}
 	async function spawnTerminal(spec) {
@@ -5357,15 +5398,38 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 			...fileChanges(ctx.fs, () => {
 				const token = dispatch.getStore();
 				const name = token?.exec.name;
-				if (!token || name !== "write" && name !== "edit" || token.exec.signal?.aborted) refuse();
-				const lease = executing(name);
-				if (!state.active || lease.generation.state !== state || !admitted(lease)) refuse();
+				if (!token || token.exec.host || token.exec.signal?.aborted) refuse();
+				if (name === "write" || name === "edit") {
+					const lease = executing(name);
+					if (!state.active || lease.generation.state !== state || !admitted(lease)) refuse();
+					return {
+						name,
+						token,
+						binding: lease.binding,
+						call: lease.call,
+						session: lease.native.session,
+						key: {
+							...lease.binding.key,
+							name
+						},
+						service: lease.binding.service,
+						external: false
+					};
+				}
+				const frame = dispatch.getStore();
+				const lease = frame ? leases.get(frame.exec.agent) : void 0;
+				if (!frame || !lease || frame.exec.definition === void 0) refuse();
+				const declared = declaredTool(lease, frame.exec);
+				if (declared?.method !== "fs" || declared.effect !== "write" || declared.key === void 0 || frame.lease !== lease || !validLease(frame.exec.agent, lease) || !admitted(lease) || lease.generation.state !== state) refuse();
 				return {
-					name,
+					name: "write",
 					token,
 					binding: lease.binding,
 					call: lease.call,
-					session: lease.native.session
+					session: lease.native.session,
+					key: declared.key,
+					service: declared.service ?? "files",
+					external: true
 				};
 			}),
 			readRegular: (path, options) => read(state, path, options),

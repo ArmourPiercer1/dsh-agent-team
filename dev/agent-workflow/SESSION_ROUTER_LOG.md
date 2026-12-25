@@ -14712,3 +14712,8 @@ c7a982be90bd109d0daa255dfd5a0a6fd0979c8c 在隔离的 rc.1 上复现旧入口丢
 ## 2026-12-26　alpha.12 外部工具登记测试回调
 
 - 沿共享链交付 `shared-external-tools-callback`：独立复核通过提案 `e1aca4d9a2ed23c25fc14d1e6997b317f1e9b9d9`，仅将 `v040-independent-blueprint-grammar` 的未知版本探针从 9 移向 10（v9 成为受支持版本）；其他断言与测试体不变。旧标签、旧回执与既有测试契约保留。
+
+## 2026-12-26　alpha.12 外部工具登记交付
+
+- 完成 R7.11：蓝图 v9 `externalTools` 登记、团队定义身份与生命周期、受控文件/Web 与 `none` 工具、领域与真实 rc31 宿主回归、文档与 alpha.12 两包构建物。
+- 丁独立复核通过候选 `1a52a9fcdba112d1e90a095836bf6a4d488bfd72`：功能回归 15/15、domain 17/17、host 152/152、team 49/49、发布契约自检 103/103 与可复现构建均通过；旧标签和旧回执不变。

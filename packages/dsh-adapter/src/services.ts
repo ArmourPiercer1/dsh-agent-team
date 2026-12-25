@@ -7,6 +7,7 @@ export type WebPolicy = (binding:Binding, name:WebName)=>boolean
 export type HostScope = {
   effect: (start: () => () => void) => unknown
   on(event:string, callback:(...args:unknown[])=>unknown):unknown
+  plugin?: (module: unknown, config?: unknown) => unknown
 }
 export type Agent = Readonly<{
   id:string; ctx:HostScope
@@ -16,7 +17,10 @@ export type Execution = Readonly<{agent:Agent; name:string; host?:unknown; defin
 export type WorkspaceRoot = Readonly<{ path:string; sessionIds:readonly string[] }>
 export type WorkspaceRegistry = Readonly<{ list():readonly WorkspaceRoot[] }>
 export type Host = {
-  loader: { builtins: Record<string,unknown> }
+  loader: {
+    builtins: Record<string,unknown>
+    import?: (name: string, getOuterStack?: (...args: unknown[]) => unknown) => Promise<unknown>
+  }
   agentPresets: {
     register(definition:unknown):Promise<()=>void|Promise<void>>
     acquireScope(id:string):Promise<{key:object;[Symbol.asyncDispose]():Promise<void>}>
@@ -40,8 +44,8 @@ export type Host = {
     fetchReady(...args: unknown[]): Promise<boolean>
   }
   tools:{
-    get(name:string, owner:object):unknown
-    getAll(owner:object):readonly {name:string}[]
+    get(name:string, owner?:object):unknown
+    getAll(owner?:object):readonly {name:string}[]
     guard(check:(exec:Execution)=>string|undefined):()=>void
   }
   on(event:'tools/execute', handler:(exec:Execution,next:()=>Promise<unknown>)=>Promise<unknown>):()=>void
@@ -55,8 +59,20 @@ export type ExternalTools = Readonly<{
   release(): Promise<void>
 }>
 
+// A blueprint-declared external tool. The key/service identify the policy
+// capability for tools that use Team-managed fs or web services; none tools
+// only participate in call admission and visibility.
+export type DeclaredTool = Readonly<{
+  name: string
+  method: 'fs' | 'web' | 'none'
+  effect: 'read' | 'write' | 'network' | 'no-persistent-effect'
+  key?: ToolKey
+  service?: string
+}>
+
 export type Binding = Readonly<{
   context:Context; snapshot:Snapshot; key:ToolKey; service:string
+  declaredTools?: readonly DeclaredTool[]
   teamTools?: readonly object[]
   externalTools?: ExternalTools
   allowQuestions?: boolean

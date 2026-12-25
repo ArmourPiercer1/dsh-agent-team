@@ -14,13 +14,13 @@
 
 使用 Linux x64 和 DSH 0.3.0-rc.1。其他版本的[宿主能力](developer/host-support.md)不同。使用前确认所选后端可用。默认使用 Landlock。显式选用 bwrap 时，系统需要安装 bubblewrap，并允许创建所需的命名空间。环境不满足策略要求时，受限操作会停止，不会自动换后端。
 
-**旧版团队、会话和授权不迁移。** 停止旧实例和任务并保留原数据。已知合法 v0.3.6 旧 Team 数据可以留在原 `DSH_HOME`：新版使用独立的 `dsh-team-v040` 数据域，旧数据只读保留；旧 Team 会话只可在宿主中查看历史，禁止新的模型步骤、原生/Team 工具、后台恢复或继承旧授权，团队标签显示不兼容说明并可新建团队；历史团队按新旧分组，旧团队标记为已归档。独立且符合当前 v3–v8 规范的蓝图文件仍可新建团队，旧版保存的蓝图快照、权限和审批永不接续。旧版与新版插件不能同时运行。
+**旧版团队、会话和授权不迁移。** 停止旧实例和任务并保留原数据。已知合法 v0.3.6 旧 Team 数据可以留在原 `DSH_HOME`：新版使用独立的 `dsh-team-v040` 数据域，旧数据只读保留；旧 Team 会话只可在宿主中查看历史，禁止新的模型步骤、原生/Team 工具、后台恢复或继承旧授权，团队标签显示不兼容说明并可新建团队；历史团队按新旧分组，旧团队标记为已归档。独立且符合当前 v3–v9 规范的蓝图文件仍可新建团队，旧版保存的蓝图快照、权限和审批永不接续。旧版与新版插件不能同时运行。
 
 未知、损坏、链接、不完整或与新版混合的旧数据不宣称已归档：保留原文件，改用独立空 `DSH_HOME` 和空工作区。首次试用也建议使用独立空环境。配置测试用模型时，避免使用生产凭据。
 
 ## 从试用标签安装
 
-在[远端标签](https://github.com/ArmourPiercer1/dsh-agent-team/tags)中看到 `v0.4.0-alpha.11` 后，即可从该标签安装。使用已安装的 rc.1 命令行，令 `DSH_CLI` 指向它的 JavaScript 入口。独立试用时令 `DSH_HOME` 指向单独的空目录；升级已停止的已知 v0.3.6 旧环境时，可以先保留该目录并把 `DSH_HOME` 指向原 Home（不要同时运行旧版）。以下步骤不需要开发依赖或本地编译。
+在[远端标签](https://github.com/ArmourPiercer1/dsh-agent-team/tags)中看到 `v0.4.0-alpha.12` 后，即可从该标签安装。使用已安装的 rc.1 命令行，令 `DSH_CLI` 指向它的 JavaScript 入口。独立试用时令 `DSH_HOME` 指向单独的空目录；升级已停止的已知 v0.3.6 旧环境时，可以先保留该目录并把 `DSH_HOME` 指向原 Home（不要同时运行旧版）。以下步骤不需要开发依赖或本地编译。
 
 **直接使用 GitHub 地址安装（推荐）。** 在 DSH 插件页填写 GitHub 地址，或在新终端运行以下命令。安装从源码归档中获取运行时与包源文件，不下载测试、文档、脚本或历史证据。先准备独立的 `DSH_HOME`：
 
@@ -35,19 +35,19 @@ printf '%s\n' "${trial_home:?}"
 
 ```sh
 DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --ignore-scripts \
-  'github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.11'
+  'github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.12'
 ```
 
 只安装 Session Guard：
 
 ```sh
 DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --ignore-scripts \
-  'github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.11&path:/packages/session-guard'
+  'github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.12&path:/packages/session-guard'
 ```
 
 两款都装时，先固定 `DSH_HOME` 再分别运行两条命令，顺序不限。
 
-**离线或需要核对摘要时使用预发布附件。** 从[预发布附件](https://github.com/ArmourPiercer1/dsh-agent-team/releases/tag/v0.4.0-alpha.11)下载所需产品的 `.tgz` 和 `SHA256SUMS`，在下载目录运行 `sha256sum --check --ignore-missing SHA256SUMS`，确认所选文件显示 OK。保留安装包，在试用实例的插件页输入它的绝对路径，或在新终端把 `ARCHIVE` 设为安装包绝对路径后运行：
+**离线或需要核对摘要时使用预发布附件。** 从[预发布附件](https://github.com/ArmourPiercer1/dsh-agent-team/releases/tag/v0.4.0-alpha.12)下载所需产品的 `.tgz` 和 `SHA256SUMS`，在下载目录运行 `sha256sum --check --ignore-missing SHA256SUMS`，确认所选文件显示 OK。保留安装包，在试用实例的插件页输入它的绝对路径，或在新终端把 `ARCHIVE` 设为安装包绝对路径后运行：
 
 ```sh
 DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --offline --ignore-scripts "${ARCHIVE:?}"
@@ -63,8 +63,12 @@ Team 也可以在 `--profile headless` 中加载。该 profile 没有 Web 路由
 
 ```sh
 DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile headless add --ignore-scripts \
-  'github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.11'
+  'github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.12'
 ```
+
+## 外部插件工具
+
+Team 只使用已安装插件中经蓝图 v9 `externalTools` 登记的工具。创建团队时保存每个可用外部工具的定义身份；之后安装的新插件不会加入既有团队，工具定义变化会拒绝并要求升级蓝图和启动新团队，卸载提供插件后团队继续运行但隐藏该工具。受控 `fs` 工具的 `source` 必须指向已安装的插件模块，Team 在成员作用域加载它并只暴露登记工具名；`none` 工具不加载模块，按宿主原路径执行。当前版本外部工具只支持 `allow`/`deny` 与 `fs`（文件/Web）控制，`ask`、`subprocess`、`pty` 以类型化错误拒绝。Team 不校验工具实现，也不保证声明链外的效果。蓝图版本见[蓝图版本](BLUEPRINT-VERSIONS.md)。
 
 ## 从源码构建并安装
 
@@ -85,14 +89,14 @@ DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --offline 
 
 ## 同 Home 升级、目录不兼容与切回
 
-**已知合法 v0.3.6 旧 Team 数据**（`storages/team_domain.json` 单文件或 `storages/team_domain/` 逐记录目录，`team_domain` 版本 2）可以保留在原 `DSH_HOME` 升级：先停止旧 DSH 和旧插件、确认任务已结束，再安装并启用 alpha.11。新版不读取旧权限/审批/任务，只在独立数据域保存新团队；旧 Team 会话在宿主中可看历史、团队标签显示“此团队由旧版 Team 创建”的说明，但不能继续新的模型步骤、工具执行、后台恢复或继承旧授权。重启后新版团队恢复，旧团队保持归档，旧文件字节不变。旧版插件和 alpha.11 不能同时运行；切回先停止 alpha.11，再由旧版打开原环境。两边的新写入不互通。
+**已知合法 v0.3.6 旧 Team 数据**（`storages/team_domain.json` 单文件或 `storages/team_domain/` 逐记录目录，`team_domain` 版本 2）可以保留在原 `DSH_HOME` 升级：先停止旧 DSH 和旧插件、确认任务已结束，再安装并启用 alpha.12。新版不读取旧权限/审批/任务，只在独立数据域保存新团队；旧 Team 会话在宿主中可看历史、团队标签显示“此团队由旧版 Team 创建”的说明，但不能继续新的模型步骤、工具执行、后台恢复或继承旧授权。重启后新版团队恢复，旧团队保持归档，旧文件字节不变。旧版插件和 alpha.12 不能同时运行；切回先停止 alpha.12，再由旧版打开原环境。两边的新写入不互通。
 
 单文件 `storages/team_domain.json` 的只读读取上限为 64 MiB，逐记录和单个记录文件仍为 4 MiB；超过上限时保留原文件并拒绝接管，启动诊断包含实际大小、上限与恢复建议。
 
-**未知、损坏、不完整、链接、混合或初始化中断的旧数据**，以及出现 `TEAM_STORAGE_FAILED`、旧入口缓存或 `composition-shim/index.js` 缺失提示时，不要声称已归档或安全升级。先停止使用该目录的 DSH，保留原目录和文件；为 alpha.11 改用独立空 `DSH_HOME` 重新安装。下面的命令适用于从 DSH 仓库运行的 Web 实例：在原来的终端、仓库和数据目录下单独卸载 Team，再按原命令重启，普通工作区仍可用；保留旧数据。
+**未知、损坏、不完整、链接、混合或初始化中断的旧数据**，以及出现 `TEAM_STORAGE_FAILED`、旧入口缓存或 `composition-shim/index.js` 缺失提示时，不要声称已归档或安全升级。先停止使用该目录的 DSH，保留原目录和文件；为 alpha.12 改用独立空 `DSH_HOME` 重新安装。下面的命令适用于从 DSH 仓库运行的 Web 实例：在原来的终端、仓库和数据目录下单独卸载 Team，再按原命令重启，普通工作区仍可用；保留旧数据。
 
 ```sh
 pnpm dsh plugin --profile web remove dsh-agent-team
 ```
 
-不要尝试清空、改名、降级或合并原数据。单文件或目录旧数据损坏时，只能恢复原备份/原版本再读取，或改用独立空环境验证新版；alpha.11 不会猜测旧会话身份，也不会用拦截所有普通会话代替识别。
+不要尝试清空、改名、降级或合并原数据。单文件或目录旧数据损坏时，只能恢复原备份/原版本再读取，或改用独立空环境验证新版；alpha.12 不会猜测旧会话身份，也不会用拦截所有普通会话代替识别。

@@ -13,6 +13,7 @@ import { permissionSubject } from './membership.ts'
 import { createPermissionLifetime } from './permission-lifetime.ts'
 import type { TeamRuntime } from './config.ts'
 import { teamBinding, type TeamScope } from './team-policy.ts'
+import { mountControlledExternalTools } from './declared-tools.ts'
 
 export type SessionGeneration = Readonly<{
   readResult?: NonNullable<ReturnType<typeof watchResults>>['read']
@@ -86,6 +87,11 @@ export function createSessionAccess(options: SessionOptions) {
     const binding = teamBinding(scope, input)
     try {
       if (!valid()) throw new Error('stale activation')
+      if (link.role === 'member' && scope.externalTools !== undefined && scope.externalTools.length > 0) {
+        await mountControlledExternalTools(host, agent, scope.blueprint, scope.externalTools,
+          new Set((binding.declaredTools ?? []).map(tool => tool.name)))
+        if (!valid()) throw new Error('retired during tool mount')
+      }
       if (options.openExternal) {
         externalTools = await options.openExternal(agent, scope.blueprint, scope.template, control.signal)
         if (!valid()) throw new Error('retired during discovery')

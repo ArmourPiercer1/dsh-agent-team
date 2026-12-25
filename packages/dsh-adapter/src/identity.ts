@@ -38,7 +38,7 @@ export function webKey(map: unknown, name: WebName): Binding['key'] | undefined 
   return key as unknown as Binding['key']
 }
 export function freezeBinding(source: Binding): Binding {
-  const key = source.key, current = source.current, sourceWeb: unknown = source.web, admit = source.admit
+  const key = source.key, current = source.current, sourceWeb: unknown = source.web, admit = source.admit, declaredTools = source.declaredTools
   if (admit !== undefined && (source.context.subject.product !== 'team' || typeof admit !== 'function')) refuse()
   if (current !== undefined && typeof current !== 'function') refuse()
   const copiedKey = Object.freeze({ source: key.source, owner: key.owner, name: key.name })
@@ -46,6 +46,7 @@ export function freezeBinding(source: Binding): Binding {
     context: source.context, snapshot: source.snapshot, key: copiedKey, service: source.service,
     ...(current === undefined ? {} : { current }),
     ...(admit === undefined ? {} : { admit }),
+    ...(declaredTools === undefined ? {} : { declaredTools }),
   }
   if (sourceWeb === undefined) return Object.freeze(copy)
   const web: Partial<Record<WebName, Binding['key']>> = {}

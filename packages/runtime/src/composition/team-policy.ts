@@ -1,5 +1,5 @@
 import { applyOverrides } from '@dsh-agent-team/runtime/application/permission-mutation'
-import type { Agent, Binding, Installation, WebName } from '@dsh-agent-team/dsh-adapter'
+import type { Agent, Binding, DeclaredTool, Installation, WebName } from '@dsh-agent-team/dsh-adapter'
 import { memberPolicy, type Blueprint } from '@dsh-agent-team/domain'
 import {
   compilePolicy,
@@ -7,10 +7,12 @@ import {
   type Capability,
   type Context,
   type PolicyInput,
+  type Snapshot,
   type ToolKey,
 } from '@dsh-agent-team/policy'
 import type { Link } from '@dsh-agent-team/storage'
 import type { PrepareInput } from '@dsh-agent-team/runtime/application/permissions'
+import { externalCapability, type RuntimeExternalTool } from './declared-tools.ts'
 
 const native = (owner: string, name: string): ToolKey => Object.freeze({ source: 'dsh-native', owner, name })
 const read = native('dsh.fs', 'read')
@@ -60,7 +62,35 @@ function skillToolAllowed(blueprint: Blueprint, templateId: string): boolean {
   return !(Array.isArray(deny) && deny.includes('skill'))
 }
 
-function binding(input: PolicyInput): Binding {
+function declaredTools(
+  snapshot: Snapshot,
+  externalTools: readonly RuntimeExternalTool[] | undefined,
+  member: boolean,
+): readonly DeclaredTool[] | undefined {
+  if (!member || externalTools === undefined || externalTools.length === 0) return undefined
+  const context = snapshot.context
+  const declared: DeclaredTool[] = []
+  for (const tool of externalTools) {
+    if (tool.authorization === 'deny') continue
+    if (tool.constraintMethod === 'none') {
+      declared.push({ name: tool.name, method: 'none', effect: tool.effect })
+      continue
+    }
+    const capability = snapshot.tools.find(item =>
+      item.capability.key.source === 'external' && item.capability.key.owner === tool.source &&
+      item.capability.key.name === tool.name)?.capability
+    if (capability === undefined) continue
+    if (tool.effect === 'network') {
+      if (decide(snapshot, { context, key: capability.key, effects: [{ effect: 'web' }] }).verdict !== 'allow') continue
+      declared.push({ name: tool.name, method: 'web', effect: tool.effect, key: capability.key, service: capability.service })
+    } else {
+      declared.push({ name: tool.name, method: 'fs', effect: tool.effect, key: capability.key, service: capability.service })
+    }
+  }
+  return Object.freeze(declared)
+}
+
+function binding(input: PolicyInput, externalTools?: readonly RuntimeExternalTool[], member = false): Binding {
   const result = compilePolicy(input)
   if (!result.ok) throw new Error(result.reason)
   const snapshot = result.value,
@@ -75,7 +105,11 @@ function binding(input: PolicyInput): Binding {
       allowed[name] = tool.key
     }
   }
-  return { context, snapshot, key: read, service: files.service, web: Object.freeze(allowed) }
+  const declared = declaredTools(snapshot, externalTools, member)
+  return {
+    context, snapshot, key: read, service: files.service, web: Object.freeze(allowed),
+    ...(declared === undefined ? {} : { declaredTools: declared }),
+  }
 }
 
 export function closedBinding(agent: Agent, team: string): Binding {
@@ -103,6 +137,7 @@ export type TeamScope = Readonly<{
   blueprint: Blueprint
   installation?: Installation
   webAvailable: boolean
+  externalTools?: readonly RuntimeExternalTool[]
 }>
 
 export function teamPolicy(
@@ -129,13 +164,24 @@ export function teamPolicy(
   const caps = [files, write, edit, ...(scope.webAvailable ? web : [])]
   for (const program of [installation?.grep, installation?.glob, installation?.bash])
     if (program) caps.push(program.capability)
+  for (const tool of scope.externalTools ?? []) {
+    const capability = externalCapability(tool)
+    if (capability !== undefined) caps.push(capability)
+  }
   // Empty and leader templates get collaboration only. Do not inherit the
-  // organization-wide union of members' native bindings.
-  return link.role === 'leader' || blueprint.data.toolBindings === undefined
+  // organization-wide union of members' native bindings. v9 external tools are
+  // declared on the team itself, so a controlled external declaration keeps a
+  // member policy even when the blueprint has no native toolBindings rows.
+  const externalControlled = (scope.externalTools ?? []).some(tool =>
+    tool.authorization !== 'deny' && externalCapability(tool) !== undefined)
+  return link.role === 'leader' || (blueprint.data.toolBindings === undefined && !externalControlled)
     ? { backend: blueprint.backend, capabilities: [], tools: [], context }
     : memberPolicy(blueprint, template, context, caps, deployment)
 }
 
 export function teamBinding(scope: TeamScope, input: PrepareInput): Binding {
-  return { ...binding(applyOverrides(teamPolicy(scope, input), input.value)), skill: skillToolAllowed(scope.blueprint, scope.template) }
+  return {
+    ...binding(applyOverrides(teamPolicy(scope, input), input.value), scope.externalTools, scope.link.role === 'member'),
+    skill: skillToolAllowed(scope.blueprint, scope.template),
+  }
 }

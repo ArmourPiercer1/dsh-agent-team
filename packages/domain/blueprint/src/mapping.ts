@@ -115,7 +115,17 @@ export function memberPolicy(
   // Resolve authored locators against the actual workspace so coverage and
   // sandbox feasibility match the mapping shipped to the execution layer.
   if (doc.version >= 4) validateProcessPolicies(doc.data, workspace)
-  const tools: ToolPolicy[] = [], capabilities: Capability[] = [], seen = new Set<string>()
+  type BindingInput = {
+    path: string
+    owner: string
+    name: string
+    source: string
+    authorization: 'allow' | 'ask' | 'deny'
+    io: unknown
+    boundary: string | undefined
+    external: boolean
+  }
+  const inputs: BindingInput[] = []
   for (const [index, item] of bindings.entries()) {
     const path = `$.toolBindings[${index}]`, binding = record(item, path)
     const owner = identifier(binding['owner'], `${path}.owner`), name = identifier(binding['name'], `${path}.name`)
@@ -123,19 +133,42 @@ export function memberPolicy(
     const execution = record(binding['execution'], `${path}.execution`)
     const source = identifier(execution['implementationOrigin'], `${path}.execution.implementationOrigin`)
     const boundary = text(execution['executionBoundary'], `${path}.execution.executionBoundary`)
+    inputs.push({ path, owner, name, source, authorization, io: binding['io'], boundary, external: false })
+  }
+  const rawExternal = doc.data['externalTools']
+  if (rawExternal !== undefined) {
+    for (const [index, item] of list(rawExternal, '$.externalTools').entries()) {
+      const path = `$.externalTools[${index}]`, entry = record(item, path)
+      const source = identifier(entry['source'], `${path}.source`)
+      const name = identifier(entry['name'], `${path}.name`)
+      const authorization = oneOf(entry['authorization'], `${path}.authorization`, ['allow', 'ask', 'deny'] as const)
+      const method = oneOf(entry['constraintMethod'], `${path}.constraintMethod`, ['fs', 'subprocess', 'pty', 'none'] as const)
+      if (method === 'none') continue
+      inputs.push({ path, owner: source, name, source: 'external', authorization, io: entry['io'], boundary: undefined, external: true })
+    }
+  }
+  const tools: ToolPolicy[] = [], capabilities: Capability[] = [], seen = new Set<string>()
+  for (const binding of inputs) {
+    const { path, owner, name, source, authorization, io, boundary, external } = binding
     const id = `${source}\0${owner}\0${name}`
     if (seen.has(id)) invalid(`${path}.name`, 'duplicate tool binding', 'BLUEPRINT_DUPLICATE_VALUE')
     seen.add(id)
     const registered = registry.filter(cap => cap.key.owner === owner && cap.key.name === name && cap.key.source === source)
     const capability = registered[0]
-    if (registered.length !== 1 || capability === undefined) invalid(`${path}.name`,
+    if (external) {
+      // An unavailable external tool is simply not exposed. It does not make
+      // the team unusable when the providing plugin is uninstalled or absent.
+      if (registered.length === 0) continue
+      if (registered.length > 1) invalid(`${path}.name`, `external tool has ${registered.length} capabilities`, 'AMBIGUOUS_TOOL_BINDING')
+    } else if (registered.length !== 1 || capability === undefined) invalid(`${path}.name`,
       `binding requires exactly one capability (found ${registered.length})`, registered.length > 1 ? 'AMBIGUOUS_TOOL_BINDING' : 'UNKNOWN_TOOL_BINDING')
-    if (expectedBoundary(capability.executor) !== boundary) invalid(`${path}.execution.executionBoundary`, `executor '${capability.executor}' does not match declared boundary '${boundary}'`, 'EXECUTION_BOUNDARY_MISMATCH')
+    if (!capability) continue
+    if (!external && expectedBoundary(capability.executor) !== boundary) invalid(`${path}.execution.executionBoundary`, `executor '${capability.executor}' does not match declared boundary '${boundary}'`, 'EXECUTION_BOUNDARY_MISMATCH')
     if (authorization === 'ask' && !shellCapability(capability)) invalid(`${path}.authorization`,
       `authorization 'ask' is only consumable for shell tools (bash, pwsh); '${capability.key.name}' has no approval consumer`, 'UNSUPPORTED_ASK_AUTHORIZATION')
     if (authorization === 'deny' || memberDenies(member, capability)) continue
     const permissions = memberPermissions(member, capability, workspace)
-    const bound = ioRules(binding['io'], `${path}.io`, workspace)
+    const bound = ioRules(io, `${path}.io`, workspace)
     const base = applicable(bound, capability.effects), capCeiling = applicable(ceiling, capability.effects)
     const narrowed = restrictions.filter(rule => rule.owner === owner && rule.name === name)
     if (narrowed.length > 1) invalid(`${ceilingPath}.toolRestrictions`, 'duplicate tool restriction', 'DUPLICATE_TOOL_RESTRICTION')

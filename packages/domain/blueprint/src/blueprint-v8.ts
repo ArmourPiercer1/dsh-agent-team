@@ -162,7 +162,7 @@ export function decode8(raw: Obj): Stage {
   // document; keep the legacy version refusal shape used by the HTTP refusal
   // contract rather than reporting a missing field inside an empty document.
   if (Object.keys(doc).length === 1) {
-    invalid('schemaVersion', 'supported blueprint schema versions are 3 through 7 and 8', 'SCHEMA_VERSION_MISMATCH')
+    invalid('schemaVersion', 'supported blueprint schema versions are 3 through 7 and 8 or 9', 'SCHEMA_VERSION_MISMATCH')
   }
 
   const libraries = parseLibraries(doc['skillLibraries'])

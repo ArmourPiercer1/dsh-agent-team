@@ -1,11 +1,13 @@
 import { createHash } from 'node:crypto'
 import { decodeBlueprint, type Blueprint } from '@dsh-agent-team/domain'
 import { compilePolicy, decide } from '@dsh-agent-team/policy'
+import type { ToolInfo } from '@dsh-agent-team/contracts'
 import type { Host } from '@dsh-agent-team/dsh-adapter'
 import type { TeamRuntime } from './config.ts'
 import { choiceOf, planTeam, type Plan } from './team-plan.ts'
 import { teamPolicy } from './team-policy.ts'
 import { roleInfo } from './team-roles.ts'
+import { resolveExternalTools } from './declared-tools.ts'
 
 export function blueprintDetails({ data }: Blueprint) {
   const { blueprintId, revision, displayName, description } = data
@@ -34,6 +36,7 @@ export function projectRoles(
   blueprint: Blueprint,
   plan: Plan,
 ) {
+  const externalTools = resolveExternalTools(host, blueprint, plan.externalTools)
   return plan.preview.templates.map(({ templateId: template, role }) => {
     const link = { team: 'preview', member: template, sessionId: 'preview', instanceId: 'preview', role }
     const scope = {
@@ -43,6 +46,7 @@ export function projectRoles(
       blueprint,
       installation: runtime.installation,
       webAvailable: !!host.web,
+      externalTools,
     }
     const result = compilePolicy(teamPolicy(scope, { revision: 1, generation: 1 }))
     if (!result.ok) throw new Error('TEAM_POLICY_UNAVAILABLE')
@@ -64,7 +68,22 @@ export function projectRoles(
         sources: hard.map(row => row.source),
         runtime: files,
       }
-    })
+    }) as ToolInfo[]
+    if (role === 'member') {
+      for (const tool of externalTools) {
+        if (tool.constraintMethod !== 'none' || tool.authorization === 'deny') continue
+        tools.push({
+          name: tool.name,
+          owner: tool.source,
+          executor: 'none',
+          access: 'allow',
+          read: [],
+          write: [],
+          sources: ['external'],
+          runtime: null,
+        } as ToolInfo)
+      }
+    }
     return { ...profile(blueprint, plan, template), role, tools }
   })
 }

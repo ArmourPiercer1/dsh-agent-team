@@ -1,0 +1,96 @@
+{
+  "node": "R7.11",
+  "base": "8614468e38004b9152ecffaec9ab66fbef5e26ca",
+  "start": "5c9cef642d4bdd6e003c146cb944fa6cf8641c11",
+  "commit": "1a52a9fcdba112d1e90a095836bf6a4d488bfd72",
+  "paths": [
+    "README.md",
+    "dev/engineering/v040/required-identity.json",
+    "dist/index.mjs",
+    "docs/BLUEPRINT-VERSIONS.md",
+    "docs/INSTALL.en.md",
+    "docs/INSTALL.md",
+    "docs/STATUS.md",
+    "docs/developer/v040-issues.md",
+    "docs/developer/v040-trial.md",
+    "package.json",
+    "packages/domain/blueprint/src/blueprint-v8.ts",
+    "packages/domain/blueprint/src/blueprint-v9.ts",
+    "packages/domain/blueprint/src/decode.ts",
+    "packages/domain/blueprint/src/mapping.ts",
+    "packages/dsh-adapter/src/file-changes.ts",
+    "packages/dsh-adapter/src/identity.ts",
+    "packages/dsh-adapter/src/preset.ts",
+    "packages/dsh-adapter/src/services.ts",
+    "packages/dsh-adapter/src/tools.ts",
+    "packages/dsh-adapter/src/visibility.ts",
+    "packages/runtime/src/application/skills.ts",
+    "packages/runtime/src/composition/active-session.ts",
+    "packages/runtime/src/composition/declared-tools.ts",
+    "packages/runtime/src/composition/session-access.ts",
+    "packages/runtime/src/composition/skill-binding.ts",
+    "packages/runtime/src/composition/team-plan.ts",
+    "packages/runtime/src/composition/team-policy.ts",
+    "packages/runtime/src/composition/team-preview.ts",
+    "packages/runtime/src/composition/team-space.ts",
+    "packages/session-guard/dist/index.mjs",
+    "packages/session-guard/package.json",
+    "tests/v040/domain/blueprint.test.ts",
+    "tests/v040/domain/external-tools.test.ts",
+    "tests/v040/host/external-tool-registration.test.mjs"
+  ],
+  "operations": [
+    "Add blueprint v9 externalTools registration with closed effect, constraintMethod, authorization and managed io rules.",
+    "Plan and pin external tool definitions per team, expose only registered currently available tools to members, load controlled fs tools into the member's isolated Team scope, keep none tools on the host path, and remount when the exposed set changes.",
+    "Add closed-vocabulary and real rc31 host regressions for read/write/Web control, none passthrough, install/uninstall/definition-change lifecycle, deny, reserved names and unsupported controls; document alpha.12 and rebuild both packages."
+  ],
+  "upstream": {
+    "R7.10": "1747db00d4e34ac9500e9f57837230c5a27836c3"
+  },
+  "actor": "lead",
+  "authors": [
+    "armourpiercer1",
+    "lead"
+  ],
+  "branch": "codex/v040-external-tools-r711-20261226",
+  "verifier": "opencode-go/deepseek-v4.1-flash:independent-alpha12",
+  "version": "0.4.0-alpha.12",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.21.0, pnpm 11.7.0, DSH 0.3.0-rc.1 (rc31)",
+    "commands": [
+      "node --test tests/v040/domain/external-tools.test.ts tests/v040/host/external-tool-registration.test.mjs",
+      "node --test tests/v040/domain/*.test.ts tests/v040/domain/*.test.mjs",
+      "node --test tests/v040/host/*.test.mjs",
+      "node --test tests/v040/team/*.test.mjs",
+      "node --test tests/v040/support/*.selfcheck.mjs",
+      "node scripts/v040/build.mjs --verify-git"
+    ],
+    "observed": "Independent review passed commit 1a52a9fcdba112d1e90a095836bf6a4d488bfd72. Feature regressions 15/15, domain 17/17, host 152/152, team 49/49 and support selfchecks 103/103 passed. The reproducible build verified the committed dist and produced team and guard digests; both manifests declare 0.4.0-alpha.12. Architecture and TypeScript preflight passed. Docs and the 34 changed paths were within R7.11 ownership. The existing unknown-version probe moved from 9 to 10 under the preapproved callback; writeBlueprint keeps its v8 default. Absolute source paths with special characters load equivalently to file URLs. No product or protocol defect found."
+  },
+  "judgment": {
+    "role": "independent",
+    "reviewer": "opencode-go/deepseek-v4.1-flash:independent-alpha12",
+    "commit": "1a52a9fcdba112d1e90a095836bf6a4d488bfd72",
+    "verdict": "pass",
+    "digests": {
+      "team": "805ab40c33632753347235c3956eeaa4db2f1e5a703c52542157abea2006ad29",
+      "guard": "f3332710aa199353188eb0dc4517abe8997a032436ff289e0afb9ae3d0d81ee4"
+    },
+    "evidence": {
+      "attempt": "alpha12-independent-verify",
+      "host": "DSH 0.3.0-rc.1 (rc31)",
+      "commands": [
+        "node --test tests/v040/domain/external-tools.test.ts tests/v040/host/external-tool-registration.test.mjs",
+        "node --test tests/v040/domain/*.test.ts tests/v040/domain/*.test.mjs",
+        "node --test tests/v040/host/*.test.mjs",
+        "node --test tests/v040/team/*.test.mjs",
+        "node --test tests/v040/support/*.selfcheck.mjs",
+        "node scripts/v040/build.mjs --verify-git",
+        "node --input-type=module -e \"import { inspect } from './scripts/v040/architecture.mjs'; inspect(null)\""
+      ],
+      "observed": "Independent review passed commit 1a52a9fcdba112d1e90a095836bf6a4d488bfd72. Feature regressions 15/15, domain 17/17, host 152/152, team 49/49 and support selfchecks 103/103 passed. The reproducible build verified the committed dist and produced team and guard digests; both manifests declare 0.4.0-alpha.12. Architecture and TypeScript preflight passed. Docs and the 34 changed paths were within R7.11 ownership. The existing unknown-version probe moved from 9 to 10 under the preapproved callback; writeBlueprint keeps its v8 default. Absolute source paths with special characters load equivalently to file URLs. No product or protocol defect found."
+    },
+    "rerun": "node --test tests/v040/domain/external-tools.test.ts tests/v040/host/external-tool-registration.test.mjs && node --test tests/v040/domain/*.test.ts tests/v040/domain/*.test.mjs && node --test tests/v040/host/*.test.mjs && node --test tests/v040/team/*.test.mjs && node --test tests/v040/support/*.selfcheck.mjs && node scripts/v040/build.mjs --verify-git"
+  }
+}

@@ -6,7 +6,7 @@ export type { ScopeFactory, SkillBinding, SkillDefinition, SkillSummary } from '
 export { preparePrograms } from './launcher.ts'
 export { installedPrograms, temporaryShell } from './services.ts'
 export { sessionResults, type Origin } from './results.ts'
-export type { Installation, Agent, HostScope, Host, Binding, Product, Registration, WebName, WebPolicy } from './services.ts'
+export type { DeclaredTool, Installation, Agent, HostScope, Host, Binding, Product, Registration, WebName, WebPolicy } from './services.ts'
 
 type Release = () => unknown
 type Failure = { failed: boolean; error: unknown }

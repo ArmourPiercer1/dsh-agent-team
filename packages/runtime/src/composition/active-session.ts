@@ -10,6 +10,7 @@ import type { Signals } from './signals.ts'
 import { choiceOf } from './team-plan.ts'
 import type { TeamScope } from './team-policy.ts'
 import type { TeamRecord } from './team-record.ts'
+import { resolveExternalTools } from './declared-tools.ts'
 
 export type Collaboration = Readonly<{
   agent: Agent
@@ -79,6 +80,7 @@ export function prepareSession(
     installation,
     blueprint: record.blueprint,
     webAvailable: !!host.web,
+    externalTools: resolveExternalTools(host, record.blueprint, record.plan.externalTools),
   }
   const access = createSessionAccess({
     host,
