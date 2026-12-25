@@ -879,6 +879,24 @@
     "judge": "independent"
   },
   {
+    "node": "R7.10",
+    "asOf": "2026-12-26",
+    "paths": [
+      "package.json",
+      "README.md",
+      "AGENTS.md",
+      "docs/",
+      "dist/",
+      "packages/runtime/src/",
+      "packages/session-guard/package.json",
+      "packages/session-guard/dist/",
+      "tests/v040/",
+      "dev/engineering/v040/"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R7.10.json",
+    "judge": "independent"
+  },
+  {
     "node": "R7.2",
     "asOf": "2026-12-21",
     "paths": [
