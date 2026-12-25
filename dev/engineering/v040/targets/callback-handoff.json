@@ -1,15 +1,15 @@
 {
-  "proposal": "3f4bdd074552bf8b88e55a41cf81b177adc9045e",
+  "proposal": "e1aca4d9a2ed23c25fc14d1e6997b317f1e9b9d9",
   "reviewer": "opencode-go/deepseek-v4.1-flash",
-  "review": "Reviewed 3f4bdd074552bf8b88e55a41cf81b177adc9045e\nVerdict: APPROVE\n\nComparing the `v040-independent-blueprint-grammar` body against base `2d816930f51a617417e808bc4e34395685eab368`, the change only updates the expectations produced by `writeBlueprint`'s new v8 default: the emitted-byte digest, round-trip `contentHash` (`sha256:a28ba490…`), version 8, and `data.schemaVersion` 8; the unsupported-version refusal probe moves from v8 to v9 because v8 is now accepted. No assertion was removed or weakened; the exact-byte/hash and refusal assertions remain.",
+  "review": "Reviewed e1aca4d9a2ed23c25fc14d1e6997b317f1e9b9d9\nVerdict: APPROVE\n\nThe diff from 49491c181453136be0402511cd6c3ce6d42938ae to e1aca4d9a2ed23c25fc14d1e6997b317f1e9b9d9 touches only tests/v040/domain/blueprint.test.ts (1 insertion, 1 deletion). In `v040-independent-blueprint-grammar`, the unknown-version probe changes solely from `schemaVersion: 9` to `schemaVersion: 10`; since schemaVersion 9 becomes supported, the unsupported probe must move to 10. The `refuseSource(..., 'unknown-version') === 'SCHEMA_VERSION_MISMATCH'` contract and every other assertion/body line are unchanged, and the worktree is clean with a single-parent commit whose only file change is that one line.\n\nThe test remains valid once schemaVersion 9 is supported and 10 remains unknown, following the existing decoding pattern where an integer out-of-range version yields SCHEMA_VERSION_MISMATCH. Node modules are not installed in the proposal worktree and the current tree still tops out at v8, so the test was not executed; verification is from the diff and static review. No blocking issues found.",
   "id": "v040-independent-blueprint-grammar",
   "file": "tests/v040/domain/blueprint.test.ts",
   "before": [
-    "fa7c86936ce23f4304036e7e3532f32c8afadd9eb1963931ed1970c1995170f6",
-    "ead18777c07fdffed16fd699fbbd421a39ce33d60c3864d609b5be97edf03edc"
-  ],
-  "after": [
     "4f2962c0633e07805216e3e85076220e8eae0afc3d90754ff141a56a4a1a4d62",
     "bd7e5da4eee583f714b76a25bdb44ea109d9956efdfba16db96107ac0dc6ebd0"
+  ],
+  "after": [
+    "474881898b8b999d2bfea89632de65fcb837767b7a027f9961087abeec9ec974",
+    "ebce1722e19794ea8cda6d701bf68c2bf4fd0915f6d04ecedda032ddbb634324"
   ]
 }

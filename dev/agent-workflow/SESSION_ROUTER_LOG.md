@@ -14708,3 +14708,7 @@ c7a982be90bd109d0daa255dfd5a0a6fd0979c8c 在隔离的 rc.1 上复现旧入口丢
 
 - 完成 R7.10：集成已准备的 headless profile 组合、真实 rc31 无界面启动与全局技能隔离回归、文档与 alpha.11 两包构建物。
 - 独立复核通过候选 `1747db00d4e34ac9500e9f57837230c5a27836c3`：headless profile 与全局技能隔离回归 2/2 通过，发布契约自检 34/34 通过，两包摘要为记录值。旧标签、旧回执与 `v0.3.6` 支持不变。
+
+## 2026-12-26　alpha.12 外部工具登记测试回调
+
+- 沿共享链交付 `shared-external-tools-callback`：独立复核通过提案 `e1aca4d9a2ed23c25fc14d1e6997b317f1e9b9d9`，仅将 `v040-independent-blueprint-grammar` 的未知版本探针从 9 移向 10（v9 成为受支持版本）；其他断言与测试体不变。旧标签、旧回执与既有测试契约保留。
