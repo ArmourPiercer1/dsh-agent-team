@@ -2901,6 +2901,246 @@
     ]
   },
   {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.11",
+    "variant": "external-tools",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-external-tools-change",
+    "name": "a plugin update that changes the registered tool definition is refused",
+    "assertions": [
+      "A changed definition produces EXTERNAL_TOOL_CHANGED and requires a new blueprint and team"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.11",
+    "variant": "external-tools",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-external-tools-deny",
+    "name": "deny hides an external tool without requiring io lanes",
+    "assertions": [
+      "A denied tool is absent and its declaration does not need an io block"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.11",
+    "variant": "external-tools",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-external-tools-fs",
+    "name": "a registered external fs tool is exposed and reads through Team-managed fs",
+    "assertions": [
+      "A registered external file tool is visible to a hired member and its allowed and denied reads follow the member lane"
+    ]
+  },
+  {
+    "group": "domain",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R7.11",
+    "variant": "external-tools",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-external-tools-grammar",
+    "name": "v9 external tool declarations are normalized and included in document identity",
+    "assertions": [
+      "v9 accepts closed external declarations, exposes them in data, and includes their content in the document hash"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.11",
+    "variant": "external-tools",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-external-tools-install",
+    "name": "installing a plugin after team creation does not expose its registered tool until a new team",
+    "assertions": [
+      "An existing team keeps its pinned availability; a new team created from the same blueprint sees the installed tool"
+    ]
+  },
+  {
+    "group": "domain",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R7.11",
+    "variant": "external-tools",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-external-tools-invalid",
+    "name": "v9 refuses malformed or contradictory external tool declarations",
+    "assertions": [
+      "Duplicate names, none with io, missing io, invalid pty effect, no-persistent-effect and unknown fields are refused with paths"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.11",
+    "variant": "external-tools",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-external-tools-network",
+    "name": "an external network tool is exposed only when the member network lane allows it",
+    "assertions": [
+      "A network tool appears for an allowed member lane and stays hidden when the member ceiling denies network"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.11",
+    "variant": "external-tools",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-external-tools-nobindings",
+    "name": "a controlled external tool needs no native toolBindings row",
+    "assertions": [
+      "A v9 controlled external fs tool is exposed and constrained even when the blueprint has no native tool bindings"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.11",
+    "variant": "external-tools",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-external-tools-none",
+    "name": "a none tool without an imported plugin source runs on the host path",
+    "assertions": [
+      "A none declaration does not load the plugin source and keeps the host tool behavior"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.11",
+    "variant": "external-tools",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-external-tools-refusal",
+    "name": "reserved names and unsupported external control declarations are refused before creation",
+    "assertions": [
+      "Reserved names, subprocess control and ask authorization fail during blueprint review with typed errors"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.11",
+    "variant": "external-tools",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-external-tools-source",
+    "name": "a controlled external tool source that cannot be loaded is reported with its declaration path",
+    "assertions": [
+      "An unimportable controlled source fails the declaration's source path with EXTERNAL_TOOL_SOURCE_UNAVAILABLE"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.11",
+    "variant": "external-tools",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-external-tools-subset",
+    "name": "an unregistered tool from the same plugin is not exposed; a none declaration passes through",
+    "assertions": [
+      "Mounting a plugin only exposes declared controlled tools; unregistered and absent tools stay invisible"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.11",
+    "variant": "external-tools",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-external-tools-uninstall",
+    "name": "uninstalling a vendor plugin keeps the team usable while hiding the external tool",
+    "assertions": [
+      "Removing the plugin makes the tool unavailable but does not prevent the team from hiring a member"
+    ]
+  },
+  {
+    "group": "domain",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R7.11",
+    "variant": "external-tools",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-external-tools-version",
+    "name": "v8 rejects v9 external tool declarations",
+    "assertions": [
+      "Unknown externalTools stays closed for older blueprint versions"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.11",
+    "variant": "external-tools",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-external-tools-write",
+    "name": "a registered external write tool follows the member write lane",
+    "assertions": [
+      "A write tool writes only within its declared write range and refuses other paths"
+    ]
+  },
+  {
     "group": "browser",
     "product": "team",
     "host": "rc31",

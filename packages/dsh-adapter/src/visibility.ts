@@ -18,7 +18,7 @@ export function hostWebOf(ctx: Host): WebRoot | undefined {
 export function visibleMatches(
   ctx: Host, installed: ReadonlyMap<string, object>, native: { value: unknown } | undefined,
   agent: Agent, readVisible: boolean, webNames: readonly WebName[], commands: readonly string[],
-  team: TeamToolSet, creating = false,
+  team: TeamToolSet, declared: ReadonlyMap<string, object>, creating = false,
 ): boolean {
   if (native === undefined) return false
   const visible = ctx.tools.getAll(agent)
@@ -32,6 +32,10 @@ export function visibleMatches(
     expected.add(name)
   }
   for (const item of visible) if (team.accepts(item.name, item)) expected.add(item.name)
+  for (const [name, definition] of declared) {
+    if (ctx.tools.get(name, agent) !== definition) return false
+    expected.add(name)
+  }
   if (readVisible) expected.add(READ)
   if (!creating && actual.length !== expected.size) return false
   if (new Set(actual).size !== actual.length || actual.includes(READ) !== readVisible) return false

@@ -2,7 +2,7 @@ import { fileChanges, mutationsFor, type Mutation } from './file-changes.ts'
 import { teamTools, type TeamToolSet } from './team-tools.ts'
 import { nativeLifetime, type NativeSession, webLifetime } from './dispose.ts'
 import { AsyncLocalStorage } from 'node:async_hooks'
-import type { Installation, TerminalService, ProgramName, Agent, Binding, Execution, Host, HostScope, Product, WebName, WebPolicy } from './services.ts'
+import type { DeclaredTool, Installation, TerminalService, ProgramName, Agent, Binding, Execution, Host, HostScope, Product, WebName, WebPolicy } from './services.ts'
 
 import { DENIED, WEB_DENIED, WEB_NAMES, bindingCurrent, freezeBinding, isWebName, present, record,
   refuse, refuseWeb, snapshotHasTool, webKey } from './identity.ts'
@@ -33,6 +33,7 @@ type Lease = Readonly<{
   agent: Agent; generation: Generation; workspace: string; context: Binding['context']; key: Binding['key']; binding: Binding
   team: TeamToolSet
   pinned: readonly NativeName[]; authorizedWeb: readonly WebName[]; readVisible: boolean; service: string; native: NativeSession; call(): string; visibility?: () => void
+  declared: ReadonlyMap<string, object>
 }>
 type State = Readonly<{ generation: Generation }>
 type Owner = HostScope & Readonly<{ terminals?: TerminalService; provide(name: string, value: unknown): void }>
@@ -63,15 +64,15 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
   let stopGuard: unknown, stopExecute: unknown, stopPreStep: unknown
 
   const { runtime, ordinary, handoff, handedOff, ours } = presetBinding(ctx, id, product, () => generation)
-  function environment(agent: Agent, gen: Generation, readVisible: boolean, webNames: readonly WebName[], commands: readonly NativeName[], team: TeamToolSet): boolean {
-    try { return runtime(agent, gen) && visibleMatches(ctx, installed, native, agent, readVisible, webNames, commands, team) } catch { return false }
+  function environment(agent: Agent, gen: Generation, readVisible: boolean, webNames: readonly WebName[], commands: readonly NativeName[], team: TeamToolSet, declared: ReadonlyMap<string, object>): boolean {
+    try { return runtime(agent, gen) && visibleMatches(ctx, installed, native, agent, readVisible, webNames, commands, team, declared) } catch { return false }
   }
   function currentBinding(agent: Agent, lease: Lease): boolean {
     try {
       return ctx.agents.get(agent.session.id) === agent && !closed && generation === lease.generation &&
         lease.generation.state.active && leases.get(agent) === lease && agent.session.header.cwd === lease.workspace &&
         bindingCurrent(lease.binding) && lease.context.subject.product === product &&
-        lease.context.subject.session === agent.session.id && environment(agent, lease.generation, lease.readVisible, lease.authorizedWeb, lease.pinned, lease.team)
+        lease.context.subject.session === agent.session.id && environment(agent, lease.generation, lease.readVisible, lease.authorizedWeb, lease.pinned, lease.team, lease.declared)
     } catch { return false }
   }
   function validLease(agent: Agent, lease: Lease, finalRead = false): boolean {
@@ -89,10 +90,18 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
       return lease.authorizedWeb.every(name => pinned.has(name) && ctx.tools.get(name, agent) === pinned.get(name))
     } catch { return false }
   }
+  function declaredTool(lease: Lease, exec: Execution): DeclaredTool | undefined {
+    if (exec.host || !present(exec.definition)) return undefined
+    if (lease.declared.get(exec.name) !== exec.definition) return undefined
+    return lease.binding.declaredTools?.find(tool => tool.name === exec.name)
+  }
   function live(exec: Execution, state: Generation['state']): Lease | undefined {
-    if (exec.name !== READ || exec.host || !state.active || closed) return undefined
+    if (exec.host || !state.active || closed) return undefined
     const lease = leases.get(exec.agent)
-    return lease && lease === dispatch.getStore()?.lease && lease.generation.state === state && validLease(exec.agent, lease) ? lease : undefined
+    if (!lease || lease !== dispatch.getStore()?.lease || lease.generation.state !== state || !validLease(exec.agent, lease)) return undefined
+    if (exec.name === READ) return lease
+    const declared = declaredTool(lease, exec)
+    return declared?.method === 'fs' && declared.effect === 'read' && declared.key !== undefined ? lease : undefined
   }
   function webAllowed(binding: Binding, name: WebName): boolean {
     const key = webKey(binding.web, name)
@@ -119,9 +128,17 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
     try {
       const gen = lease.generation
       if (authorizeWeb === undefined || gen.web === undefined || !state.active || gen.state !== state || closed) return false
+      if (!validLease(lease.agent, lease)) return false
+      if (ctx.agentPresets.serviceFor(lease.agent, WEB) !== gen.web) return false
+      const declared = declaredTool(lease, exec)
+      if (declared?.method === 'web' && declared.effect === 'network' && declared.key !== undefined) {
+        if (exec.host || exec.definition === undefined || ctx.tools.get(exec.name, lease.agent) !== exec.definition ||
+            !snapshotHasTool(lease.binding.snapshot, declared.key)) return false
+        return hostWebOf(ctx) !== undefined
+      }
       if (exec.name !== name || exec.host || !present(exec.definition) || definitions.get(lease)?.get(name) !== exec.definition) return false
-      if (!validLease(lease.agent, lease) || !lease.authorizedWeb.includes(name) || !webAllowed(lease.binding, name)) return false
-      if (ctx.agentPresets.serviceFor(lease.agent, WEB) !== gen.web || ctx.tools.get(name, lease.agent) !== exec.definition) return false
+      if (!lease.authorizedWeb.includes(name) || !webAllowed(lease.binding, name)) return false
+      if (ctx.tools.get(name, lease.agent) !== exec.definition) return false
       return hostWebOf(ctx) !== undefined
     } catch { return false }
   }
@@ -159,8 +176,17 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
     const frame = dispatch.getStore()
     if (!frame?.live) refuse()
     const lease = live(frame.exec, state)
-    if (!lease || !lease.readVisible) refuse()
-    return readRegular(ctx.fs, path, options, lease, () =>
+    if (!lease) refuse()
+    let fileLease: Parameters<typeof readRegular>[3]
+    if (frame.exec.name === READ) {
+      if (!lease.readVisible) refuse()
+      fileLease = lease
+    } else {
+      const declared = declaredTool(lease, frame.exec)
+      if (declared?.method !== 'fs' || declared.effect !== 'read' || declared.key === undefined) refuse()
+      fileLease = { ...lease, key: declared.key, service: declared.service ?? 'files' }
+    }
+    return readRegular(ctx.fs, path, options, fileLease, () =>
       frame.live && frame.exec.signal?.aborted !== true && live(frame.exec, state) === lease && admitted(lease))
   }
   const { finish, stopped, pending } = releaseQueue()
@@ -202,7 +228,8 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
         }
         if (exec.name === READ) return lease.readVisible && !exec.host ? undefined : DENIED
         if (product === 'team' && !exec.host && present(exec.definition) &&
-          (lease.team.definitions.get(exec.name) === exec.definition ||
+          (lease.declared.get(exec.name) === exec.definition ||
+            lease.team.definitions.get(exec.name) === exec.definition ||
             lease.team.accepts(exec.name, exec.definition))) return undefined
         return 'managed tool not enabled'
       }
@@ -264,7 +291,12 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
           binding.context.subject.product === 'team' && binding.context.subject.role === 'leader' && installed.has(ASK)) {
         pinned.push(ASK)
       }
-      const expected = [...(readVisible ? [READ] : []), ...allowedWeb, ...pinned]
+      const declared = new Map<string, object>()
+      for (const tool of binding.declaredTools ?? []) {
+        const definition = ctx.tools.get(tool.name, agent)
+        if (present(definition)) declared.set(tool.name, definition)
+      }
+      const expected = [...(readVisible ? [READ] : []), ...allowedWeb, ...pinned, ...declared.keys()]
       if (programs || authorizeWeb !== undefined || !readVisible || installed.has('write') || installed.has('edit')) {
         visibility = restrictVisibility(agent, expected)
         if (!visibility) {
@@ -274,7 +306,7 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
       }
       // rc31 registers Web definitions on agent/created. Calls and pre-step
       // always require the complete set, even during initial setup.
-      if (!runtime(agent, gen) || !visibleMatches(ctx, installed, native, agent, readVisible, allowedWeb, pinned, team, creating)) refuse()
+      if (!runtime(agent, gen) || !visibleMatches(ctx, installed, native, agent, readVisible, allowedWeb, pinned, team, declared, creating)) refuse()
       let webTools: Map<WebName, unknown> | undefined
       if (!creating && authorizeWeb !== undefined) {
         webTools = new Map<WebName, unknown>()
@@ -291,7 +323,7 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
       }
       const next: Lease = Object.freeze({
         agent, team, generation: gen, workspace: cwd, context, key: binding.key, binding,
-        pinned, authorizedWeb: Object.freeze(allowedWeb.slice()), readVisible, service, native: machine, call: nextCallId,
+        pinned, authorizedWeb: Object.freeze(allowedWeb.slice()), readVisible, service, native: machine, call: nextCallId, declared,
         ...(visibility === undefined ? {} : { visibility }),
       })
       created = next
@@ -328,16 +360,20 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
     const lease = leases.get(agent)
     return lease !== undefined && validLease(agent, lease)
   }
-  function executing(name: ProgramName | Mutation, finalRead = false): Lease {
+  function executing(name: string, finalRead = false): Lease {
     const frame = dispatch.getStore()
-    if (!frame?.live || frame.exec.name !== name || frame.exec.host || frame.exec.definition !== installed.get(name)) {
+    if (!frame?.live || frame.exec.name !== name || frame.exec.host) {
       throw new Error('managed program requires a live native dispatch')
     }
     const { agent } = frame.exec
     const lease = leases.get(agent)
-    if (!lease || frame.lease !== lease || !validLease(agent, lease, finalRead) || !admitted(lease) || !lease.pinned.includes(name)) {
+    if (!lease || frame.lease !== lease || !validLease(agent, lease, finalRead) || !admitted(lease)) {
       throw new Error('managed program unavailable')
     }
+    const native = (lease.pinned as readonly string[]).includes(name) && frame.exec.definition === installed.get(name)
+    const declared = declaredTool(lease, frame.exec)
+    const external = declared?.method === 'fs' && declared.effect === 'write' && declared.key !== undefined
+    if (!native && !external) throw new Error('managed program unavailable')
     return lease
   }
 
@@ -362,10 +398,26 @@ export function createReader(ctx: Host, id: string, product: Product, authorizeW
       ...fileChanges(ctx.fs, () => {
         const token = dispatch.getStore()
         const name = token?.exec.name
-        if (!token || (name !== 'write' && name !== 'edit') || token.exec.signal?.aborted) refuse()
-        const lease = executing(name)
-        if (!state.active || lease.generation.state !== state || !admitted(lease)) refuse()
-        return { name, token, binding: lease.binding, call: lease.call, session: lease.native.session }
+        if (!token || token.exec.host || token.exec.signal?.aborted) refuse()
+        if (name === 'write' || name === 'edit') {
+          const lease = executing(name)
+          if (!state.active || lease.generation.state !== state || !admitted(lease)) refuse()
+          return {
+            name, token, binding: lease.binding, call: lease.call, session: lease.native.session,
+            key: { ...lease.binding.key, name }, service: lease.binding.service, external: false,
+          }
+        }
+        const frame = dispatch.getStore()
+        const lease = frame ? leases.get(frame.exec.agent) : undefined
+        if (!frame || !lease || frame.exec.definition === undefined) refuse()
+        const declared = declaredTool(lease, frame.exec)
+        if (declared?.method !== 'fs' || declared.effect !== 'write' || declared.key === undefined ||
+            frame.lease !== lease || !validLease(frame.exec.agent, lease) || !admitted(lease) ||
+            lease.generation.state !== state) refuse()
+        return {
+          name: 'write', token, binding: lease.binding, call: lease.call, session: lease.native.session,
+          key: declared.key, service: declared.service ?? 'files', external: true,
+        }
       }),
       readRegular: (path: string, options: Options): Promise<Result> => read(state, path, options),
       processPath: (target: unknown): string => ctx.fs.processPath(target),

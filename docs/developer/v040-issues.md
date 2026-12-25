@@ -145,3 +145,13 @@
 | --- | --- | --- |
 | 用户要求无界面模式支持 | `v040-headless-profile` | 从构建物安装到真实 rc31 `--profile headless` 后，Team 插件随 profile 启动并登记 `dsh-team-v040` 预设，补充的工作区服务仅在 headless profile 激活，Web/SDK 保持该补充行禁用且只有一个活跃工作区提供者；没有 `webServer`/`deviceHub` 时启动不等待 HTTP，普通无界面任务可以运行。一次性 `dsh headless` 运行器仍不能接管已记录团队预设的会话，本版不提供无界面建团入口。 |
 | 全局技能共存与隔离 | `v040-global-skill-isolated` | 宿主已有全局 `skill` 工具时，Team 预设作用域必须拥有自己的 `skill` 定义并确实遮蔽全局定义；成员只能调用预设作用域工具、不能读取全局技能条目，普通会话继续拥有宿主全局技能工具。仍解析到宿主全局定义时按 `SKILL_HOST_UNSUPPORTED` 拒绝。 |
+
+## 外部插件工具登记（alpha.12 / R7.11）
+
+| 来源 | 验收场景 | 已核对的范围与限制 |
+| --- | --- | --- |
+| 用户外部插件工具设计确认 | `v040-external-tools-grammar`、`v040-external-tools-invalid` | 蓝图 v9 顶层 `externalTools` 只接受闭合字段；`effect` 与 `constraintMethod` 独立，`none` 不表示无 I/O 效果且不得声明 `io`，`deny` 可省 `io`；重复名、未知字段、非法组合与 v8 及更早版本继续拒绝。 |
+| 团队可用工具与生命周期 | `v040-external-tools-fs`、`v040-external-tools-subset`、`v040-external-tools-none`、`v040-external-tools-install` | 团队只暴露蓝图登记且当前可用的工具；受控 `fs` 工具的 `source` 模块在成员作用域加载且只暴露登记工具名，`none` 工具按宿主原路径；创建后安装的新工具不自动暴露，卸载后团队继续运行但隐藏工具，定义变化以 `EXTERNAL_TOOL_CHANGED` 拒绝并要求新蓝图与新团队。 |
+| 权限与错误定位 | `v040-external-tools-deny`、`v040-external-tools-refusal`、`v040-external-tools-source`、`v040-external-tools-nobindings` | `deny` 不进入 I/O 范围计算且不要求 `io`；保留名、当前不支持的 `subprocess`/`pty` 与无审批消费者的 `ask` 在预览/建团前带定位字段拒绝；不可加载的受控 `source` 报告声明路径；受控外部工具不依赖原生 `toolBindings` 行。 |
+| 受控文件与 Web 范围 | `v040-external-tools-fs`、`v040-external-tools-write`、`v040-external-tools-network` | 外部读、写与 Web 工具按成员现有文件/Web 范围放行或拒绝；网络不允许时外部 Web 工具不暴露。当前外部工具提供 `allow`/`deny`；`ask`、`subprocess`、`pty` 以定位错误拒绝，尚不支持受管进程/终端，不能把这些拒绝当作已支持。 |
+| 验证边界 | 上述 R7.11 宿主与领域场景 | Team 不校验外部工具实现，也不保证声明链外的效果；受控 `fs` 工具需已安装且注册登记工具的插件模块。试用复核覆盖安装后的工具定义身份、卸载、升级变化、受控读写/Web 与 `none` 透传；多插件同名冲突和 `ask` 的审批消费者不在本版范围。既有 v3–v8 蓝图、技能库与成员 I/O 回归保持原断言。 |

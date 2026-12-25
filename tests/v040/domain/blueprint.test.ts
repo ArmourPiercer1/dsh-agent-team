@@ -102,7 +102,7 @@ test('v040 preserves independent blueprint versions and refuses unsafe grammar',
   assert.deepEqual(roundTrip.data, { ...unversioned, schemaVersion: 8 })
   assert.ok(frozen(roundTrip))
   const v7Source = v7.source
-  assert.equal(refuseSource(edit(v7Source, 'schemaVersion: 7', 'schemaVersion: 9'), 'unknown-version'), 'SCHEMA_VERSION_MISMATCH')
+  assert.equal(refuseSource(edit(v7Source, 'schemaVersion: 7', 'schemaVersion: 10'), 'unknown-version'), 'SCHEMA_VERSION_MISMATCH')
   refuseSource(append(edit(v7Source, 'metadata: {}', 'metadata: &meta {}'), '<<: *meta'), 'merge-key')
   refuseSource(append(v7Source, 'schemaVersion: 7'), 'duplicate-key')
   refuseSource(edit(edit(v7Source, 'blueprintId: two-members', 'blueprintId: &id two-members'), 'description: Two members sharing one workspace with different read and write tools.', 'description: *id'), 'alias')

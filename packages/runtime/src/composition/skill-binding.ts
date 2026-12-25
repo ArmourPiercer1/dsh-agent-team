@@ -119,7 +119,7 @@ export function createSkillBinding(getOperations: () => TeamOperations | undefin
       const link = store.repository.transaction(tx => tx.binding(agent.session.id))
       if (link === null) return []
       const record = readTeam(store.repository, cwd, link.team, store.instanceId)
-      if (record.blueprint.version !== 8) return []
+      if (record.blueprint.version < 8) return []
       const templateId = link.role === 'leader'
         ? (record.blueprint.data.leader as { templateId?: string } | undefined)?.templateId
         : record.state.members.find(member => member.id === link.member)?.template

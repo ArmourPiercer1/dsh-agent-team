@@ -6,6 +6,7 @@ import type { TeamRuntime } from './config.ts'
 import { choiceOf, planTeam, type Plan } from './team-plan.ts'
 import { teamPolicy } from './team-policy.ts'
 import { roleInfo } from './team-roles.ts'
+import { resolveExternalTools } from './declared-tools.ts'
 
 export function blueprintDetails({ data }: Blueprint) {
   const { blueprintId, revision, displayName, description } = data
@@ -34,6 +35,7 @@ export function projectRoles(
   blueprint: Blueprint,
   plan: Plan,
 ) {
+  const externalTools = resolveExternalTools(host, blueprint, plan.externalTools)
   return plan.preview.templates.map(({ templateId: template, role }) => {
     const link = { team: 'preview', member: template, sessionId: 'preview', instanceId: 'preview', role }
     const scope = {
@@ -43,11 +45,12 @@ export function projectRoles(
       blueprint,
       installation: runtime.installation,
       webAvailable: !!host.web,
+      externalTools,
     }
     const result = compilePolicy(teamPolicy(scope, { revision: 1, generation: 1 }))
     if (!result.ok) throw new Error('TEAM_POLICY_UNAVAILABLE')
     const snapshot = result.value
-    const tools = snapshot.tools.map(({ capability, read, write, hard }) => {
+    const tools: Record<string, unknown>[] = snapshot.tools.map(({ capability, read, write, hard }): Record<string, unknown> => {
       const { key, executor, runtime: files } = capability
       const effect = executor === 'web' ? 'web' : 'execute'
       const access =
@@ -65,6 +68,21 @@ export function projectRoles(
         runtime: files,
       }
     })
+    if (role === 'member') {
+      for (const tool of externalTools) {
+        if (tool.constraintMethod !== 'none' || tool.authorization === 'deny') continue
+        tools.push({
+          name: tool.name,
+          owner: tool.source,
+          executor: 'none',
+          access: 'allow',
+          read: [],
+          write: [],
+          sources: ['external'],
+          runtime: null,
+        })
+      }
+    }
     return { ...profile(blueprint, plan, template), role, tools }
   })
 }

@@ -6,6 +6,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { DatabaseSync } from "node:sqlite";
 import { spawn, spawnSync } from "node:child_process";
 import { constants as constants$1, lstat, open, readFile, readdir, realpath } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
 import { homedir } from "node:os";
 import { types } from "node:util";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -11271,7 +11272,7 @@ var browser_default = /* @__PURE__ */ __exportAll({
 });
 //#endregion
 //#region packages/domain/blueprint/src/fields.ts
-var BlueprintError = class extends Error {
+var BlueprintError$1 = class extends Error {
 	code;
 	path;
 	constructor(code, path, message) {
@@ -11283,7 +11284,7 @@ var BlueprintError = class extends Error {
 };
 const DEFAULT_CODE = "BLUEPRINT_INVALID";
 function invalid$5(path, detail, code = DEFAULT_CODE) {
-	throw new BlueprintError(code, path, `${path}: ${detail}`);
+	throw new BlueprintError$1(code, path, `${path}: ${detail}`);
 }
 function record$8(value, path, allowed) {
 	if (value === null || typeof value !== "object" || Array.isArray(value)) return invalid$5(path, "must be a plain object");
@@ -13265,7 +13266,7 @@ function attachPolicy(template, policy) {
 function decode8(raw) {
 	const doc = record$8(raw, "$");
 	if (doc["schemaVersion"] !== 8) invalid$5("$.schemaVersion", typeof doc["schemaVersion"] === "number" ? `the v8 authoring grammar requires schemaVersion 8, got ${String(doc["schemaVersion"])}` : "the v8 authoring grammar requires integer schemaVersion 8", Number.isInteger(doc["schemaVersion"]) ? "SCHEMA_VERSION_MISMATCH" : "SCHEMA_VERSION_UNSUPPORTED");
-	if (Object.keys(doc).length === 1) invalid$5("schemaVersion", "supported blueprint schema versions are 3 through 7 and 8", "SCHEMA_VERSION_MISMATCH");
+	if (Object.keys(doc).length === 1) invalid$5("schemaVersion", "supported blueprint schema versions are 3 through 7 and 8 or 9", "SCHEMA_VERSION_MISMATCH");
 	const libraries = parseLibraries(doc["skillLibraries"]);
 	const hasLibraries = Object.hasOwn(doc, "skillLibraries");
 	const leaderRaw = doc["leader"];
@@ -13302,6 +13303,107 @@ function decode8(raw) {
 			...hasLibraries ? { skillLibraries: libraries } : {},
 			...leaderPolicy !== void 0 ? { leader: attachPolicy(hashBase["leader"], leaderPolicy) } : {},
 			...Array.isArray(hashBase["members"]) ? { members: hashBase["members"].map((member, index) => attachPolicy(member, memberPolicies[index])) } : {}
+		}
+	};
+}
+//#endregion
+//#region packages/domain/blueprint/src/blueprint-v9.ts
+const EXTERNAL_FIELDS = [
+	"name",
+	"source",
+	"effect",
+	"constraintMethod",
+	"authorization",
+	"io"
+];
+const EXTERNAL_EFFECTS = [
+	"read",
+	"write",
+	"network",
+	"no-persistent-effect"
+];
+const EXTERNAL_METHODS = [
+	"fs",
+	"subprocess",
+	"pty",
+	"none"
+];
+const EXTERNAL_AUTHORIZATIONS = [
+	"allow",
+	"ask",
+	"deny"
+];
+function parseExternalTools(value) {
+	if (value === void 0) return [];
+	const entries = list$3(value, "$.externalTools");
+	const names = /* @__PURE__ */ new Set();
+	return entries.map((item, index) => {
+		const path = `$.externalTools[${index}]`;
+		const entry = record$8(item, path, EXTERNAL_FIELDS);
+		const name = identifier(entry["name"], `${path}.name`);
+		const source = identifier(entry["source"], `${path}.source`);
+		if (names.has(name)) invalid$5(`${path}.name`, `external tool name '${name}' is already declared`, "BLUEPRINT_DUPLICATE_VALUE");
+		names.add(name);
+		const effect = oneOf$2(entry["effect"], `${path}.effect`, EXTERNAL_EFFECTS);
+		const constraintMethod = oneOf$2(entry["constraintMethod"], `${path}.constraintMethod`, EXTERNAL_METHODS);
+		const authorization = oneOf$2(entry["authorization"], `${path}.authorization`, EXTERNAL_AUTHORIZATIONS);
+		if (constraintMethod === "none") {
+			if (entry["io"] !== void 0) invalid$5(`${path}.io`, "constraintMethod none declares no fine-grained control and must not declare io", "BLUEPRINT_INVALID");
+			return {
+				name,
+				source,
+				effect,
+				constraintMethod,
+				authorization
+			};
+		}
+		if (effect === "no-persistent-effect") invalid$5(`${path}.effect`, "no-persistent-effect tools must use constraintMethod none", "BLUEPRINT_INVALID");
+		if (constraintMethod === "pty" && effect !== "write") invalid$5(`${path}.effect`, "constraintMethod pty accepts only effect write", "BLUEPRINT_INVALID");
+		if (entry["io"] === void 0) {
+			if (authorization !== "deny") invalid$5(`${path}.io`, `constraintMethod ${constraintMethod} requires io lanes unless authorization is deny`, "BLUEPRINT_INVALID");
+			return {
+				name,
+				source,
+				effect,
+				constraintMethod,
+				authorization
+			};
+		}
+		return {
+			name,
+			source,
+			effect,
+			constraintMethod,
+			authorization,
+			io: ioBlock(entry["io"], `${path}.io`)
+		};
+	});
+}
+function sanitize(doc) {
+	const input = {
+		...doc,
+		schemaVersion: 8
+	};
+	delete input["externalTools"];
+	return input;
+}
+function decode9(raw) {
+	const doc = record$8(raw, "$");
+	if (doc["schemaVersion"] !== 9) invalid$5("$.schemaVersion", typeof doc["schemaVersion"] === "number" ? `the v9 authoring grammar requires schemaVersion 9, got ${String(doc["schemaVersion"])}` : "the v9 authoring grammar requires integer schemaVersion 9", Number.isInteger(doc["schemaVersion"]) ? "SCHEMA_VERSION_MISMATCH" : "SCHEMA_VERSION_UNSUPPORTED");
+	if (Object.keys(doc).length === 1) invalid$5("schemaVersion", "supported blueprint schema versions are 3 through 7 and 8 or 9", "SCHEMA_VERSION_MISMATCH");
+	const hasExternalTools = Object.hasOwn(doc, "externalTools");
+	const externalTools = parseExternalTools(doc["externalTools"]);
+	const stage = decode8(sanitize(doc));
+	return {
+		data: {
+			...stage.data,
+			schemaVersion: 9,
+			...hasExternalTools ? { externalTools } : {}
+		},
+		hashable: {
+			...stage.hashable,
+			schemaVersion: 9,
+			...hasExternalTools ? { externalTools } : {}
 		}
 	};
 }
@@ -13431,7 +13533,7 @@ function parseYaml(text) {
 }
 function requireVersion(raw) {
 	const version = raw.schemaVersion;
-	if (typeof version !== "number" || !Number.isInteger(version) || version < 3 || version > 8) return invalid$5("schemaVersion", "supported blueprint schema versions are 3 through 7 and 8", "SCHEMA_VERSION_MISMATCH");
+	if (typeof version !== "number" || !Number.isInteger(version) || version < 3 || version > 9) return invalid$5("schemaVersion", "supported blueprint schema versions are 3 through 7 and 8 or 9", "SCHEMA_VERSION_MISMATCH");
 	return version;
 }
 function decodeStage(version, raw) {
@@ -13442,7 +13544,8 @@ function decodeStage(version, raw) {
 		case 6: return decode6(raw);
 		case 7: return decode7(raw);
 		case 8: return decode8(raw);
-		default: return invalid$5("schemaVersion", "supported blueprint schema versions are 3 through 7 and 8", "SCHEMA_VERSION_MISMATCH");
+		case 9: return decode9(raw);
+		default: return invalid$5("schemaVersion", "supported blueprint schema versions are 3 through 7 and 8 or 9", "SCHEMA_VERSION_MISMATCH");
 	}
 }
 function encodePrimitive(value) {
@@ -13631,7 +13734,7 @@ function memberPolicy(doc, templateId, context, registry, deployment) {
 	const rawBindings = doc.data["toolBindings"];
 	const bindings = rawBindings === void 0 ? [] : list$3(rawBindings, "$.toolBindings");
 	if (doc.version >= 4) validateProcessPolicies(doc.data, workspace);
-	const tools = [], capabilities = [], seen = /* @__PURE__ */ new Set();
+	const inputs = [];
 	for (const [index, item] of bindings.entries()) {
 		const path = `$.toolBindings[${index}]`, binding = record$8(item, path);
 		const owner = identifier(binding["owner"], `${path}.owner`), name = identifier(binding["name"], `${path}.name`);
@@ -13643,17 +13746,62 @@ function memberPolicy(doc, templateId, context, registry, deployment) {
 		const execution = record$8(binding["execution"], `${path}.execution`);
 		const source = identifier(execution["implementationOrigin"], `${path}.execution.implementationOrigin`);
 		const boundary = text$10(execution["executionBoundary"], `${path}.execution.executionBoundary`);
+		inputs.push({
+			path,
+			owner,
+			name,
+			source,
+			authorization,
+			io: binding["io"],
+			boundary,
+			external: false
+		});
+	}
+	const rawExternal = doc.data["externalTools"];
+	if (rawExternal !== void 0) for (const [index, item] of list$3(rawExternal, "$.externalTools").entries()) {
+		const path = `$.externalTools[${index}]`, entry = record$8(item, path);
+		const source = identifier(entry["source"], `${path}.source`);
+		const name = identifier(entry["name"], `${path}.name`);
+		const authorization = oneOf$2(entry["authorization"], `${path}.authorization`, [
+			"allow",
+			"ask",
+			"deny"
+		]);
+		if (oneOf$2(entry["constraintMethod"], `${path}.constraintMethod`, [
+			"fs",
+			"subprocess",
+			"pty",
+			"none"
+		]) === "none") continue;
+		inputs.push({
+			path,
+			owner: source,
+			name,
+			source: "external",
+			authorization,
+			io: entry["io"],
+			boundary: void 0,
+			external: true
+		});
+	}
+	const tools = [], capabilities = [], seen = /* @__PURE__ */ new Set();
+	for (const binding of inputs) {
+		const { path, owner, name, source, authorization, io, boundary, external } = binding;
 		const id = `${source}\0${owner}\0${name}`;
 		if (seen.has(id)) invalid$5(`${path}.name`, "duplicate tool binding", "BLUEPRINT_DUPLICATE_VALUE");
 		seen.add(id);
 		const registered = registry.filter((cap) => cap.key.owner === owner && cap.key.name === name && cap.key.source === source);
 		const capability = registered[0];
-		if (registered.length !== 1 || capability === void 0) invalid$5(`${path}.name`, `binding requires exactly one capability (found ${registered.length})`, registered.length > 1 ? "AMBIGUOUS_TOOL_BINDING" : "UNKNOWN_TOOL_BINDING");
-		if (expectedBoundary(capability.executor) !== boundary) invalid$5(`${path}.execution.executionBoundary`, `executor '${capability.executor}' does not match declared boundary '${boundary}'`, "EXECUTION_BOUNDARY_MISMATCH");
+		if (external) {
+			if (registered.length === 0) continue;
+			if (registered.length > 1) invalid$5(`${path}.name`, `external tool has ${registered.length} capabilities`, "AMBIGUOUS_TOOL_BINDING");
+		} else if (registered.length !== 1 || capability === void 0) invalid$5(`${path}.name`, `binding requires exactly one capability (found ${registered.length})`, registered.length > 1 ? "AMBIGUOUS_TOOL_BINDING" : "UNKNOWN_TOOL_BINDING");
+		if (!capability) continue;
+		if (!external && expectedBoundary(capability.executor) !== boundary) invalid$5(`${path}.execution.executionBoundary`, `executor '${capability.executor}' does not match declared boundary '${boundary}'`, "EXECUTION_BOUNDARY_MISMATCH");
 		if (authorization === "ask" && !shellCapability(capability)) invalid$5(`${path}.authorization`, `authorization 'ask' is only consumable for shell tools (bash, pwsh); '${capability.key.name}' has no approval consumer`, "UNSUPPORTED_ASK_AUTHORIZATION");
 		if (authorization === "deny" || memberDenies(member, capability)) continue;
 		const permissions = memberPermissions(member, capability, workspace);
-		const base = applicable(ioRules(binding["io"], `${path}.io`, workspace), capability.effects), capCeiling = applicable(ceiling, capability.effects);
+		const base = applicable(ioRules(io, `${path}.io`, workspace), capability.effects), capCeiling = applicable(ceiling, capability.effects);
 		const narrowed = restrictions.filter((rule) => rule.owner === owner && rule.name === name);
 		if (narrowed.length > 1) invalid$5(`${ceilingPath}.toolRestrictions`, "duplicate tool restriction", "DUPLICATE_TOOL_RESTRICTION");
 		const narrow = narrowed[0];
@@ -13761,7 +13909,7 @@ function digest$1(path, skills) {
 	return "sha256:" + createHash("sha256").update(canonical).digest("hex");
 }
 function blueprintVersion(blueprint) {
-	if (blueprint.version !== 8) throw new SkillError("SKILL_BLUEPRINT_VERSION_REQUIRED", "skill runtime requires blueprint v8");
+	if (blueprint.version < 8) throw new SkillError("SKILL_BLUEPRINT_VERSION_REQUIRED", "skill runtime requires blueprint v8 or later");
 }
 function templateOf$1(blueprint, templateId) {
 	const leader = blueprint.data.leader;
@@ -13771,7 +13919,7 @@ function templateOf$1(blueprint, templateId) {
 	return members.find((member) => isRecord$4(member) && member.templateId === templateId);
 }
 function policyOf(blueprint, templateId) {
-	if (blueprint.version !== 8) return void 0;
+	if (blueprint.version < 8) return void 0;
 	const template = templateOf$1(blueprint, templateId);
 	if (!isRecord$4(template)) return void 0;
 	const capabilities = template.capabilities;
@@ -13953,7 +14101,7 @@ function effectiveMounts(state, member) {
 	});
 }
 function skillTemplatePolicies(blueprint) {
-	if (blueprint.version !== 8) return {};
+	if (blueprint.version < 8) return {};
 	const result = {};
 	const templates = [];
 	const leader = blueprint.data.leader;
@@ -13978,7 +14126,7 @@ function skillTemplatePolicies(blueprint) {
 	return result;
 }
 function initialMemberSkillEntries(blueprint, templateId, resolvePath = (path) => path) {
-	if (blueprint.version !== 8) return [];
+	if (blueprint.version < 8) return [];
 	const policy = policyOf(blueprint, templateId);
 	if (policy === void 0) return [];
 	const raw = blueprint.data.skillLibraries;
@@ -14014,7 +14162,7 @@ function effectiveSkillMounts(repository, team, member) {
 	});
 }
 function initializeTeamSkills(tx, team, blueprint, resolvePath = (path) => path) {
-	if (blueprint.version !== 8) return;
+	if (blueprint.version < 8) return;
 	if (readStateRow(tx, team) !== null) return;
 	const state = initialTeamState(team, blueprint, resolvePath);
 	tx.create(skillSubject(team), encodeState(team, 1, state.libraries, state.mounts));
@@ -14025,7 +14173,7 @@ function initializeTeamSkills(tx, team, blueprint, resolvePath = (path) => path)
 	});
 }
 function initializeMemberSkills(tx, team, blueprint, member, templateId, resolvePath = (path) => path) {
-	if (blueprint.version !== 8) return;
+	if (blueprint.version < 8) return;
 	const { row, state } = stateFor(tx, team, blueprint, resolvePath);
 	const policy = policyOf(blueprint, templateId);
 	if (policy === void 0) return;
@@ -14719,6 +14867,314 @@ function createMembership(repository, verified, checks) {
 	});
 }
 //#endregion
+//#region packages/runtime/src/composition/declared-tools.ts
+var BlueprintError = class extends Error {
+	code;
+	path;
+	constructor(code, path, message) {
+		super(message);
+		this.name = "BlueprintError";
+		this.code = code.replaceAll("-", "_").toUpperCase();
+		this.path = path;
+	}
+};
+const NATIVE_NAMES = /* @__PURE__ */ new Set([
+	"read",
+	"write",
+	"edit",
+	"grep",
+	"glob",
+	"bash",
+	"web_search",
+	"web_fetch",
+	"ask_user_question",
+	"skill",
+	"run_code"
+]);
+const TEAM_NAME = /^(?:team_[a-z][a-z0-9_]*|wait_agent)$/;
+function declarationError(path, code, message) {
+	throw new BlueprintError(code, path, message);
+}
+function canonical$2(value) {
+	if (value === null) return "null";
+	if (typeof value === "string") return JSON.stringify(value);
+	if (typeof value === "number" || typeof value === "boolean") return JSON.stringify(value);
+	if (Array.isArray(value)) return `[${value.map(canonical$2).join(",")}]`;
+	if (typeof value === "object" && value !== null) return `{${Object.keys(value).filter((key) => typeof value[key] !== "function").sort().map((key) => `${JSON.stringify(key)}:${canonical$2(value[key])}`).join(",")}}`;
+	return JSON.stringify(null);
+}
+function toolFingerprint(definition) {
+	if (typeof definition !== "object" || definition === null) throw new Error("external tool definition unavailable");
+	const tool = definition;
+	const output = tool["output"];
+	const outputSchema = typeof output === "object" && output !== null ? output["schema"] : void 0;
+	const projection = {
+		name: tool["name"],
+		description: tool["description"],
+		parameters: tool["parameters"],
+		outputSchema,
+		host: tool["host"],
+		timeoutMs: tool["timeoutMs"]
+	};
+	return "sha256:" + createHash("sha256").update(canonical$2(projection)).digest("hex");
+}
+function externalDeclarations(blueprint) {
+	const raw = blueprint.data["externalTools"];
+	if (!Array.isArray(raw)) return [];
+	return raw;
+}
+function validateDeclaration(declaration, path) {
+	const { name, constraintMethod, authorization } = declaration;
+	if (NATIVE_NAMES.has(name) || TEAM_NAME.test(name) || name.startsWith("mcp__")) declarationError(path + ".name", "EXTERNAL_TOOL_NAME_CONFLICT", `external tool name '${name}' is reserved by Team, native tools or MCP; choose another tool name`);
+	if (constraintMethod === "subprocess" || constraintMethod === "pty") declarationError(path + ".constraintMethod", "EXTERNAL_TOOL_CONTROL_UNSUPPORTED", `external tool '${name}' uses constraintMethod '${constraintMethod}', which is not available for external tools yet; use 'fs', 'none' or a native tool`);
+	if (authorization === "ask") declarationError(path + ".authorization", "EXTERNAL_TOOL_ASK_UNSUPPORTED", `external tool '${name}' has no approval consumer; use 'allow' or 'deny'`);
+}
+function currentDefinition(host, declaration, path) {
+	let found;
+	try {
+		found = host.tools.get(declaration.name);
+	} catch (error) {
+		const detail = error instanceof Error ? error.message : "tool registry refused the lookup";
+		declarationError(path + ".name", "EXTERNAL_TOOL_CONFLICT", `external tool '${declaration.name}' is not uniquely available: ${detail}`);
+	}
+	if (found === void 0 || found === null) return void 0;
+	if (typeof found !== "object") declarationError(path + ".name", "EXTERNAL_TOOL_UNAVAILABLE", `external tool '${declaration.name}' is unavailable from the host tool registry`);
+	return found;
+}
+function planExternalTools(host, blueprint) {
+	return externalDeclarations(blueprint).map((declaration, index) => {
+		const path = `$.externalTools[${index}]`;
+		validateDeclaration(declaration, path);
+		const definition = currentDefinition(host, declaration, path);
+		return {
+			...declaration,
+			fingerprint: definition === void 0 ? null : toolFingerprint(definition)
+		};
+	});
+}
+function verifyExternalToolPlan(host, blueprint, saved) {
+	const declarations = externalDeclarations(blueprint);
+	if (declarations.length !== saved.length) declarationError("$.externalTools", "EXTERNAL_TOOL_CHANGED", "external tool declarations changed after the team was created; update the blueprint and start a new team");
+	return declarations.map((declaration, index) => {
+		const path = `$.externalTools[${index}]`;
+		validateDeclaration(declaration, path);
+		const previous = saved.find((item) => item.name === declaration.name);
+		if (previous === void 0 || previous.source !== declaration.source || previous.effect !== declaration.effect || previous.constraintMethod !== declaration.constraintMethod || previous.authorization !== declaration.authorization) declarationError(path, "EXTERNAL_TOOL_CHANGED", `external tool '${declaration.name}' differs from the team registration; update the blueprint and start a new team`);
+		const definition = currentDefinition(host, declaration, path);
+		if (previous.fingerprint !== null && definition !== void 0 && toolFingerprint(definition) !== previous.fingerprint) declarationError(path, "EXTERNAL_TOOL_CHANGED", `external tool '${declaration.name}' from '${declaration.source}' changed since this team was created; update the blueprint and start a new team`);
+		return previous;
+	});
+}
+function resolveExternalTools(host, blueprint, planned) {
+	return externalDeclarations(blueprint).flatMap((declaration, index) => {
+		const path = `$.externalTools[${index}]`;
+		validateDeclaration(declaration, path);
+		const expected = planned.find((item) => item.name === declaration.name);
+		if (expected === void 0 || expected.fingerprint === null) return [];
+		const definition = currentDefinition(host, declaration, path);
+		if (definition === void 0) return [];
+		if (toolFingerprint(definition) !== expected.fingerprint) declarationError(path, "EXTERNAL_TOOL_CHANGED", `external tool '${declaration.name}' from '${declaration.source}' changed since this team was created; update the blueprint and start a new team`);
+		return [{
+			...declaration,
+			fingerprint: expected.fingerprint,
+			definition
+		}];
+	});
+}
+function externalCapability(tool) {
+	if (tool.constraintMethod === "none") return void 0;
+	if (tool.constraintMethod !== "fs") return void 0;
+	const key = Object.freeze({
+		source: "external",
+		owner: tool.source,
+		name: tool.name
+	});
+	if (tool.effect === "read") return Object.freeze({
+		key,
+		service: "files",
+		executor: "fs",
+		effects: ["read"]
+	});
+	if (tool.effect === "write") return Object.freeze({
+		key,
+		service: "files",
+		executor: "fs",
+		effects: ["write"]
+	});
+	if (tool.effect === "network") return Object.freeze({
+		key,
+		service: "web",
+		executor: "web",
+		effects: ["web"]
+	});
+}
+const mounted = /* @__PURE__ */ new WeakMap();
+const mounting = /* @__PURE__ */ new WeakMap();
+const registrars = /* @__PURE__ */ new WeakMap();
+function moduleSpecifier(source) {
+	if (source.startsWith("file:")) return source;
+	if (source.startsWith("/")) return pathToFileURL(source).href;
+	return source;
+}
+function sourcePath(blueprint, source) {
+	const index = externalDeclarations(blueprint).findIndex((item) => item.source === source);
+	return index >= 0 ? `$.externalTools[${index}].source` : "$.externalTools";
+}
+async function toolRegistrar(agent) {
+	let pending = registrars.get(agent);
+	if (pending !== void 0) return pending;
+	pending = (async () => {
+		let tools;
+		const helper = {
+			name: "team-external-tool-registrar",
+			inject: ["tools"],
+			apply(ctx) {
+				tools = ctx.tools;
+			}
+		};
+		const context = agent.ctx;
+		if (typeof context.plugin !== "function") throw new Error("host agent context cannot mount external tool registrar");
+		const fiber = await Reflect.apply(context.plugin, context, [helper]);
+		const dispose = fiber?.dispose;
+		if (typeof dispose === "function") context.effect?.(() => () => {
+			try {
+				Promise.resolve(Reflect.apply(dispose, fiber, [])).catch(() => void 0);
+			} catch {}
+		});
+		if (tools === void 0) throw new Error("host tool service is unavailable");
+		return tools;
+	})();
+	registrars.set(agent, pending);
+	try {
+		return await pending;
+	} catch (error) {
+		registrars.delete(agent);
+		throw error;
+	}
+}
+function filteredTools(real, allowed) {
+	if (typeof real !== "object" || real === null) return real;
+	const target = real;
+	const register = (tool) => {
+		const name = typeof tool === "object" && tool !== null ? tool.name : void 0;
+		if (typeof name === "string" && allowed.has(name)) return target.register?.(tool) ?? (() => void 0);
+		return () => void 0;
+	};
+	return {
+		register,
+		...typeof target.get === "function" ? { get: (...args) => Reflect.apply(target.get, target, args) } : {},
+		...typeof target.getAll === "function" ? { getAll: (...args) => Reflect.apply(target.getAll, target, args) } : {}
+	};
+}
+async function preflightExternalToolSources(host, blueprint, tools) {
+	const active = tools.filter((tool) => tool.authorization !== "deny" && tool.constraintMethod !== "none");
+	for (const source of new Set(active.map((tool) => tool.source))) try {
+		const loader = host.loader.import;
+		if (typeof loader !== "function") throw new Error("host loader cannot import external plugins");
+		await Reflect.apply(loader, host.loader, [moduleSpecifier(source)]);
+	} catch (error) {
+		declarationError(sourcePath(blueprint, source), "EXTERNAL_TOOL_SOURCE_UNAVAILABLE", `external tool plugin '${source}' could not be loaded: ${error instanceof Error ? error.message : "import failed"}`);
+	}
+}
+const sameSet = (left, right) => left.size === right.size && [...left].every((value) => right.has(value));
+async function reconcile(host, agent, blueprint, tools, exposed) {
+	const active = tools.filter((tool) => tool.authorization !== "deny" && tool.constraintMethod !== "none" && (exposed === void 0 || exposed.has(tool.name)));
+	const desired = /* @__PURE__ */ new Map();
+	for (const tool of active) {
+		let allowed = desired.get(tool.source);
+		if (allowed === void 0) {
+			allowed = /* @__PURE__ */ new Set();
+			desired.set(tool.source, allowed);
+		}
+		allowed.add(tool.name);
+	}
+	let cache = mounted.get(agent);
+	if (cache === void 0) {
+		cache = /* @__PURE__ */ new Map();
+		mounted.set(agent, cache);
+	}
+	for (const [source, record] of [...cache]) {
+		const allowed = desired.get(source);
+		const previous = new Set(record.allowed.split("\\0").filter((name) => name.length > 0));
+		if (allowed !== void 0 && sameSet(previous, allowed)) continue;
+		const dispose = record.fiber?.dispose;
+		if (typeof dispose === "function") try {
+			await Reflect.apply(dispose, record.fiber, []);
+		} catch {}
+		cache.delete(source);
+	}
+	for (const [source, allowed] of desired) {
+		const prior = cache.get(source);
+		if (prior !== void 0 && sameSet(new Set(prior.allowed.split("\0").filter((name) => name.length > 0)), allowed)) continue;
+		const path = sourcePath(blueprint, source);
+		let plugin;
+		try {
+			const loader = host.loader.import;
+			if (typeof loader !== "function") throw new Error("host loader cannot import external plugins");
+			plugin = await Reflect.apply(loader, host.loader, [moduleSpecifier(source)]);
+		} catch (error) {
+			declarationError(path, "EXTERNAL_TOOL_SOURCE_UNAVAILABLE", `external tool plugin '${source}' could not be loaded: ${error instanceof Error ? error.message : "import failed"}`);
+		}
+		let mountContext = agent.ctx;
+		if (typeof mountContext.isolate === "function" && typeof mountContext.provide === "function") {
+			const fsService = host.agentPresets.serviceFor(agent, "fs");
+			if (fsService === void 0) declarationError(path, "EXTERNAL_TOOL_SOURCE_UNAVAILABLE", `Team managed fs service is unavailable for external tool plugin '${source}'`);
+			mountContext = Reflect.apply(mountContext.isolate, mountContext, ["fs"]);
+			if (typeof mountContext.provide !== "function") declarationError(path, "EXTERNAL_TOOL_SOURCE_UNAVAILABLE", `host agent context cannot isolate Team managed services for external tool plugin '${source}'`);
+			Reflect.apply(mountContext.provide, mountContext, ["fs", fsService]);
+			if (typeof mountContext.isolate === "function") {
+				const webService = host.agentPresets.serviceFor(agent, "web");
+				if (webService !== void 0) {
+					mountContext = Reflect.apply(mountContext.isolate, mountContext, ["web"]);
+					if (typeof mountContext.provide !== "function") declarationError(path, "EXTERNAL_TOOL_SOURCE_UNAVAILABLE", `host agent context cannot isolate Team web service for external tool plugin '${source}'`);
+					Reflect.apply(mountContext.provide, mountContext, ["web", webService]);
+				}
+			}
+			if (typeof mountContext.isolate === "function") {
+				const realTools = await toolRegistrar(agent);
+				mountContext = Reflect.apply(mountContext.isolate, mountContext, ["tools"]);
+				if (typeof mountContext.provide !== "function") declarationError(path, "EXTERNAL_TOOL_SOURCE_UNAVAILABLE", `host agent context cannot isolate Team tool registration for external tool plugin '${source}'`);
+				Reflect.apply(mountContext.provide, mountContext, ["tools", filteredTools(realTools, allowed)]);
+			}
+		}
+		const register = mountContext.plugin;
+		if (typeof register !== "function") declarationError(path, "EXTERNAL_TOOL_SOURCE_UNAVAILABLE", `host agent context cannot mount external tool plugin '${source}'`);
+		let mountedFiber;
+		try {
+			mountedFiber = await Reflect.apply(register, mountContext, [plugin]);
+			const dispose = mountedFiber?.dispose;
+			if (typeof dispose === "function") {
+				const release = () => {
+					try {
+						Promise.resolve(Reflect.apply(dispose, mountedFiber, [])).catch(() => void 0);
+					} catch {}
+				};
+				agent.ctx.effect?.(() => release);
+			}
+		} catch (error) {
+			declarationError(path, "EXTERNAL_TOOL_SOURCE_UNAVAILABLE", `external tool plugin '${source}' failed to mount: ${error instanceof Error ? error.message : "mount failed"}`);
+		}
+		cache.set(source, {
+			allowed: [...allowed].sort().join("\0"),
+			fiber: mountedFiber
+		});
+	}
+	for (const tool of active) {
+		const definition = host.tools.get(tool.name, agent);
+		if (definition === void 0 || definition === null) declarationError(sourcePath(blueprint, tool.source), "EXTERNAL_TOOL_SOURCE_UNAVAILABLE", `external tool plugin '${tool.source}' did not expose '${tool.name}'`);
+		if (toolFingerprint(definition) !== tool.fingerprint) declarationError(sourcePath(blueprint, tool.source), "EXTERNAL_TOOL_CHANGED", `external tool '${tool.name}' from '${tool.source}' changed since this team was created; update the blueprint and start a new team`);
+	}
+}
+async function mountControlledExternalTools(host, agent, blueprint, tools, exposed) {
+	const next = (mounting.get(agent) ?? Promise.resolve()).catch(() => void 0).then(() => reconcile(host, agent, blueprint, tools, exposed));
+	mounting.set(agent, next);
+	try {
+		await next;
+	} finally {
+		if (mounting.get(agent) === next) mounting.delete(agent);
+	}
+}
+//#endregion
 //#region packages/runtime/src/composition/team-policy.ts
 const native$1 = (owner, name) => Object.freeze({
 	source: "dsh-native",
@@ -14784,7 +15240,46 @@ function skillToolAllowed(blueprint, templateId) {
 	const deny = capabilities["builtinToolDeny"];
 	return !(Array.isArray(deny) && deny.includes("skill"));
 }
-function binding(input) {
+function declaredTools(snapshot, externalTools, member) {
+	if (!member || externalTools === void 0 || externalTools.length === 0) return void 0;
+	const context = snapshot.context;
+	const declared = [];
+	for (const tool of externalTools) {
+		if (tool.authorization === "deny") continue;
+		if (tool.constraintMethod === "none") {
+			declared.push({
+				name: tool.name,
+				method: "none",
+				effect: tool.effect
+			});
+			continue;
+		}
+		const capability = snapshot.tools.find((item) => item.capability.key.source === "external" && item.capability.key.owner === tool.source && item.capability.key.name === tool.name)?.capability;
+		if (capability === void 0) continue;
+		if (tool.effect === "network") {
+			if (decide(snapshot, {
+				context,
+				key: capability.key,
+				effects: [{ effect: "web" }]
+			}).verdict !== "allow") continue;
+			declared.push({
+				name: tool.name,
+				method: "web",
+				effect: tool.effect,
+				key: capability.key,
+				service: capability.service
+			});
+		} else declared.push({
+			name: tool.name,
+			method: "fs",
+			effect: tool.effect,
+			key: capability.key,
+			service: capability.service
+		});
+	}
+	return Object.freeze(declared);
+}
+function binding(input, externalTools, member = false) {
 	const result = compilePolicy(input);
 	if (!result.ok) throw new Error(result.reason);
 	const snapshot = result.value, context = input.context;
@@ -14797,12 +15292,14 @@ function binding(input) {
 			effects: [{ effect: "web" }]
 		}).verdict === "allow") allowed[name] = tool.key;
 	}
+	const declared = declaredTools(snapshot, externalTools, member);
 	return {
 		context,
 		snapshot,
 		key: read,
 		service: files.service,
-		web: Object.freeze(allowed)
+		web: Object.freeze(allowed),
+		...declared === void 0 ? {} : { declaredTools: declared }
 	};
 }
 function closedBinding(agent, team) {
@@ -14862,7 +15359,12 @@ function teamPolicy(scope, input) {
 		installation?.glob,
 		installation?.bash
 	]) if (program) caps.push(program.capability);
-	return link.role === "leader" || blueprint.data.toolBindings === void 0 ? {
+	for (const tool of scope.externalTools ?? []) {
+		const capability = externalCapability(tool);
+		if (capability !== void 0) caps.push(capability);
+	}
+	const externalControlled = (scope.externalTools ?? []).some((tool) => tool.authorization !== "deny" && externalCapability(tool) !== void 0);
+	return link.role === "leader" || blueprint.data.toolBindings === void 0 && !externalControlled ? {
 		backend: blueprint.backend,
 		capabilities: [],
 		tools: [],
@@ -14871,7 +15373,7 @@ function teamPolicy(scope, input) {
 }
 function teamBinding(scope, input) {
 	return {
-		...binding(applyOverrides(teamPolicy(scope, input), input.value)),
+		...binding(applyOverrides(teamPolicy(scope, input), input.value), scope.externalTools, scope.link.role === "member"),
 		skill: skillToolAllowed(scope.blueprint, scope.template)
 	};
 }
@@ -16563,17 +17065,29 @@ function choiceOf(plan, template) {
 		model: choice.model
 	};
 }
-function planFor(preview, choices) {
-	const digest = createHash("sha256").update(JSON.stringify([preview.bytesHash, choices])).digest("hex");
+function stable(value) {
+	if (Array.isArray(value)) return value.map(stable);
+	if (isRecord$8(value)) return Object.fromEntries(Object.keys(value).sort().map((key) => [key, stable(value[key])]));
+	return value;
+}
+function planFor(preview, choices, externalTools) {
+	const digest = createHash("sha256").update(JSON.stringify([
+		preview.bytesHash,
+		choices,
+		...externalTools.length ? [stable(externalTools)] : []
+	])).digest("hex");
 	return Object.freeze({
 		preview,
 		choices: Object.freeze(choices),
+		externalTools: Object.freeze(externalTools),
 		digest
 	});
 }
 async function planTeam(host, source, saved) {
 	const preview = previewBlueprint(source);
 	if (!inventory(host)) throw new Error("TEAM_MODELS_UNAVAILABLE");
+	const blueprint = decodeBlueprint(source);
+	const externalTools = saved ? verifyExternalToolPlan(host, blueprint, saved.externalTools ?? []) : planExternalTools(host, blueprint);
 	const defaults = saved ? choiceOf(saved, preview.templates[0].templateId) : host.agentDefaultModel.currentSelection();
 	if (!defaults?.provider || !defaults.model) throw new Error("TEAM_MODEL_REQUIRED");
 	const defaultRoute = {
@@ -16611,15 +17125,24 @@ async function planTeam(host, source, saved) {
 			templateId: template.templateId,
 			...selected
 		});
-	}));
+	}), externalTools);
 	if (saved && result.digest !== saved.digest) throw new Error("saved Team plan changed");
 	return result;
 }
 const subject = (team) => "dsh.team-plan.v1:" + team;
+function readExternalTools(value) {
+	if (value === void 0) return [];
+	if (!Array.isArray(value)) throw new Error("invalid saved external tool registration");
+	return value.map((item, index) => {
+		if (!isRecord$8(item) || typeof item["name"] !== "string" || typeof item["source"] !== "string" || item["effect"] !== "read" && item["effect"] !== "write" && item["effect"] !== "network" && item["effect"] !== "no-persistent-effect" || item["constraintMethod"] !== "fs" && item["constraintMethod"] !== "subprocess" && item["constraintMethod"] !== "pty" && item["constraintMethod"] !== "none" || item["authorization"] !== "allow" && item["authorization"] !== "ask" && item["authorization"] !== "deny" || item["fingerprint"] !== null && typeof item["fingerprint"] !== "string" || item["io"] !== void 0 && !isRecord$8(item["io"])) throw new Error(`invalid saved external tool registration at index ${index}`);
+		return Object.freeze({ ...item });
+	});
+}
 function savePlan(tx, team, plan) {
 	tx.create(subject(team), {
 		digest: plan.digest,
-		choices: plan.choices
+		choices: plan.choices,
+		...plan.externalTools.length ? { externalTools: plan.externalTools } : {}
 	});
 }
 function readPlan(repository, team) {
@@ -16635,7 +17158,7 @@ function readPlan(repository, team) {
 			provider: choice.provider,
 			model: choice.model
 		});
-	}));
+	}), readExternalTools(row.value.externalTools));
 	if (result.digest !== row.value.digest) throw new Error("invalid saved Team plan");
 	return result;
 }
@@ -19133,15 +19656,12 @@ function fileChanges(fs, current) {
 		return target;
 	}
 	function take(target, name, signal) {
-		const { token, binding, call, session } = current();
+		const { token, call, session, key, service, external, binding } = current();
 		if (!record$5(target)) reject$1();
 		const request = requests.get(target);
-		if (!request || request.name !== name || request.token !== token || signal?.aborted || fs.processPath(target) !== request.path) reject$1();
+		if (!request || request.name !== name && !external || request.token !== token || signal?.aborted || fs.processPath(target) !== request.path) reject$1();
 		requests.delete(target);
-		const key = {
-			...binding.key,
-			name
-		}, { service, context, snapshot } = binding;
+		const { context, snapshot } = binding;
 		const path = request.path;
 		if (decide(snapshot, {
 			context,
@@ -23001,7 +23521,7 @@ function webKey(map, name) {
 	return key;
 }
 function freezeBinding(source) {
-	const key = source.key, current = source.current, sourceWeb = source.web, admit = source.admit;
+	const key = source.key, current = source.current, sourceWeb = source.web, admit = source.admit, declaredTools = source.declaredTools;
 	if (admit !== void 0 && (source.context.subject.product !== "team" || typeof admit !== "function")) refuse();
 	if (current !== void 0 && typeof current !== "function") refuse();
 	const copiedKey = Object.freeze({
@@ -23015,7 +23535,8 @@ function freezeBinding(source) {
 		key: copiedKey,
 		service: source.service,
 		...current === void 0 ? {} : { current },
-		...admit === void 0 ? {} : { admit }
+		...admit === void 0 ? {} : { admit },
+		...declaredTools === void 0 ? {} : { declaredTools }
 	};
 	if (sourceWeb === void 0) return Object.freeze(copy);
 	const web = {};
@@ -23046,7 +23567,7 @@ function hostWebOf(ctx) {
 		return;
 	}
 }
-function visibleMatches(ctx, installed, native, agent, readVisible, webNames, commands, team, creating = false) {
+function visibleMatches(ctx, installed, native, agent, readVisible, webNames, commands, team, declared, creating = false) {
 	if (native === void 0) return false;
 	const visible = ctx.tools.getAll(agent);
 	const actual = visible.map((tool) => tool.name);
@@ -23057,6 +23578,10 @@ function visibleMatches(ctx, installed, native, agent, readVisible, webNames, co
 		expected.add(name);
 	}
 	for (const item of visible) if (team.accepts(item.name, item)) expected.add(item.name);
+	for (const [name, definition] of declared) {
+		if (ctx.tools.get(name, agent) !== definition) return false;
+		expected.add(name);
+	}
 	if (readVisible) expected.add(READ$1);
 	if (!creating && actual.length !== expected.size) return false;
 	if (new Set(actual).size !== actual.length || actual.includes(READ$1) !== readVisible) return false;
@@ -23213,16 +23738,16 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 	let generation, native;
 	let stopGuard, stopExecute, stopPreStep;
 	const { runtime, ordinary, handoff, handedOff, ours } = presetBinding(ctx, id, product, () => generation);
-	function environment(agent, gen, readVisible, webNames, commands, team) {
+	function environment(agent, gen, readVisible, webNames, commands, team, declared) {
 		try {
-			return runtime(agent, gen) && visibleMatches(ctx, installed, native, agent, readVisible, webNames, commands, team);
+			return runtime(agent, gen) && visibleMatches(ctx, installed, native, agent, readVisible, webNames, commands, team, declared);
 		} catch {
 			return false;
 		}
 	}
 	function currentBinding(agent, lease) {
 		try {
-			return ctx.agents.get(agent.session.id) === agent && !closed && generation === lease.generation && lease.generation.state.active && leases.get(agent) === lease && agent.session.header.cwd === lease.workspace && bindingCurrent(lease.binding) && lease.context.subject.product === product && lease.context.subject.session === agent.session.id && environment(agent, lease.generation, lease.readVisible, lease.authorizedWeb, lease.pinned, lease.team);
+			return ctx.agents.get(agent.session.id) === agent && !closed && generation === lease.generation && lease.generation.state.active && leases.get(agent) === lease && agent.session.header.cwd === lease.workspace && bindingCurrent(lease.binding) && lease.context.subject.product === product && lease.context.subject.session === agent.session.id && environment(agent, lease.generation, lease.readVisible, lease.authorizedWeb, lease.pinned, lease.team, lease.declared);
 		} catch {
 			return false;
 		}
@@ -23242,10 +23767,18 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 			return false;
 		}
 	}
+	function declaredTool(lease, exec) {
+		if (exec.host || !present(exec.definition)) return void 0;
+		if (lease.declared.get(exec.name) !== exec.definition) return void 0;
+		return lease.binding.declaredTools?.find((tool) => tool.name === exec.name);
+	}
 	function live(exec, state) {
-		if (exec.name !== READ || exec.host || !state.active || closed) return void 0;
+		if (exec.host || !state.active || closed) return void 0;
 		const lease = leases.get(exec.agent);
-		return lease && lease === dispatch.getStore()?.lease && lease.generation.state === state && validLease(exec.agent, lease) ? lease : void 0;
+		if (!lease || lease !== dispatch.getStore()?.lease || lease.generation.state !== state || !validLease(exec.agent, lease)) return void 0;
+		if (exec.name === READ) return lease;
+		const declared = declaredTool(lease, exec);
+		return declared?.method === "fs" && declared.effect === "read" && declared.key !== void 0 ? lease : void 0;
 	}
 	function webAllowed(binding, name) {
 		const key = webKey(binding.web, name);
@@ -23276,9 +23809,16 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 		try {
 			const gen = lease.generation;
 			if (authorizeWeb === void 0 || gen.web === void 0 || !state.active || gen.state !== state || closed) return false;
+			if (!validLease(lease.agent, lease)) return false;
+			if (ctx.agentPresets.serviceFor(lease.agent, WEB) !== gen.web) return false;
+			const declared = declaredTool(lease, exec);
+			if (declared?.method === "web" && declared.effect === "network" && declared.key !== void 0) {
+				if (exec.host || exec.definition === void 0 || ctx.tools.get(exec.name, lease.agent) !== exec.definition || !snapshotHasTool(lease.binding.snapshot, declared.key)) return false;
+				return hostWebOf(ctx) !== void 0;
+			}
 			if (exec.name !== name || exec.host || !present(exec.definition) || definitions.get(lease)?.get(name) !== exec.definition) return false;
-			if (!validLease(lease.agent, lease) || !lease.authorizedWeb.includes(name) || !webAllowed(lease.binding, name)) return false;
-			if (ctx.agentPresets.serviceFor(lease.agent, WEB) !== gen.web || ctx.tools.get(name, lease.agent) !== exec.definition) return false;
+			if (!lease.authorizedWeb.includes(name) || !webAllowed(lease.binding, name)) return false;
+			if (ctx.tools.get(name, lease.agent) !== exec.definition) return false;
 			return hostWebOf(ctx) !== void 0;
 		} catch {
 			return false;
@@ -23318,8 +23858,21 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 		const frame = dispatch.getStore();
 		if (!frame?.live) refuse();
 		const lease = live(frame.exec, state);
-		if (!lease || !lease.readVisible) refuse();
-		return readRegular$1(ctx.fs, path, options, lease, () => frame.live && frame.exec.signal?.aborted !== true && live(frame.exec, state) === lease && admitted(lease));
+		if (!lease) refuse();
+		let fileLease;
+		if (frame.exec.name === READ) {
+			if (!lease.readVisible) refuse();
+			fileLease = lease;
+		} else {
+			const declared = declaredTool(lease, frame.exec);
+			if (declared?.method !== "fs" || declared.effect !== "read" || declared.key === void 0) refuse();
+			fileLease = {
+				...lease,
+				key: declared.key,
+				service: declared.service ?? "files"
+			};
+		}
+		return readRegular$1(ctx.fs, path, options, fileLease, () => frame.live && frame.exec.signal?.aborted !== true && live(frame.exec, state) === lease && admitted(lease));
 	}
 	const { finish, stopped, pending } = releaseQueue();
 	async function detach(stop) {
@@ -23363,7 +23916,7 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 				if (exec.name === ASK && ctx.questionsReady !== true) return DENIED;
 				if (exec.name === ASK || exec.name === "write" || exec.name === "edit" || exec.name === "grep" || exec.name === "glob" || exec.name === "bash" || exec.name === "skill") return !exec.host && lease.pinned.includes(exec.name) && exec.definition === installed.get(exec.name) ? void 0 : "managed program refused";
 				if (exec.name === READ) return lease.readVisible && !exec.host ? void 0 : DENIED;
-				if (product === "team" && !exec.host && present(exec.definition) && (lease.team.definitions.get(exec.name) === exec.definition || lease.team.accepts(exec.name, exec.definition))) return void 0;
+				if (product === "team" && !exec.host && present(exec.definition) && (lease.declared.get(exec.name) === exec.definition || lease.team.definitions.get(exec.name) === exec.definition || lease.team.accepts(exec.name, exec.definition))) return void 0;
 				return "managed tool not enabled";
 			}
 			const state = states.get(agent);
@@ -23424,10 +23977,16 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 			const pinned = [...machine.programs, ...mutationsFor(binding)];
 			if (installed.has("skill") && source.skill !== false) pinned.push("skill");
 			if (product === "team" && source.allowQuestions === true && ctx.questionsReady === true && binding.context.subject.product === "team" && binding.context.subject.role === "leader" && installed.has(ASK)) pinned.push(ASK);
+			const declared = /* @__PURE__ */ new Map();
+			for (const tool of binding.declaredTools ?? []) {
+				const definition = ctx.tools.get(tool.name, agent);
+				if (present(definition)) declared.set(tool.name, definition);
+			}
 			const expected = [
 				...readVisible ? [READ] : [],
 				...allowedWeb,
-				...pinned
+				...pinned,
+				...declared.keys()
 			];
 			if (programs || authorizeWeb !== void 0 || !readVisible || installed.has("write") || installed.has("edit")) {
 				visibility = restrictVisibility(agent, expected);
@@ -23436,7 +23995,7 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 					refuse();
 				}
 			}
-			if (!runtime(agent, gen) || !visibleMatches(ctx, installed, native, agent, readVisible, allowedWeb, pinned, team, creating)) refuse();
+			if (!runtime(agent, gen) || !visibleMatches(ctx, installed, native, agent, readVisible, allowedWeb, pinned, team, declared, creating)) refuse();
 			let webTools;
 			if (!creating && authorizeWeb !== void 0) {
 				webTools = /* @__PURE__ */ new Map();
@@ -23465,6 +24024,7 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 				service,
 				native: machine,
 				call: nextCallId,
+				declared,
 				...visibility === void 0 ? {} : { visibility }
 			});
 			created = next;
@@ -23504,10 +24064,14 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 	}
 	function executing(name, finalRead = false) {
 		const frame = dispatch.getStore();
-		if (!frame?.live || frame.exec.name !== name || frame.exec.host || frame.exec.definition !== installed.get(name)) throw new Error("managed program requires a live native dispatch");
+		if (!frame?.live || frame.exec.name !== name || frame.exec.host) throw new Error("managed program requires a live native dispatch");
 		const { agent } = frame.exec;
 		const lease = leases.get(agent);
-		if (!lease || frame.lease !== lease || !validLease(agent, lease, finalRead) || !admitted(lease) || !lease.pinned.includes(name)) throw new Error("managed program unavailable");
+		if (!lease || frame.lease !== lease || !validLease(agent, lease, finalRead) || !admitted(lease)) throw new Error("managed program unavailable");
+		const native = lease.pinned.includes(name) && frame.exec.definition === installed.get(name);
+		const declared = declaredTool(lease, frame.exec);
+		const external = declared?.method === "fs" && declared.effect === "write" && declared.key !== void 0;
+		if (!native && !external) throw new Error("managed program unavailable");
 		return lease;
 	}
 	async function spawnTerminal(spec) {
@@ -23528,15 +24092,38 @@ function createReader(ctx, id, product, authorizeWeb, programs, backendType = id
 			...fileChanges(ctx.fs, () => {
 				const token = dispatch.getStore();
 				const name = token?.exec.name;
-				if (!token || name !== "write" && name !== "edit" || token.exec.signal?.aborted) refuse();
-				const lease = executing(name);
-				if (!state.active || lease.generation.state !== state || !admitted(lease)) refuse();
+				if (!token || token.exec.host || token.exec.signal?.aborted) refuse();
+				if (name === "write" || name === "edit") {
+					const lease = executing(name);
+					if (!state.active || lease.generation.state !== state || !admitted(lease)) refuse();
+					return {
+						name,
+						token,
+						binding: lease.binding,
+						call: lease.call,
+						session: lease.native.session,
+						key: {
+							...lease.binding.key,
+							name
+						},
+						service: lease.binding.service,
+						external: false
+					};
+				}
+				const frame = dispatch.getStore();
+				const lease = frame ? leases.get(frame.exec.agent) : void 0;
+				if (!frame || !lease || frame.exec.definition === void 0) refuse();
+				const declared = declaredTool(lease, frame.exec);
+				if (declared?.method !== "fs" || declared.effect !== "write" || declared.key === void 0 || frame.lease !== lease || !validLease(frame.exec.agent, lease) || !admitted(lease) || lease.generation.state !== state) refuse();
 				return {
-					name,
+					name: "write",
 					token,
 					binding: lease.binding,
 					call: lease.call,
-					session: lease.native.session
+					session: lease.native.session,
+					key: declared.key,
+					service: declared.service ?? "files",
+					external: true
 				};
 			}),
 			readRegular: (path, options) => read(state, path, options),
@@ -27156,6 +27743,10 @@ function createSessionAccess(options) {
 		const binding = teamBinding(scope, input);
 		try {
 			if (!valid()) throw new Error("stale activation");
+			if (link.role === "member" && scope.externalTools !== void 0 && scope.externalTools.length > 0) {
+				await mountControlledExternalTools(host, agent, scope.blueprint, scope.externalTools, new Set((binding.declaredTools ?? []).map((tool) => tool.name)));
+				if (!valid()) throw new Error("retired during tool mount");
+			}
 			if (options.openExternal) {
 				externalTools = await options.openExternal(agent, scope.blueprint, scope.template, control.signal);
 				if (!valid()) throw new Error("retired during discovery");
@@ -27292,7 +27883,8 @@ function prepareSession(host, runtime, signals, record, link, managed, definitio
 		workspace,
 		installation,
 		blueprint: record.blueprint,
-		webAvailable: !!host.web
+		webAvailable: !!host.web,
+		externalTools: resolveExternalTools(host, record.blueprint, record.plan.externalTools)
 	};
 	const access = createSessionAccess({
 		host,
@@ -27444,7 +28036,7 @@ function createSkillBinding(getOperations) {
 			const link = store.repository.transaction((tx) => tx.binding(agent.session.id));
 			if (link === null) return [];
 			const record = readTeam(store.repository, cwd, link.team, store.instanceId);
-			if (record.blueprint.version !== 8) return [];
+			if (record.blueprint.version < 8) return [];
 			if (typeof (link.role === "leader" ? record.blueprint.data.leader?.templateId : record.state.members.find((member) => member.id === link.member)?.template) !== "string") return [];
 			return effectiveSkillMounts(store.repository, link.team, link.member);
 		} catch {
@@ -28022,6 +28614,7 @@ function profile(blueprint, plan, id) {
 	};
 }
 function projectRoles(host, runtime, workspace, blueprint, plan) {
+	const externalTools = resolveExternalTools(host, blueprint, plan.externalTools);
 	return plan.preview.templates.map(({ templateId: template, role }) => {
 		const result = compilePolicy(teamPolicy({
 			link: {
@@ -28035,7 +28628,8 @@ function projectRoles(host, runtime, workspace, blueprint, plan) {
 			workspace,
 			blueprint,
 			installation: runtime.installation,
-			webAvailable: !!host.web
+			webAvailable: !!host.web,
+			externalTools
 		}, {
 			revision: 1,
 			generation: 1
@@ -28061,6 +28655,19 @@ function projectRoles(host, runtime, workspace, blueprint, plan) {
 				runtime: files
 			};
 		});
+		if (role === "member") for (const tool of externalTools) {
+			if (tool.constraintMethod !== "none" || tool.authorization === "deny") continue;
+			tools.push({
+				name: tool.name,
+				owner: tool.source,
+				executor: "none",
+				access: "allow",
+				read: [],
+				write: [],
+				sources: ["external"],
+				runtime: null
+			});
+		}
 		return {
 			...profile(blueprint, plan, template),
 			role,
@@ -28320,6 +28927,11 @@ function createTeamSpace(host, runtime, definitions) {
 		const restored = runtime.restore(id, instanceId);
 		const record = readTeam(signals.repository, previous.entry.workspace, team, instanceId);
 		if (record.plan.digest !== previous.plan.digest || restored.binding?.member !== link.member || memberLink(signals.repository, record, link.member).sessionId !== id) throw new Error("Team identity changed");
+		if (link.role === "member") {
+			const externalTools = resolveExternalTools(host, record.blueprint, record.plan.externalTools);
+			await preflightExternalToolSources(host, record.blueprint, externalTools);
+			check(current);
+		}
 		const session = prepareSession(host, runtime, signals, record, link, managed, definitions, present);
 		pool.retain(id, session.stop);
 		if (!session.channel.team()) throw new Error("Team is not current");
@@ -28390,7 +29002,7 @@ function createTeamSpace(host, runtime, definitions) {
 		if (!name.trim() || name.length > 255) throw new Error("invalid Team name");
 		const { plan, summary } = await prepareTeam(host, runtime, path, source);
 		const decoded = decodeBlueprint(source);
-		if (decoded.version === 8) {
+		if (decoded.version >= 8) {
 			const libraries = decoded.data.skillLibraries;
 			if (Array.isArray(libraries)) for (const library of libraries) await verifySkillLibrary(library, skillPath);
 		}
@@ -28439,7 +29051,7 @@ function createTeamSpace(host, runtime, definitions) {
 		if (revision !== void 0 && record.state.revision !== revision || !availableSeats(record, template)) throw new Error("TEAM_MEMBERS_CHANGED");
 		const plan = await planTeam(host, record.blueprint.source, record.plan);
 		check(valid);
-		if (record.blueprint.version === 8) for (const requirement of initialMemberSkillEntries(record.blueprint, template, skillPath)) {
+		if (record.blueprint.version >= 8) for (const requirement of initialMemberSkillEntries(record.blueprint, template, skillPath)) {
 			await verifySkillLibrary({
 				id: requirement.library,
 				path: requirement.path,
@@ -28513,7 +29125,8 @@ function createTeamSpace(host, runtime, definitions) {
 			workspace: record.entry.workspace,
 			installation: runtime.installation,
 			blueprint: record.blueprint,
-			webAvailable: !!host.web
+			webAvailable: !!host.web,
+			externalTools: resolveExternalTools(host, record.blueprint, record.plan.externalTools)
 		}, {
 			subject,
 			revision: row.revision,
@@ -28536,7 +29149,7 @@ function createTeamSpace(host, runtime, definitions) {
 	async function skillLibrarySet(target, library, expectedRevision, current, actor) {
 		const { signals, record } = await locate(target, current);
 		check(current);
-		if (record.blueprint.version === 8) await verifySkillLibrary(library, skillPath);
+		if (record.blueprint.version >= 8) await verifySkillLibrary(library, skillPath);
 		check(current);
 		const result = setSkillLibrary(signals.repository, target.team, record.blueprint, library, expectedRevision, actor, skillPath);
 		runtime.skillBinding?.notify();
