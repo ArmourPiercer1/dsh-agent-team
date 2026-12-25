@@ -179,14 +179,17 @@ test('trial needs a direct annotated tag at the verified integration tip', t => 
   const first = commit('first')
   write('two.txt', 'two\n')
   const tip = commit('second')
-  const tag = 'v0.4.0-alpha.11'
+  const tag = 'v0.4.0-alpha.12'
   git(cwd, 'tag', '-a', '-m', 'trial', tag, tip)
   const trial = { cwd, commit: tip, tip, tag, trial: true }
   verifyPublication(trial)
+  const prior = 'v0.4.0-alpha.11'
+  git(cwd, 'tag', '-a', '-m', 'prior trial', prior, tip)
+  verifyPublication({ ...trial, tag: prior })
   assert.throws(() => verifyPublication({ ...trial, tip: first }), /tip/)
   assert.throws(() => verifyPublication({ ...trial, commit: first, tip: first }), /published commit/)
   assert.throws(() => verifyPublication({ ...trial, trial: false }), /v0\.4\.0/)
-  assert.throws(() => verifyPublication({ ...trial, tag: 'v0.4.0' }), /alpha\.11/)
+  assert.throws(() => verifyPublication({ ...trial, tag: 'v0.4.0' }), /alpha\.12/)
   git(cwd, 'update-ref', 'refs/tags/' + tag, tip)
   assert.throws(() => verifyPublication(trial), /annotated tag/)
 })
