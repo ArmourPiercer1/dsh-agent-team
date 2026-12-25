@@ -1,0 +1,20 @@
+{
+  "node": "R7.9",
+  "actor": "alpha10lead",
+  "base": "966d0116546ea86a0a4dd7875c1bb97add84c374",
+  "paths": [
+    "package.json",
+    "README.md",
+    "AGENTS.md",
+    "docs/",
+    "dist/",
+    "packages/runtime/src/",
+    "packages/session-guard/package.json",
+    "packages/session-guard/dist/",
+    "tests/v040/",
+    "dev/engineering/v040/"
+  ],
+  "upstream": {
+    "R7.8": "2e38c2e3e6e5d354dccee875861eecd5510bb613"
+  }
+}
