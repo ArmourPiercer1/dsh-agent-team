@@ -1,0 +1,69 @@
+{
+  "node": "R7.10",
+  "base": "27c727f05f64d9320b53c55573e24b539e86576d",
+  "start": "c472e216dbf9b4407f2b7056d5c586e3cf69d514",
+  "commit": "1747db00d4e34ac9500e9f57837230c5a27836c3",
+  "paths": [
+    "README.md",
+    "dist/cordis.patch.yml",
+    "dist/index.mjs",
+    "docs/INSTALL.en.md",
+    "docs/INSTALL.md",
+    "docs/STATUS.md",
+    "docs/developer/host-support.md",
+    "docs/developer/v040-issues.md",
+    "docs/developer/v040-trial.md",
+    "package.json",
+    "packages/session-guard/dist/index.mjs",
+    "packages/session-guard/package.json",
+    "tests/v040/host/headless.test.mjs",
+    "tests/v040/host/skills-global.test.mjs",
+    "tests/v040/host/team-kit.mjs"
+  ],
+  "operations": [
+    "Deliver the headless-profile Team composition and global skill coexistence checks, add real rc31 host regressions for headless launch and isolated member skill surfaces, and document the supported boundary.",
+    "Update alpha.11 installation, status, trial, host-support and issue docs, bump both product manifests to 0.4.0-alpha.11, and rebuild the Team and Guard artifacts."
+  ],
+  "upstream": {
+    "R7.9": "9275f6e4b6c22cd219c45d99851432b9c8889dc2"
+  },
+  "actor": "lead",
+  "authors": [
+    "armourpiercer1",
+    "lead"
+  ],
+  "branch": "codex/v040-headless-r710-integrate-20261226",
+  "verifier": "opencode-go/deepseek-v4.1-flash:independent-alpha11",
+  "version": "0.4.0-alpha.11",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.21.0, pnpm 11.7.0, DSH 0.3.0-rc.1 (rc31)",
+    "commands": [
+      "node --test tests/v040/host/headless.test.mjs tests/v040/host/skills-global.test.mjs",
+      "node --test tests/v040/support/release-version.selfcheck.mjs tests/v040/support/exports.selfcheck.mjs tests/v040/support/distribution.selfcheck.mjs tests/v040/support/mainline.selfcheck.mjs",
+      "node scripts/v040/build.mjs"
+    ],
+    "observed": "Independent review passed commit 1747db00d4e34ac9500e9f57837230c5a27836c3. The headless-profile and global-skill host regressions passed 2/2, release-contract selfchecks passed 34/34, and both built packages declare 0.4.0-alpha.11. The changed paths are exactly the 15 R7.10 product paths."
+  },
+  "judgment": {
+    "role": "independent",
+    "reviewer": "opencode-go/deepseek-v4.1-flash:independent-alpha11",
+    "commit": "1747db00d4e34ac9500e9f57837230c5a27836c3",
+    "verdict": "pass",
+    "digests": {
+      "team": "2fb3b539272b5b9742c8bd4e6eeac6726c2ff691be860ad61c4dd6e75fcc9da0",
+      "guard": "b0a45eed3320270d71a6ea6a602f006f6171e3a5e5fa89587e0418238f88698a"
+    },
+    "evidence": {
+      "attempt": "alpha11-independent-verify",
+      "host": "DSH 0.3.0-rc.1 (rc31)",
+      "commands": [
+        "node --test tests/v040/host/headless.test.mjs tests/v040/host/skills-global.test.mjs",
+        "node --test tests/v040/support/release-version.selfcheck.mjs tests/v040/support/exports.selfcheck.mjs tests/v040/support/distribution.selfcheck.mjs tests/v040/support/mainline.selfcheck.mjs",
+        "node scripts/v040/build.mjs"
+      ],
+      "observed": "Independent review passed commit 1747db00d4e34ac9500e9f57837230c5a27836c3. The headless host regression and the global-skill isolation regression passed; the support selfchecks passed 34/34; the two built package manifests are 0.4.0-alpha.11 with the recorded digests. Coverage note: the candidate adds the positive global-skill isolation regression but no negative-control case for a preset that fails to shadow a host global skill tool."
+    },
+    "rerun": "node --test tests/v040/host/headless.test.mjs tests/v040/host/skills-global.test.mjs && node --test tests/v040/support/release-version.selfcheck.mjs tests/v040/support/exports.selfcheck.mjs tests/v040/support/distribution.selfcheck.mjs tests/v040/support/mainline.selfcheck.mjs"
+  }
+}
