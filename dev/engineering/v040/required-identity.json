@@ -6326,6 +6326,54 @@
     ]
   },
   {
+    "group": "storage",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R7.9",
+    "variant": "legacy-large",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r79-legacy-large",
+    "name": "A structurally valid legacy single-file Team domain above 4 MiB is read without writes",
+    "assertions": [
+      "A valid >4 MiB v0.3.6 single-file team_domain unit yields its archived Team and identities while its bytes, mode, mtime and directory entries stay unchanged"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.9",
+    "variant": "legacy-large",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r79-legacy-large-host",
+    "name": "A structurally valid legacy single-file Team domain above 4 MiB coexists read-only with a new Team domain",
+    "assertions": [
+      "A real rc31 host starts with a >4 MiB legacy single-file marker, lists the archived legacy Team, creates a new Team in the independent dsh-team-v040 domain, and keeps the original marker bytes, mode and mtime unchanged"
+    ]
+  },
+  {
+    "group": "storage",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R7.9",
+    "variant": "legacy-large",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r79-legacy-over-limit",
+    "name": "A legacy single-file Team domain above the supported size bound fails with a clear size diagnostic",
+    "assertions": [
+      "A structurally invalid oversized single-file marker above 64 MiB is rejected as LegacyTeamDataError with actual size, limit and recovery advice before reading its contents"
+    ]
+  },
+  {
     "group": "control",
     "product": "team",
     "host": "none",
