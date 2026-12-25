@@ -190,7 +190,7 @@ function presetDefinition(id: string, name: string, providerKey: string, skillKe
     }],
   }
 }
-async function acquireNative(ctx: Host, id: string, programs?: Installation, skills = false) {
+async function acquireNative(ctx: Host, id: string, programs?: Installation, skills = false, globalSkill?: unknown) {
   const scope = await ctx.agentPresets.acquireScope(id)
   try {
     const read = ctx.tools.get('read', scope.key)
@@ -203,6 +203,12 @@ async function acquireNative(ctx: Host, id: string, programs?: Installation, ski
     if (skills) {
       const definition = ctx.tools.get('skill', scope.key)
       if (!objectValue(definition)) throw new Error('native skill tool unavailable')
+      // A host may expose a global skill tool (the headless profile does). The
+      // preset owns its own scoped tool; only fail when the scoped lookup fell
+      // back to that global definition instead of shadowing it.
+      if (globalSkill !== undefined && globalSkill !== null && definition === globalSkill) {
+        throw new Error('SKILL_HOST_UNSUPPORTED: CORE_SEAM_BLOCKER: a global skill tool conflicts with the isolated Team skill surface')
+      }
       definitions.set('skill', definition)
     }
     for (const name of ['grep', 'glob', 'bash'] as const) {
@@ -245,15 +251,12 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
   assertHost(ctx, withWeb)
   const questions = product === 'team' && ctx.questionsReady === true
   const useSkills = product === 'team' && skills !== undefined
+  let globalSkillTool: unknown
   if (useSkills) {
-    let globalSkillTool: unknown
     try {
       const tools = ctx.tools as unknown as { get?: (name: string, scope?: unknown) => unknown }
       globalSkillTool = tools.get?.('skill')
     } catch { globalSkillTool = undefined }
-    if (globalSkillTool !== undefined && globalSkillTool !== null) {
-      throw new Error('SKILL_HOST_UNSUPPORTED: CORE_SEAM_BLOCKER: a global skill tool conflicts with the isolated Team skill surface')
-    }
   }
 
   const conditions = new WeakMap<Agent, Condition>()
@@ -430,7 +433,7 @@ export async function registerPreset(ctx: Host, product: Product, authorizeWeb?:
       'preset registration',
     )
     if (!open) throw new Error('registration disposed')
-    const native = await acquireNative(ctx, id, programs, useSkills)
+    const native = await acquireNative(ctx, id, programs, useSkills, globalSkillTool)
     if (!open) throw new Error('registration disposed')
     reader.install(native.read, native.definitions)
     selectedHook = requireRelease(
