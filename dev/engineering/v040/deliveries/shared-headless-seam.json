@@ -1,0 +1,30 @@
+{
+  "node": "shared-headless-seam",
+  "base": "b1bc37a583e95875e3dde7bca7d6bff2910c2876",
+  "commit": "a55332740c841ab6097e2f2709bcbe77183e1894",
+  "paths": [
+    "packages/dsh-adapter/src/preset.ts",
+    "scripts/v040/build.mjs",
+    "tests/v040/fixtures/headless-profile.mjs"
+  ],
+  "verifier": "Independent plan review and shared seam checks for alpha.11",
+  "operations": [
+    "Add the headless-only workspace service row to the generated Team bundle patch, keep the host global skill tool only when the Team preset shadows it, and share the headless profile fixture."
+  ],
+  "upstream": {
+    "shared-headless-grant": "95ac67ac888a447be4d1a60becf58f47f9f1180b"
+  },
+  "actor": "lead",
+  "start": "8f3d209c527bc4e6f00627db8966a5516b652630",
+  "branch": "codex/v040-headless-shared-20261226",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/host/headless.test.mjs tests/v040/host/skills-global.test.mjs",
+      "node --test tests/v040/support/*.selfcheck.mjs",
+      "node scripts/v040/build.mjs"
+    ],
+    "observed": "The conditional headless workspace row is generated and validated, the Team preset skill tool must shadow the host global skill tool or fail closed, and the shared fixture is available to the R7.10 regressions; combined local host and support checks passed."
+  }
+}

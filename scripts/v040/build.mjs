@@ -9,6 +9,7 @@ import { dirname, join, posix, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { rolldown, VERSION } from 'rolldown'
 import ts from 'typescript'
+import { parse as parseYaml } from 'yaml'
 
 const targets = {
   team: { name: 'dsh-agent-team', manifest: 'package.json', entry: 'packages/runtime/src/composition/team.ts' },
@@ -18,6 +19,23 @@ const targets = {
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const digest = file => sha(readFileSync(file))
 const json = data => JSON.stringify(data, null, 2) + '\n'
+// The headless profile composes no workspace registry, while every Team
+// operation requires one. Add only the missing host service, and only where
+// the host profile has none; the expression is evaluated by the Loader.
+const headlessWorkspaceId = 'dsh-agent-team-headless-workspace'
+const headlessWorkspace = "ctx.get('profileContext')?.name !== 'headless'"
+const jsTag = { tag: 'tag:yaml.org,2002:js', resolve: source => ({ __jsExpr: source }) }
+function teamPatch(name) {
+  return `- insert:\n    - id: ${name}\n      name: ${name}\n    - id: ${headlessWorkspaceId}\n      name: '@deepseek-ai/dsh-workspace'\n      disabled: !!js ${JSON.stringify(headlessWorkspace)}\n`
+}
+function expectedPatch(product, name) {
+  if (product === 'guard') return [{ insert: [{ id: name, name }] }]
+  assert.equal(product, 'team', 'unknown product')
+  return [{ insert: [
+    { id: name, name },
+    { id: headlessWorkspaceId, name: '@deepseek-ai/dsh-workspace', disabled: { __jsExpr: headlessWorkspace } },
+  ] }]
+}
 
 function target(product) {
   assert(Object.hasOwn(targets, product), 'unknown product')
@@ -216,8 +234,8 @@ async function inspectClosure(root, product, assets = []) {
   } else assert(!manifest.dsh.client, 'unverified client entry')
   assert.deepEqual(manifest.exports, exports)
   assert.deepEqual(manifest.dsh.bundle, { patch: './dist/cordis.patch.yml' })
-  const rows = JSON.parse(source('dist/cordis.patch.yml'))
-  assert.deepEqual(rows, [{ insert: [{ id: name, name }] }])
+  const rows = parseYaml(source('dist/cordis.patch.yml'), { customTags: [jsTag] })
+  assert.deepEqual(rows, expectedPatch(product, name))
   for (const file of assets) {
     if (file === nativeAsset) continue
     assert(files.has(file), 'missing ' + file)
@@ -446,7 +464,8 @@ async function compile(product, root) {
     const rows = [{ insert: [{ id: manifest.name, name: manifest.name }] }]
     await writeFile(join(root, 'package.json'), json(manifest))
     await writeFile(join(root, 'dist/index.mjs'), code)
-    await writeFile(join(root, 'dist/cordis.patch.yml'), json(rows))
+    await writeFile(join(root, 'dist/cordis.patch.yml'),
+      product === 'team' ? teamPatch(manifest.name) : json(rows))
     return Object.freeze({
       inputs: Object.freeze(inputs),
       assets: Object.freeze(native ? [nativeAsset] : []),

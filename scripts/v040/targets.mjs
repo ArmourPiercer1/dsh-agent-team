@@ -339,6 +339,7 @@ export function verifyEntrypoints(read, exists = existsSync, publication = {}) {
     slim: exists(evidence.slim),
     skills: exists(evidence.skills),
     large: exists(evidence.large),
+    headless: exists(evidence.headless),
     trial: exists(evidence.trial),
     tag: publication.tag, mainline: publication.cutover,
   })

@@ -1,0 +1,19 @@
+{
+  "node": "shared-headless-release",
+  "actor": "lead",
+  "previous": "shared-headless-seam",
+  "paths": [
+    "dev/engineering/v040/targets/release-evidence.json",
+    "scripts/v040/distribution.mjs",
+    "scripts/v040/release-version.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/distribution.selfcheck.mjs",
+    "tests/v040/support/exports.selfcheck.mjs",
+    "tests/v040/support/mainline.selfcheck.mjs",
+    "tests/v040/support/release-version.selfcheck.mjs"
+  ],
+  "base": "7da71ce8e5fcc40a83ef370c927c29496845c387",
+  "upstream": {
+    "shared-headless-seam": "a55332740c841ab6097e2f2709bcbe77183e1894"
+  }
+}

@@ -10,7 +10,8 @@ const SECOND = '0.4.0-alpha.6'
 const UPGRADE = '0.4.0-alpha.7'
 const ARCHIVE = '0.4.0-alpha.8'
 const SKILLS = '0.4.0-alpha.9'
-const NEXT = '0.4.0-alpha.10'
+const LARGE = '0.4.0-alpha.10'
+const NEXT = '0.4.0-alpha.11'
 const FORMAL = '0.4.0'
 const MAINTENANCE = ['0.4.1', '0.4.2']
 const earlier = { trial: true, repair: true, retrial: true, second: true }
@@ -18,6 +19,7 @@ const upgraded = { ...earlier, upgrade: true }
 const latest = { ...upgraded, slim: true }
 const newest = { ...latest, skills: true }
 const newest10 = { ...newest, large: true }
+const newest11 = { ...newest10, headless: true }
 
 const call = (team, guard, options = {}) =>
   releaseVersion({
@@ -137,17 +139,30 @@ test('the alpha.9 trial needs its own delivery and refuses the superseded alpha.
   rejects('wrong alpha.9 tag', SKILLS, { ...newest, tag: `v${ARCHIVE}` })
   rejects('alpha.9 cutover', SKILLS, { ...newest, mainline: true })
   rejects('alpha.9 tag after alpha.10 delivery', SKILLS, { ...newest10, tag: `v${SKILLS}` })
+  rejects('alpha.9 tag after alpha.11 delivery', SKILLS, { ...newest11, tag: `v${SKILLS}` })
 })
 
 test('the alpha.10 trial needs its own delivery and refuses the superseded alpha.9 tag', () => {
-  rejects('build before the alpha.9 delivery', NEXT, latest)
-  accepts('prepare the alpha.10 trial', NEXT, newest)
-  rejects('alpha.10 tag before its own delivery', NEXT, { ...newest, tag: `v${NEXT}` })
-  rejects('reusing the alpha.9 tag before alpha.10 delivery', NEXT, { ...newest, tag: `v${SKILLS}` })
-  accepts('verified alpha.10 trial', NEXT, { ...newest10, tag: `v${NEXT}` })
-  rejects('reusing the alpha.8 tag', NEXT, { ...newest10, tag: `v${ARCHIVE}` })
-  rejects('wrong alpha.10 tag', NEXT, { ...newest10, tag: `v${SKILLS}` })
-  rejects('alpha.10 cutover', NEXT, { ...newest10, mainline: true })
+  rejects('build before the alpha.9 delivery', LARGE, latest)
+  accepts('prepare the alpha.10 trial', LARGE, newest)
+  rejects('alpha.10 tag before its own delivery', LARGE, { ...newest, tag: `v${LARGE}` })
+  rejects('reusing the alpha.9 tag before alpha.10 delivery', LARGE, { ...newest, tag: `v${SKILLS}` })
+  accepts('verified alpha.10 trial', LARGE, { ...newest10, tag: `v${LARGE}` })
+  rejects('reusing the alpha.8 tag', LARGE, { ...newest10, tag: `v${ARCHIVE}` })
+  rejects('wrong alpha.10 tag', LARGE, { ...newest10, tag: `v${SKILLS}` })
+  rejects('alpha.10 cutover', LARGE, { ...newest10, mainline: true })
+  rejects('alpha.10 tag after alpha.11 delivery', LARGE, { ...newest11, tag: `v${LARGE}` })
+})
+
+test('the alpha.11 trial needs its own delivery and refuses the superseded alpha.10 tag', () => {
+  rejects('build before the alpha.10 delivery', NEXT, newest)
+  accepts('prepare the alpha.11 trial', NEXT, newest10)
+  rejects('alpha.11 tag before its own delivery', NEXT, { ...newest10, tag: `v${NEXT}` })
+  rejects('reusing the alpha.10 tag before alpha.11 delivery', NEXT, { ...newest10, tag: `v${LARGE}` })
+  accepts('verified alpha.11 trial', NEXT, { ...newest11, tag: `v${NEXT}` })
+  rejects('reusing the alpha.9 tag', NEXT, { ...newest11, tag: `v${SKILLS}` })
+  rejects('wrong alpha.11 tag', NEXT, { ...newest11, tag: `v${LARGE}` })
+  rejects('alpha.11 cutover', NEXT, { ...newest11, mainline: true })
 })
 
 test('0.4.0 requires all trials and gates release actions on formal delivery', () => {
@@ -158,27 +173,29 @@ test('0.4.0 requires all trials and gates release actions on formal delivery', (
     ['build without alpha.8 delivery', upgraded],
     ['build without alpha.9 delivery', latest],
     ['build without alpha.10 delivery', newest],
+    ['build without alpha.11 delivery', newest10],
     ['formal record without trial record', { formal: true }],
     ['formal tag without trial delivery', { formal: true, tag: `v${FORMAL}` }],
   ])
     rejects(label, FORMAL, options)
 
-  accepts('build and checks after alpha.10 delivery', FORMAL, newest10)
+  accepts('build and checks after alpha.11 delivery', FORMAL, newest11)
   for (const [label, options] of [
-    ['formal tag before formal delivery', { ...newest10, tag: `v${FORMAL}` }],
-    ['mainline before formal delivery', { ...newest10, mainline: true }],
-    ['trial tag on formal version', { ...newest10, tag: `v${TRIAL}` }],
+    ['formal tag before formal delivery', { ...newest11, tag: `v${FORMAL}` }],
+    ['mainline before formal delivery', { ...newest11, mainline: true }],
+    ['trial tag on formal version', { ...newest11, tag: `v${TRIAL}` }],
   ])
     rejects(label, FORMAL, options)
 
   for (const [label, options] of [
-    ['build, checks and formal acceptance', { ...newest10, formal: true }],
-    ['formal tag', { ...newest10, formal: true, tag: `v${FORMAL}` }],
-    ['first mainline switch', { ...newest10, formal: true, mainline: true }],
-    ['formal tag and mainline switch together', { ...newest10, formal: true, tag: `v${FORMAL}`, mainline: true }],
+    ['build, checks and formal acceptance', { ...newest11, formal: true }],
+    ['formal tag', { ...newest11, formal: true, tag: `v${FORMAL}` }],
+    ['first mainline switch', { ...newest11, formal: true, mainline: true }],
+    ['formal tag and mainline switch together', { ...newest11, formal: true, tag: `v${FORMAL}`, mainline: true }],
   ])
     accepts(label, FORMAL, options)
-  rejects('mismatched formal tag', FORMAL, { ...newest10, formal: true, tag: `v${TRIAL}` })
+  rejects('mismatched formal tag', FORMAL, { ...newest11, formal: true, tag: `v${TRIAL}` })
+  rejects('formal without the alpha.11 delivery', FORMAL, { ...newest10, formal: true })
   rejects('formal without the alpha.10 delivery', FORMAL, { ...newest, formal: true })
   rejects('formal without the alpha.9 delivery', FORMAL, { ...latest, formal: true })
   rejects('formal without the alpha.8 delivery', FORMAL, { ...earlier, slim: true, skills: true, formal: true })
@@ -187,17 +204,18 @@ test('0.4.0 requires all trials and gates release actions on formal delivery', (
 test('0.4.1 and later maintenance versions allow only normal development checks', () => {
   for (const team of MAINTENANCE) {
     rejects(`${team} before a formal release`, team)
-    accepts(`${team} development checks after v0.4.0 delivery`, team, { ...newest10, formal: true })
+    accepts(`${team} development checks after v0.4.0 delivery`, team, { ...newest11, formal: true })
     for (const [label, options] of [
-      ['reusing v0.4.0 tag after delivery', { ...newest10, formal: true, tag: `v${FORMAL}` }],
-      ['tagging the maintenance version', { ...newest10, formal: true, tag: `v${team}` }],
-      ['first mainline switch after delivery', { ...newest10, formal: true, mainline: true }],
+      ['reusing v0.4.0 tag after delivery', { ...newest11, formal: true, tag: `v${FORMAL}` }],
+      ['tagging the maintenance version', { ...newest11, formal: true, tag: `v${team}` }],
+      ['first mainline switch after delivery', { ...newest11, formal: true, mainline: true }],
       ['formal record without trial record', { formal: true }],
       ['formal without alpha.6 trial', { trial: true, repair: true, retrial: true, formal: true }],
       ['formal without alpha.7 trial', { ...earlier, formal: true }],
       ['formal without alpha.8 trial', { ...upgraded, formal: true }],
       ['formal without alpha.9 trial', { ...latest, formal: true }],
       ['formal without alpha.10 trial', { ...newest, formal: true }],
+      ['formal without alpha.11 trial', { ...newest10, formal: true }],
     ])
       rejects(`${team}: ${label}`, team, options)
   }
