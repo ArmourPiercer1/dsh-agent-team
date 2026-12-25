@@ -1,0 +1,34 @@
+{
+  "node": "shared-alpha10-release",
+  "base": "a9f075413f1a522555dec1cde11b9566bfb24c01",
+  "commit": "9c00fbddf80f666f6067a40f71ef997d314d94e8",
+  "paths": [
+    "dev/engineering/v040/targets/release-evidence.json",
+    "scripts/v040/distribution.mjs",
+    "scripts/v040/release-version.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/fixtures/legacy-large.mjs",
+    "tests/v040/support/distribution.selfcheck.mjs",
+    "tests/v040/support/exports.selfcheck.mjs",
+    "tests/v040/support/mainline.selfcheck.mjs",
+    "tests/v040/support/release-version.selfcheck.mjs"
+  ],
+  "verifier": "Independent plan review and release contract selfchecks for alpha.10",
+  "operations": [
+    "Recognize alpha.10 as the current trial version, require R7.9 independent judgment, and add the shared legacy-large fixture for the R7.9 storage/host regressions."
+  ],
+  "upstream": {
+    "shared-alpha10-grant": "2c5c5350411b625ad5470eef5bacdbdae889eb50"
+  },
+  "actor": "alpha10lead",
+  "start": "56808e74c9eb5fa4c970abaf9b5a17118b33bebc",
+  "branch": "codex/v040-alpha10-release",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.21.0, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "101 support selfchecks passed with alpha.10 version recognition, R7.9 release-evidence mapping and the shared legacy-large fixture; no product runtime or plan change."
+  }
+}
