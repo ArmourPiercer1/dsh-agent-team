@@ -1,4 +1,4 @@
-import { closeSync, constants, fstatSync, fsyncSync, ftruncateSync, linkSync, lstatSync, openSync, readSync, unlinkSync, writeSync, type BigIntStats as Stats } from 'node:fs'
+import { closeSync, constants, fstatSync, fsyncSync, ftruncateSync, linkSync, lstatSync, mkdirSync, openSync, readSync, unlinkSync, writeSync, type BigIntStats as Stats } from 'node:fs'
 import { createHash, randomBytes } from 'node:crypto'
 
 const MAX_BYTES = 1024 * 1024, FAILURE = 'bound file read failed', PUBLISH_FAILURE = 'bound file publish failed'
@@ -83,6 +83,49 @@ function openChain(names: readonly string[]): Chain {
     }
     return { fd: current.fd, identities }
   } catch (error) { closeSafe(current.fd); throw error }
+}
+
+// Walk a publish parent chain, creating only manager-authorized missing
+// directories. `validateParent` performs the same write-policy decision for
+// each new path that the caller performs for the final file.
+function openPublishParents(
+  names: readonly string[],
+  validate: () => boolean,
+  validateParent?: (path: string) => boolean,
+): Chain {
+  let current = checkedOpen('/', true)
+  const identities: Stats[] = [current.stat]
+  let prefix = ''
+  try {
+    for (const name of names) {
+      const parent = current.fd
+      prefix += '/' + name
+      let missing = false
+      try {
+        inspectPath(at(parent, name))
+      } catch (error) {
+        if (errno(error) === 'ENOENT') missing = true
+        else fail()
+      }
+      if (missing) {
+        guard(validate)
+        if (validateParent?.(prefix) !== true) fail()
+        try {
+          mkdirSync(at(parent, name), { mode: 0o755 })
+        } catch (error) {
+          if (errno(error) !== 'EEXIST') fail()
+        }
+        guard(validate)
+      }
+      current = checkedOpen(at(parent, name), true)
+      closeSync(parent)
+      identities.push(current.stat)
+    }
+    return { fd: current.fd, identities }
+  } catch (error) {
+    closeSafe(current.fd)
+    throw error
+  }
 }
 
 function sameIdentities(expected: readonly Stats[], actual: readonly Stats[]): boolean {
@@ -170,13 +213,18 @@ function verifyStaged(fd: number, path: string, identity: Stats, data: Buffer, o
   }
 }
 
-function publishNewFile(path: string, data: Buffer, validate: () => boolean): string {
+function publishNewFile(
+  path: string,
+  data: Buffer,
+  validate: () => boolean,
+  validateParent?: (path: string) => boolean,
+): string {
   let parentFd: number | undefined, tempFd: number | undefined, temp: Temp | undefined, published = false, confirmed = false
   let finalVersion: string | undefined
   try {
     const parts = parse(path), name = parts[parts.length - 1]
     if (!name) fail()
-    const parents = parts.slice(0, -1), chain = openChain(parents), parent = chain.fd
+    const parents = parts.slice(0, -1), chain = openPublishParents(parents, validate, validateParent), parent = chain.fd
     parentFd = parent
     guard(validate)
     absent(parent, name)
@@ -299,7 +347,14 @@ function publishExistingFile(path: string, data: Buffer, validate: () => boolean
   return finalVersion
 }
 
-function publishBound(path: string, content: string, mode: 'create' | 'replace' | 'overwrite', validate: () => boolean, expectedVersion?: string): string {
+function publishBound(
+  path: string,
+  content: string,
+  mode: 'create' | 'replace' | 'overwrite',
+  validate: () => boolean,
+  expectedVersion?: string,
+  validateParent?: (path: string) => boolean,
+): string {
   if (typeof path !== 'string' || typeof content !== 'string' || typeof validate !== 'function' || content.length > MAX_BYTES) {
     throw new PublishFailure()
   }
@@ -308,11 +363,17 @@ function publishBound(path: string, content: string, mode: 'create' | 'replace' 
   if (data.length > MAX_BYTES) throw new PublishFailure()
   if (mode === 'overwrite') return publishExistingFile(path, data, validate, expectedVersion)
   if (mode !== 'create') throw new PublishFailure()
-  return publishNewFile(path, data, validate)
+  return publishNewFile(path, data, validate, validateParent)
 }
 
-export function publishBoundFile(path: string, content: string, mode: 'create' | 'replace' | 'overwrite', validate: () => boolean): void {
-  publishBound(path, content, mode, validate)
+export function publishBoundFile(
+  path: string,
+  content: string,
+  mode: 'create' | 'replace' | 'overwrite',
+  validate: () => boolean,
+  validateParent?: (path: string) => boolean,
+): void {
+  publishBound(path, content, mode, validate, undefined, validateParent)
 }
 
 export function publishBoundFileVersioned(
@@ -321,9 +382,10 @@ export function publishBoundFileVersioned(
   mode: 'create' | 'overwrite',
   validate: () => boolean,
   expectedVersion?: string,
+  validateParent?: (path: string) => boolean,
 ): string {
   if (mode !== 'create' && mode !== 'overwrite') throw new PublishFailure()
-  return publishBound(path, content, mode, validate, expectedVersion)
+  return publishBound(path, content, mode, validate, expectedVersion, validateParent)
 }
 
 type TextRead = Readonly<{ value: string; stat: Stats }>

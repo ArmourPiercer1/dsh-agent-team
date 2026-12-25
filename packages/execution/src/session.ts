@@ -236,13 +236,19 @@ export function openSession(binding: Context, snapshot: Snapshot, services?: Ser
       return { ok: true, value: result.value, version: result.version }
     } catch { return refuse(REASON.failed) }
   }
-  type PreparedPublish = Readonly<{ path: string; validate: () => boolean; content: string; mode: 'create' | 'overwrite' }>
+  type PreparedPublish = Readonly<{
+    path: string; validate: () => boolean; validateParent: (path: string) => boolean
+    content: string; mode: 'create' | 'overwrite'
+  }>
   function authorizePublish(fields: Fields, content: string, mode: 'create' | 'replace' | 'overwrite'): PreparedPublish | FailureResult {
     const admission = authorizeFile(fields, 'write', REASON.publishDenied, REASON.publishAsk, REASON.publishFailed); if (!('path' in admission)) return admission
     // A name-only replacement cannot prove the destination object was unchanged.
     if (mode === 'replace') return refuse(REASON.publishFailed)
-    const validate = () => !closed && !halted && admission.deadline > Date.now() && decide(snapshot, { context, key: admission.key, effects: [{ effect: 'write', target: admission.path }] }).verdict === 'allow'
-    return { path: admission.path, validate, content, mode }
+    const validateParent = (candidate: string): boolean =>
+      !closed && !halted && admission.deadline > Date.now() &&
+      decide(snapshot, { context, key: admission.key, effects: [{ effect: 'write', target: candidate }] }).verdict === 'allow'
+    const validate = () => validateParent(admission.path)
+    return { path: admission.path, validate, validateParent, content, mode }
   }
   function publish(call: FileRead & { content: string; mode: 'create' | 'replace' | 'overwrite' }): ReadResult {
     if (closed) return refuse(REASON.closed); if (halted) return refuse(REASON.publishFailed)
@@ -251,7 +257,7 @@ export function openSession(binding: Context, snapshot: Snapshot, services?: Ser
       const content = fields.content, mode = fields.mode
       if (typeof content !== 'string' || (mode !== 'create' && mode !== 'replace' && mode !== 'overwrite')) return refuse(REASON.malformed)
       const prepared = authorizePublish(fields, content, mode); if ('ok' in prepared) return prepared
-      publishBoundFile(prepared.path, prepared.content, prepared.mode, prepared.validate); return { ok: true, value: '' }
+      publishBoundFile(prepared.path, prepared.content, prepared.mode, prepared.validate, prepared.validateParent); return { ok: true, value: '' }
     } catch (error) { return publishFailure(error) }
   }
   function publishVersioned(call: FileRead & { content: string; mode: 'create' | 'overwrite'; expectedVersion?: string }): VersionedPublishResult {
@@ -263,7 +269,7 @@ export function openSession(binding: Context, snapshot: Snapshot, services?: Ser
       if (mode === 'create' && expectedVersion !== undefined) return refuse(REASON.malformed)
       if (expectedVersion !== undefined && typeof expectedVersion !== 'string') return refuse(REASON.malformed)
       const prepared = authorizePublish(fields, content, mode); if ('ok' in prepared) return prepared
-      const version = publishBoundFileVersioned(prepared.path, prepared.content, prepared.mode, prepared.validate, expectedVersion)
+      const version = publishBoundFileVersioned(prepared.path, prepared.content, prepared.mode, prepared.validate, expectedVersion, prepared.validateParent)
       return { ok: true, value: '', version }
     } catch (error) { return publishFailure(error) }
   }
