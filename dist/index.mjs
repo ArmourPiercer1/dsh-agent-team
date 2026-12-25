@@ -15012,7 +15012,7 @@ const mounting = /* @__PURE__ */ new WeakMap();
 const registrars = /* @__PURE__ */ new WeakMap();
 function moduleSpecifier(source) {
 	if (source.startsWith("file:")) return source;
-	if (source.startsWith("/")) return new URL("file://" + source).href;
+	if (source.startsWith("/")) return "file://" + source.split("/").map((segment) => encodeURIComponent(segment)).join("/");
 	return source;
 }
 function sourcePath(blueprint, source) {

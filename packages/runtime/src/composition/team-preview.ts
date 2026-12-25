@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { decodeBlueprint, type Blueprint } from '@dsh-agent-team/domain'
 import { compilePolicy, decide } from '@dsh-agent-team/policy'
+import type { ToolInfo } from '@dsh-agent-team/contracts'
 import type { Host } from '@dsh-agent-team/dsh-adapter'
 import type { TeamRuntime } from './config.ts'
 import { choiceOf, planTeam, type Plan } from './team-plan.ts'
@@ -50,7 +51,7 @@ export function projectRoles(
     const result = compilePolicy(teamPolicy(scope, { revision: 1, generation: 1 }))
     if (!result.ok) throw new Error('TEAM_POLICY_UNAVAILABLE')
     const snapshot = result.value
-    const tools: Record<string, unknown>[] = snapshot.tools.map(({ capability, read, write, hard }): Record<string, unknown> => {
+    const tools = snapshot.tools.map(({ capability, read, write, hard }) => {
       const { key, executor, runtime: files } = capability
       const effect = executor === 'web' ? 'web' : 'execute'
       const access =
@@ -67,7 +68,7 @@ export function projectRoles(
         sources: hard.map(row => row.source),
         runtime: files,
       }
-    })
+    }) as ToolInfo[]
     if (role === 'member') {
       for (const tool of externalTools) {
         if (tool.constraintMethod !== 'none' || tool.authorization === 'deny') continue
@@ -80,7 +81,7 @@ export function projectRoles(
           write: [],
           sources: ['external'],
           runtime: null,
-        })
+        } as ToolInfo)
       }
     }
     return { ...profile(blueprint, plan, template), role, tools }

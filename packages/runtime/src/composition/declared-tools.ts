@@ -199,7 +199,7 @@ const registrars = new WeakMap<object, Promise<unknown>>()
 
 function moduleSpecifier(source: string): string {
   if (source.startsWith('file:')) return source
-  if (source.startsWith('/')) return new URL('file://' + source).href
+  if (source.startsWith('/')) return 'file://' + source.split('/').map(segment => encodeURIComponent(segment)).join('/')
   return source
 }
 
