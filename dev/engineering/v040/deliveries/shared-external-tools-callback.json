@@ -1,0 +1,27 @@
+{
+  "node": "shared-external-tools-callback",
+  "base": "49491c181453136be0402511cd6c3ce6d42938ae",
+  "commit": "140e1cd207384c05be0e15e04e1f2d2e020c5b22",
+  "paths": [
+    "dev/engineering/v040/targets/callback-handoff.json"
+  ],
+  "verifier": "Independent review of the v9 unknown-version blueprint test callback",
+  "operations": [
+    "Preapprove the v040-independent-blueprint-grammar callback body change that moves the unsupported-version probe from schemaVersion 9 to 10 while v9 becomes supported."
+  ],
+  "upstream": {
+    "shared-external-tools-release": "1c9e21d92cca47db2b18a1ec9174a5741bfeb017"
+  },
+  "actor": "lead",
+  "start": "38797ca7eef344e8bc2f3daff47a5f9390d21a1b",
+  "branch": "codex/v040-external-tools-callback-20261226",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.21.0, pnpm 11.7.0",
+    "commands": [
+      "git diff 49491c181453136be0402511cd6c3ce6d42938ae e1aca4d9a2ed23c25fc14d1e6997b317f1e9b9d9 -- tests/v040/domain/blueprint.test.ts",
+      "git diff --check"
+    ],
+    "observed": "The proposal touches only tests/v040/domain/blueprint.test.ts; the unknown-version probe changes from schemaVersion 9 to 10 because v9 is now supported, with every other assertion and test body line unchanged. The callback permit records the reviewed proposal commit and the exact before/after file and body digests."
+  }
+}
