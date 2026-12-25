@@ -1,0 +1,27 @@
+{
+  "node": "shared-headless-grant",
+  "base": "5365c864c7c4883efa14b0f435e8f9a589a2a3f3",
+  "commit": "95ac67ac888a447be4d1a60becf58f47f9f1180b",
+  "paths": [
+    "dev/engineering/v040/targets/operational-handoff.json"
+  ],
+  "verifier": "Independent plan review and operator handoff check for alpha.11",
+  "operations": [
+    "Record the independently reviewed alpha.11/R7.10 headless-profile support plan permit, preserving prior receipts and tags."
+  ],
+  "upstream": {
+    "shared-alpha10-release": "9c00fbddf80f666f6067a40f71ef997d314d94e8"
+  },
+  "actor": "lead",
+  "start": "f6a68088b47ef2d7b524fb8af0c79adc1bd17439",
+  "branch": "codex/v040-headless-grant-20261226",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.21.0, pnpm 11.7.0",
+    "commands": [
+      "node --input-type=module -e \"import {schedule} from './scripts/v040/schedule.mjs'; schedule()\"",
+      "git diff --check"
+    ],
+    "observed": "The schedule confirms R7.10 and its R7.2 dependency; the permit records the reviewed proposal 997efe27 and prior first-parent receipt a9f075413; no product files or tags changed."
+  }
+}
