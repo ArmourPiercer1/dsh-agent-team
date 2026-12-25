@@ -1,0 +1,33 @@
+{
+  "node": "shared-headless-release",
+  "base": "7da71ce8e5fcc40a83ef370c927c29496845c387",
+  "commit": "1f5007a0dfb50ea27a00f6e8774f053fef5cc861",
+  "paths": [
+    "dev/engineering/v040/targets/release-evidence.json",
+    "scripts/v040/distribution.mjs",
+    "scripts/v040/release-version.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/distribution.selfcheck.mjs",
+    "tests/v040/support/exports.selfcheck.mjs",
+    "tests/v040/support/mainline.selfcheck.mjs",
+    "tests/v040/support/release-version.selfcheck.mjs"
+  ],
+  "verifier": "Independent plan review and release-contract selfchecks for alpha.11",
+  "operations": [
+    "Recognize alpha.11 as the current trial version, require the R7.10 independent judgment, and add the headless release-evidence mapping."
+  ],
+  "upstream": {
+    "shared-headless-seam": "a55332740c841ab6097e2f2709bcbe77183e1894"
+  },
+  "actor": "lead",
+  "start": "8886743cf79c5e58edc536bd6b491f62487afe36",
+  "branch": "codex/v040-headless-shared-20261226",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "The support selfchecks accept alpha.11 recognition, R7.10 release evidence and the existing trial/tag rules while keeping alpha.3-alpha.10 receipts and tags unchanged."
+  }
+}
