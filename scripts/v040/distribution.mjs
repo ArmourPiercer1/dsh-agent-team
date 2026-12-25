@@ -3,26 +3,29 @@ import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { buildProduct } from './build.mjs'
 import { reloadEntry, verifyReleaseTree } from './release-content.mjs'
-import { originalTrial, repairTrial, retrialTrial, secondTrial, upgradeTrial, archiveTrial, skillsTrial, largeTrial, trialVersion, formalVersion, devVersion } from './release-version.mjs'
+import { originalTrial, repairTrial, retrialTrial, secondTrial, upgradeTrial, archiveTrial, skillsTrial, largeTrial, headlessTrial, trialVersion, formalVersion, devVersion } from './release-version.mjs'
 import { checkIndependentVerdict } from './schedule.mjs'
 
 // Delivery is a one-off requirement for the cutover, the release and its tag.
 // All three need their own fresh test run against the actual checkout.
 export function deliveryForRelease(ledger, version) {
-  const trial = version === trialVersion
+  const headless = version === headlessTrial
+  const trial = version === trialVersion || headless
   assert(trial || version === formalVersion, 'unsupported release candidate')
   if (trial) assert(!ledger.receipts['R7.2'], 'trial cannot follow formal delivery')
   assert.equal(ledger.active.length, 0, 'unfinished assignments')
   for (const id of ledger.nodes.keys()) {
     if (trial && id === 'R7.2') continue
+    if (headless && id === 'R7.11') continue
     assert(ledger.receipts[id], 'unfinished delivery ' + id)
   }
   const required = ['R5.4', 'R7.2首', 'R7.3', 'R7.4', 'R7.5', 'R7.6', 'R7.7', 'R7.8', 'R7.9', 'R7.10']
+  if (!headless) required.push('R7.11')
   if (!trial) required.push('R7.2')
   const versions = {
     'R7.2首': originalTrial, 'R7.3': repairTrial, 'R7.4': retrialTrial,
     'R7.5': secondTrial, 'R7.6': upgradeTrial, 'R7.7': archiveTrial,
-    'R7.8': skillsTrial, 'R7.9': largeTrial, 'R7.10': trialVersion, 'R7.2': formalVersion,
+    'R7.8': skillsTrial, 'R7.9': largeTrial, 'R7.10': headlessTrial, 'R7.11': trialVersion, 'R7.2': formalVersion,
   }
   const seen = new Set()
   for (const node of required) {

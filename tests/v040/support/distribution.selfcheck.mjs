@@ -23,6 +23,7 @@ function fixture() {
     'R7.8': { ...receipt('R7.8', '7'), version: '0.4.0-alpha.9' },
     'R7.9': { ...receipt('R7.9', '8'), version: '0.4.0-alpha.10' },
     'R7.10': { ...receipt('R7.10', '9'), version: '0.4.0-alpha.11' },
+    'R7.11': { ...receipt('R7.11', '0'), version: '0.4.0-alpha.12' },
     'R7.2': { ...receipt('R7.2', '2'), version: '0.4.0' },
   }
   return { active: [], receipts, nodes: new Map(Object.keys(receipts).map(id => [id, {}])) }
@@ -43,6 +44,8 @@ test('cutover requires all independent deliveries, tied to their actual implemen
     x => delete x.receipts['R7.8'],
     x => delete x.receipts['R7.9'],
     x => delete x.receipts['R7.10'],
+    x => delete x.receipts['R7.11'],
+    x => delete x.receipts['R7.11'],
     x => delete x.receipts['R7.2首'],
     x => { x.receipts['R7.2'].version = '0.4.0-alpha.3' },
     x => { x.receipts['R7.2'].judgment = x.receipts['R7.2首'].judgment },
@@ -52,6 +55,7 @@ test('cutover requires all independent deliveries, tied to their actual implemen
     x => { x.receipts['R7.2'].judgment = x.receipts['R7.8'].judgment },
     x => { x.receipts['R7.2'].judgment = x.receipts['R7.9'].judgment },
     x => { x.receipts['R7.2'].judgment = x.receipts['R7.10'].judgment },
+    x => { x.receipts['R7.2'].judgment = x.receipts['R7.11'].judgment },
     x => { x.receipts['R7.2'].judgment = x.receipts['R5.4'].judgment },
     x => { x.receipts['R5.4'].judgment.reviewer = 'session-author' },
     x => { x.receipts['R7.2'].judgment.rerun = ' ' },
@@ -104,11 +108,16 @@ test('Git runtime changes require a clean reproducible release independently of 
   assert.throws(() => check('dist/client.js', [], '0.4.0-alpha.0'), /development checkout/)
 })
 
-test('trial is bound to its own judgment and only the current alpha.11 candidate is publishable', () => {
-  const version = '0.4.0-alpha.11'
+test('trial is bound to its own judgment and the current and preceding trials are publishable', () => {
+  const version = '0.4.0-alpha.12'
   const ledger = fixture()
   assert.throws(() => deliveryForRelease(ledger, version))
   delete ledger.receipts['R7.2']
+  const prior = fixture()
+  delete prior.receipts['R7.2']
+  delete prior.receipts['R7.11']
+  assert.equal(deliveryForRelease(prior, '0.4.0-alpha.11'), prior.receipts['R7.10'])
+  assert.throws(() => deliveryForRelease(prior, '0.4.0-alpha.12'))
   assert.throws(() => deliveryForRelease(ledger, '0.4.0-alpha.3'))
   assert.throws(() => deliveryForRelease(ledger, '0.4.0-alpha.4'))
   assert.throws(() => deliveryForRelease(ledger, '0.4.0-alpha.5'))
@@ -117,7 +126,7 @@ test('trial is bound to its own judgment and only the current alpha.11 candidate
   assert.throws(() => deliveryForRelease(ledger, '0.4.0-alpha.8'))
   assert.throws(() => deliveryForRelease(ledger, '0.4.0-alpha.9'))
   assert.throws(() => deliveryForRelease(ledger, '0.4.0-alpha.10'))
-  assert.equal(deliveryForRelease(ledger, version), ledger.receipts['R7.10'])
+  assert.equal(deliveryForRelease(ledger, version), ledger.receipts['R7.11'])
   assert.throws(() => deliveryForRelease(ledger, '0.4.0'))
   assert.throws(() => deliveryForRelease(ledger, '0.4.0-alpha.0'))
   for (const damage of [
@@ -133,6 +142,8 @@ test('trial is bound to its own judgment and only the current alpha.11 candidate
     x => delete x.receipts['R7.8'],
     x => delete x.receipts['R7.9'],
     x => delete x.receipts['R7.10'],
+    x => delete x.receipts['R7.11'],
+    x => delete x.receipts['R7.11'],
     x => { x.receipts['R7.8'].version = '0.4.0-alpha.8' },
     x => { x.receipts['R7.8'].judgment = x.receipts['R7.7'].judgment },
     x => { x.receipts['R7.8'].judgment.reviewer = 'session-author' },
@@ -145,6 +156,10 @@ test('trial is bound to its own judgment and only the current alpha.11 candidate
     x => { x.receipts['R7.10'].judgment = x.receipts['R7.9'].judgment },
     x => { x.receipts['R7.10'].judgment.reviewer = 'session-author' },
     x => { x.receipts['R7.10'].judgment.rerun = ' ' },
+    x => { x.receipts['R7.11'].version = '0.4.0-alpha.11' },
+    x => { x.receipts['R7.11'].judgment = x.receipts['R7.10'].judgment },
+    x => { x.receipts['R7.11'].judgment.reviewer = 'session-author' },
+    x => { x.receipts['R7.11'].judgment.rerun = ' ' },
     x => { x.receipts['R7.5'].version = '0.4.0-alpha.5' },
     x => { x.receipts['R7.5'].judgment = x.receipts['R7.4'].judgment },
     x => { x.receipts['R7.5'].judgment.reviewer = 'session-author' },
