@@ -6,7 +6,6 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { DatabaseSync } from "node:sqlite";
 import { spawn, spawnSync } from "node:child_process";
 import { constants as constants$1, lstat, open, readFile, readdir, realpath } from "node:fs/promises";
-import { pathToFileURL } from "node:url";
 import { homedir } from "node:os";
 import { types } from "node:util";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -15013,7 +15012,7 @@ const mounting = /* @__PURE__ */ new WeakMap();
 const registrars = /* @__PURE__ */ new WeakMap();
 function moduleSpecifier(source) {
 	if (source.startsWith("file:")) return source;
-	if (source.startsWith("/")) return pathToFileURL(source).href;
+	if (source.startsWith("/")) return new URL("file://" + source).href;
 	return source;
 }
 function sourcePath(blueprint, source) {

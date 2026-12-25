@@ -1,5 +1,4 @@
 import { createHash } from 'node:crypto'
-import { pathToFileURL } from 'node:url'
 import type { Blueprint } from '@dsh-agent-team/domain'
 import type { Agent, Host } from '@dsh-agent-team/dsh-adapter'
 import type { Capability, ToolKey } from '@dsh-agent-team/policy'
@@ -200,7 +199,7 @@ const registrars = new WeakMap<object, Promise<unknown>>()
 
 function moduleSpecifier(source: string): string {
   if (source.startsWith('file:')) return source
-  if (source.startsWith('/')) return pathToFileURL(source).href
+  if (source.startsWith('/')) return new URL('file://' + source).href
   return source
 }
 
