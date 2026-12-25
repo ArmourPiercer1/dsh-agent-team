@@ -15,6 +15,12 @@ type Services = {
   }
 }
 
+class RegistrationError extends Error {}
+
+function registrationFailure(detail: string): RegistrationError {
+  return new RegistrationError('MCP session registration failed: ' + detail)
+}
+
 function injectable(ctx: object): ctx is Services {
   return 'inject' in ctx && typeof ctx.inject === 'function'
 }
@@ -127,13 +133,9 @@ export async function mountServers(
       for (const tool of server.tools) {
         const name = 'mcp__' + server.name + '__' + tool
         const definition = host.tools.get(name, agent)
-        if (
-          owners.has(name) ||
-          !definition ||
-          typeof definition !== 'object' ||
-          !registered(status, definition)
-        )
-          throw new Error()
+        if (owners.has(name)) throw registrationFailure(`duplicate tool ${name}`)
+        if (!definition || typeof definition !== 'object') throw registrationFailure(`missing tool ${name}`)
+        if (!registered(status, definition)) throw registrationFailure(`unregistered tool ${name}`)
         owners.set(name, { definition, status })
       }
     }
@@ -150,18 +152,30 @@ export async function mountServers(
         host.tools.get(name, agent) === definition
       )
     }
-    const visible = host.tools.getAll(agent).filter(item => item.name.startsWith('mcp__'))
-    if (
-      visible.length !== owners.size ||
-      new Set(visible.map(item => item.name)).size !== owners.size ||
-      !visible.every(item => owns(agent, item.name, item))
+    // Root/preset MCP servers belong to the host profile, not to this mount.
+    // Check only the server namespaces this mount asked for; unrelated host
+    // MCP tools must not make a valid Team MCP mount fail.
+    const prefixes = servers.map(server => 'mcp__' + server.name + '__')
+    const visible = host.tools.getAll(agent).filter(item =>
+      prefixes.some(prefix => item.name.startsWith(prefix)),
     )
-      throw new Error()
+    const seen = new Set<string>()
+    for (const item of visible) {
+      if (seen.has(item.name)) throw registrationFailure(`duplicate tool ${item.name}`)
+      seen.add(item.name)
+      if (!owners.has(item.name) || !owns(agent, item.name, item)) {
+        throw registrationFailure(`unexpected tool ${item.name}`)
+      }
+    }
+    for (const name of owners.keys()) {
+      if (!seen.has(name)) throw registrationFailure(`missing tool ${name}`)
+    }
     signal.throwIfAborted()
     signal.addEventListener('abort', stop, { once: true })
     return { owns, release }
-  } catch {
+  } catch (error) {
     await release()
+    if (error instanceof RegistrationError) throw error
     // Connection errors can include the private endpoint and authorization headers.
     throw new Error('MCP session registration failed')
   }
