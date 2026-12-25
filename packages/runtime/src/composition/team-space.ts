@@ -272,10 +272,10 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
 
   async function hire(leader: ActiveSession, template: string, current: Confirmation, revision?: number) {
     const { entry } = leader.record
-    const present = () =>
-      current() &&
+    const stable = () =>
       sessions.get(entry.leaderSessionId) === leader &&
       host.agents.get(entry.leaderSessionId) === leader.agent
+    const present = () => !closed && current() && stable()
     const valid = () => present() && leader.access.ready()
     check(valid)
     const { record, signals } = await locate(entry, valid)
@@ -303,7 +303,11 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
       check(valid)
       runtime.startTask(sessionId, 'new-team')
       const link = recordMember(signals.repository, record, sessionId, template, {
-        current: () => !closed && present() && host.agents.get(sessionId) === managed.agent,
+        // recordMember holds a storage transaction. Its confirmation must not
+        // re-enter permissions.admit(), which opens another transaction; the
+        // transaction's own admit(tx) and membership permission row still gate
+        // the write. Only verify the host/session identity captured before it.
+        current: () => !closed && stable() && host.agents.get(sessionId) === managed.agent,
         admit: tx => leader.access.permissions.admitIn(tx) !== null,
         wasJustCreated: id => id === sessionId,
       })
