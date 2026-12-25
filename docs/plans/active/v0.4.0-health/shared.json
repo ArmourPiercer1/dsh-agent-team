@@ -24,6 +24,7 @@
     "dev/engineering/v040/targets/release-evidence.json",
     "tests/v040/support/",
     "tests/v040/fixtures/legacy-large.mjs",
+    "tests/v040/fixtures/headless-profile.mjs",
     "packages/policy/package.json",
     "packages/execution/package.json",
     "packages/runtime/package.json",
