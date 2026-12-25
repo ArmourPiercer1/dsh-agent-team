@@ -31,7 +31,11 @@ type TeamSeed = {
   memberCount: number
 }
 
+// A single legacy unit aggregates every table and grows with the old installation;
+// per-record files stay under the much smaller limit below. 64 MiB covers the
+// observed real cumulative size in #1055 while keeping the read allocation bounded.
 const MAX_FILE_BYTES = 4 * 1024 * 1024
+const MAX_SINGLE_FILE_BYTES = 64 * 1024 * 1024
 const MAX_FILES = 20_000
 const KNOWN_TABLES = ['team_sessions', 'member_instances', 'session_bindings'] as const
 const tableNames: ReadonlySet<string> = new Set(KNOWN_TABLES)
@@ -78,20 +82,26 @@ function requiredText(record: Row, key: string, label: string): string {
   return value
 }
 
-async function readRegular(path: string, label: string): Promise<string> {
+function tooLarge(label: string, size: bigint, limit: number): LegacyTeamDataError {
+  return legacyError(
+    `legacy Team data ${label} is too large (${String(size)} bytes; limit ${String(limit)} bytes); ` +
+    'restore the original version or use a separate empty DSH_HOME',
+  )
+}
+
+async function readRegular(path: string, label: string, limit = MAX_FILE_BYTES): Promise<string> {
   const named = await optionalLstat(path, label)
   if (named === undefined) throw legacyError(`legacy Team data is incomplete: missing ${label}`)
   if (named.isSymbolicLink() || !named.isFile()) {
     throw legacyError(`legacy Team data ${label} is not a regular file`)
   }
-  if (named.size > BigInt(MAX_FILE_BYTES)) throw legacyError(`legacy Team data ${label} is too large`)
+  if (named.size > BigInt(limit)) throw tooLarge(label, named.size, limit)
   let handle
   try {
     handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW)
     const info = await handle.stat({ bigint: true })
-    if (!info.isFile() || info.size > BigInt(MAX_FILE_BYTES)) {
-      throw legacyError(`legacy Team data ${label} is not a bounded regular file`)
-    }
+    if (!info.isFile()) throw legacyError(`legacy Team data ${label} is not a regular file`)
+    if (info.size > BigInt(limit)) throw tooLarge(label, info.size, limit)
     const size = Number(info.size)
     const bytes = Buffer.alloc(size)
     let offset = 0
@@ -149,7 +159,7 @@ function sourceTable(source: Source, table: (typeof KNOWN_TABLES)[number]): Map<
 }
 
 async function readSingleFile(path: string, label: string, source: Source): Promise<void> {
-  const document = parseJson(await readRegular(path, label), label)
+  const document = parseJson(await readRegular(path, label, MAX_SINGLE_FILE_BYTES), label)
   if (!isRecord(document)) throw legacyError(`legacy Team data ${label} is not a unit`)
   const unit = own(document, 'unit')
   if (

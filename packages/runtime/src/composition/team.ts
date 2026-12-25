@@ -63,7 +63,7 @@ export function apply(
         error.code === 'TEAM_STORAGE_FAILED' && error.cause instanceof LegacyTeamDataError) {
       // The controller has unwound. Only the host-owned notice is live.
       // No Team runtime, presets or session handlers have been installed.
-      console.warn('dsh-agent-team: 检测到旧版团队数据。Team 已暂停。请保留原目录，使用独立的空 DSH_HOME 试用新版。')
+      console.warn(`dsh-agent-team: 检测到旧版团队数据。Team 已暂停。请保留原目录，使用独立的空 DSH_HOME 试用新版。原因：${error.cause.message}`)
       return showLegacyNotice(ctx)
     }
     throw snapshot.releaseError ?? snapshot.startupError ?? new Error('Team startup was cancelled')

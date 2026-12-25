@@ -29343,6 +29343,7 @@ function createTeamOperations(host, config, resolveHome, registration, legacy) {
 //#endregion
 //#region packages/runtime/src/composition/legacy-team.ts
 const MAX_FILE_BYTES = 4194304;
+const MAX_SINGLE_FILE_BYTES = 67108864;
 const MAX_FILES = 2e4;
 const KNOWN_TABLES = [
 	"team_sessions",
@@ -29383,16 +29384,20 @@ function requiredText(record, key, label) {
 	if (value === void 0 || value.trim().length === 0) throw legacyError(`legacy Team record ${label} is missing ${key}`);
 	return value;
 }
-async function readRegular(path, label) {
+function tooLarge(label, size, limit) {
+	return legacyError(`legacy Team data ${label} is too large (${String(size)} bytes; limit ${String(limit)} bytes); restore the original version or use a separate empty DSH_HOME`);
+}
+async function readRegular(path, label, limit = MAX_FILE_BYTES) {
 	const named = await optionalLstat(path, label);
 	if (named === void 0) throw legacyError(`legacy Team data is incomplete: missing ${label}`);
 	if (named.isSymbolicLink() || !named.isFile()) throw legacyError(`legacy Team data ${label} is not a regular file`);
-	if (named.size > BigInt(MAX_FILE_BYTES)) throw legacyError(`legacy Team data ${label} is too large`);
+	if (named.size > BigInt(limit)) throw tooLarge(label, named.size, limit);
 	let handle;
 	try {
 		handle = await open(path, constants$1.O_RDONLY | constants$1.O_NOFOLLOW);
 		const info = await handle.stat({ bigint: true });
-		if (!info.isFile() || info.size > BigInt(MAX_FILE_BYTES)) throw legacyError(`legacy Team data ${label} is not a bounded regular file`);
+		if (!info.isFile()) throw legacyError(`legacy Team data ${label} is not a regular file`);
+		if (info.size > BigInt(limit)) throw tooLarge(label, info.size, limit);
 		const size = Number(info.size);
 		const bytes = Buffer.alloc(size);
 		let offset = 0;
@@ -29441,7 +29446,7 @@ function sourceTable(source, table) {
 	return source.sessionBindings;
 }
 async function readSingleFile(path, label, source) {
-	const document = parseJson(await readRegular(path, label), label);
+	const document = parseJson(await readRegular(path, label, MAX_SINGLE_FILE_BYTES), label);
 	if (!isRecord(document)) throw legacyError(`legacy Team data ${label} is not a unit`);
 	const unit = own(document, "unit");
 	if (!isRecord(unit) || own(unit, "name") !== "team_domain" || own(unit, "version") !== 2) throw legacyError(`legacy Team data ${label} is not a supported team_domain unit`);
@@ -30008,7 +30013,7 @@ function apply(ctx, options) {
 		if (snapshot.state === "ready") return;
 		const error = snapshot.startupError;
 		if (snapshot.state === "failed" && snapshot.stage === "start-storage" && snapshot.releaseError === void 0 && isTeamCompositionError(error) && error.code === "TEAM_STORAGE_FAILED" && error.cause instanceof LegacyTeamDataError) {
-			console.warn("dsh-agent-team: 检测到旧版团队数据。Team 已暂停。请保留原目录，使用独立的空 DSH_HOME 试用新版。");
+			console.warn(`dsh-agent-team: 检测到旧版团队数据。Team 已暂停。请保留原目录，使用独立的空 DSH_HOME 试用新版。原因：${error.cause.message}`);
 			return showLegacyNotice(ctx);
 		}
 		throw snapshot.releaseError ?? snapshot.startupError ?? /* @__PURE__ */ new Error("Team startup was cancelled");

@@ -20,7 +20,7 @@ Unknown, corrupt, linked, incomplete or mixed old data is not claimed to be arch
 
 ## Install from a trial tag
 
-Use these steps once `v0.4.0-alpha.9` appears in the [remote tags](https://github.com/ArmourPiercer1/dsh-agent-team/tags). Set `DSH_CLI` to the JavaScript entry point of your installed rc.1 CLI. For an isolated trial, point `DSH_HOME` to a separate empty directory. To upgrade a stopped recognized v0.3.6 environment, keep that directory and point `DSH_HOME` to the existing home instead (never run both versions together). You can install either product without development dependencies or a local build.
+Use these steps once `v0.4.0-alpha.10` appears in the [remote tags](https://github.com/ArmourPiercer1/dsh-agent-team/tags). Set `DSH_CLI` to the JavaScript entry point of your installed rc.1 CLI. For an isolated trial, point `DSH_HOME` to a separate empty directory. To upgrade a stopped recognized v0.3.6 environment, keep that directory and point `DSH_HOME` to the existing home instead (never run both versions together). You can install either product without development dependencies or a local build.
 
 **Install directly from GitHub (recommended).** Enter the GitHub address on the DSH plugin page or run these commands in a fresh terminal. The install fetches runtime and package source files from the source archive; tests, docs, scripts and historical evidence are not downloaded. Prepare a separate `DSH_HOME`:
 
@@ -35,19 +35,19 @@ Install Team only:
 
 ```sh
 DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --ignore-scripts \
-  'github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.9'
+  'github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.10'
 ```
 
 Install Session Guard only:
 
 ```sh
 DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --ignore-scripts \
-  'github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.9&path:/packages/session-guard'
+  'github:ArmourPiercer1/dsh-agent-team#v0.4.0-alpha.10&path:/packages/session-guard'
 ```
 
 To install both, fix `DSH_HOME` once and run both commands in either order.
 
-**Use release assets for offline use or checksum verification.** Get the needed product `.tgz` and `SHA256SUMS` from the [prerelease](https://github.com/ArmourPiercer1/dsh-agent-team/releases/tag/v0.4.0-alpha.9), run `sha256sum --check --ignore-missing SHA256SUMS` in the download directory, and check that your chosen file reports OK. Keep the archive and enter its absolute path on the trial instance's plugin page, or set `ARCHIVE` to that path in a fresh terminal and run:
+**Use release assets for offline use or checksum verification.** Get the needed product `.tgz` and `SHA256SUMS` from the [prerelease](https://github.com/ArmourPiercer1/dsh-agent-team/releases/tag/v0.4.0-alpha.10), run `sha256sum --check --ignore-missing SHA256SUMS` in the download directory, and check that your chosen file reports OK. Keep the archive and enter its absolute path on the trial instance's plugin page, or set `ARCHIVE` to that path in a fresh terminal and run:
 
 ```sh
 DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --offline --ignore-scripts "${ARCHIVE:?}"
@@ -74,9 +74,11 @@ Start the web profile with the same `DSH_HOME`. Check that the selected products
 
 ## Same-home upgrade, directory mismatch and switching back
 
-**Recognized valid v0.3.6 Team data** (`storages/team_domain.json` or the per-record `storages/team_domain/` directory, `team_domain` version 2) may remain in the same `DSH_HOME`: stop the old DSH and plugin and confirm its tasks are stopped, then install and enable alpha.9. The new version never imports old permissions, approvals or jobs; it keeps new teams in its own data domain. Old Team sessions retain readable host history, while the Team tab explains that they were created by the old Team and cannot run new model steps, execute tools, restore background work or inherit old grants. After restart, new teams recover and legacy teams remain archived with old bytes unchanged. The old plugin and alpha.9 must never run together; to switch back, stop alpha.9 first and open the original environment with the old version. New writes from the two versions do not interoperate.
+**Recognized valid v0.3.6 Team data** (`storages/team_domain.json` or the per-record `storages/team_domain/` directory, `team_domain` version 2) may remain in the same `DSH_HOME`: stop the old DSH and plugin and confirm its tasks are stopped, then install and enable alpha.10. The new version never imports old permissions, approvals or jobs; it keeps new teams in its own data domain. Old Team sessions retain readable host history, while the Team tab explains that they were created by the old Team and cannot run new model steps, execute tools, restore background work or inherit old grants. After restart, new teams recover and legacy teams remain archived with old bytes unchanged. The old plugin and alpha.10 must never run together; to switch back, stop alpha.10 first and open the original environment with the old version. New writes from the two versions do not interoperate.
 
-**Unknown, corrupt, incomplete, linked, mixed or interrupted old data**, or a `TEAM_STORAGE_FAILED`, cached-entry or missing `composition-shim/index.js` notice, is not a claimed archived upgrade. Stop DSH using that directory and preserve all files; install alpha.9 with a separate empty `DSH_HOME`. For Web instances launched from the DSH repository, use the original terminal, checkout and data directory to remove just Team and restart as usual, leaving ordinary workspaces available:
+The read limit for a single `storages/team_domain.json` file is 64 MiB; per-record and individual record files remain capped at 4 MiB. Over-limit files are preserved and refused, with startup diagnostics stating the actual size, limit and recovery advice.
+
+**Unknown, corrupt, incomplete, linked, mixed or interrupted old data**, or a `TEAM_STORAGE_FAILED`, cached-entry or missing `composition-shim/index.js` notice, is not a claimed archived upgrade. Stop DSH using that directory and preserve all files; install alpha.10 with a separate empty `DSH_HOME`. For Web instances launched from the DSH repository, use the original terminal, checkout and data directory to remove just Team and restart as usual, leaving ordinary workspaces available:
 
 ```sh
 pnpm dsh plugin --profile web remove dsh-agent-team

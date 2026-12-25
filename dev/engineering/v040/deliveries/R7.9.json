@@ -1,0 +1,76 @@
+{
+  "node": "R7.9",
+  "base": "966d0116546ea86a0a4dd7875c1bb97add84c374",
+  "start": "ef60c1b03d1e54b0ef6b3237fca9a0235ae389fb",
+  "commit": "9275f6e4b6c22cd219c45d99851432b9c8889dc2",
+  "paths": [
+    "README.md",
+    "dist/index.mjs",
+    "docs/INSTALL.en.md",
+    "docs/INSTALL.md",
+    "docs/STATUS.md",
+    "docs/developer/v040-issues.md",
+    "docs/developer/v040-trial.md",
+    "package.json",
+    "packages/runtime/src/composition/legacy-team.ts",
+    "packages/runtime/src/composition/team.ts",
+    "packages/session-guard/package.json",
+    "tests/v040/host/legacy-large.test.mjs",
+    "tests/v040/storage/legacy-large.test.mjs"
+  ],
+  "operations": [
+    "Raise the valid legacy single-file team_domain.json read limit to 64 MiB while keeping per-record and individual-record reads at 4 MiB, and report actual size, limit and recovery advice for over-limit files.",
+    "Add storage and real-host regressions for a structurally valid legacy single file above 4 MiB, read-only coexistence, archived Team listing, new Team creation in dsh-team-v040, and preservation of old bytes, mode and mtime.",
+    "Log the legacy cause in startup warnings, update alpha.10 install/status/trial/issue docs, bump both product manifests to 0.4.0-alpha.10, and rebuild the Team bundle."
+  ],
+  "upstream": {
+    "R7.8": "2e38c2e3e6e5d354dccee875861eecd5510bb613"
+  },
+  "actor": "alpha10lead",
+  "authors": [
+    "codex:/root",
+    "alpha10lead"
+  ],
+  "branch": "codex/v040-alpha10-delivery",
+  "verifier": "opencode-go/deepseek-v4.1-flash:independent-alpha10",
+  "version": "0.4.0-alpha.10",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.21.0, pnpm 11.7.0, DSH 0.3.0-rc.1 (rc31)",
+    "commands": [
+      "PATH=/home/armourpiercer/projects/dsh-agent-team/.worktrees/alpha8-bin:$PATH pnpm build --verify-git",
+      "node --test tests/v040/storage/legacy-large.test.mjs tests/v040/host/legacy-large.test.mjs",
+      "node --test tests/v040/support/*.selfcheck.mjs",
+      "node --test tests/v040/storage/legacy-team.test.mjs tests/v040/host/legacy-upgrade.test.mjs",
+      "node scripts/verify-md-wrap.mjs",
+      "node scripts/verify-translation-pairing.mjs",
+      "node scripts/verify-doc-refs.mjs"
+    ],
+    "observed": "Build verified team ce708d09fa3d64c950934adaedd3236781cae971104c1ba46e63992f3a5b1762, guard af4c0cee4762d0755ad9868a9495b50f74d04c54da054847465a4a5a13d2fee2 and release 6199f0c7239ae1d58419e7ca8a7879ff7bb5b476700ea2b7bdd97d8dbed2b0cf. New legacy-large storage/host tests and the existing fail-closed tests passed; support selfchecks 101/101; docs checks passed. A separately generated structurally valid 14,543,807-byte legacy single-file domain returned its archived Team and identities without changing bytes, mode, mtime or storage entries. Fresh GitHub installs of Team and Guard at this commit installed 0.4.0-alpha.10 and both Web servers booted."
+  },
+  "judgment": {
+    "role": "independent",
+    "reviewer": "opencode-go/deepseek-v4.1-flash:independent-alpha10",
+    "commit": "9275f6e4b6c22cd219c45d99851432b9c8889dc2",
+    "verdict": "pass",
+    "digests": {
+      "team": "ce708d09fa3d64c950934adaedd3236781cae971104c1ba46e63992f3a5b1762",
+      "guard": "af4c0cee4762d0755ad9868a9495b50f74d04c54da054847465a4a5a13d2fee2"
+    },
+    "evidence": {
+      "attempt": "alpha10-independent-verify",
+      "host": "DSH 0.3.0-rc.1 (rc31)",
+      "commands": [
+        "PATH=/home/armourpiercer/projects/dsh-agent-team/.worktrees/alpha8-bin:$PATH pnpm build --verify-git",
+        "node --test tests/v040/storage/legacy-large.test.mjs tests/v040/host/legacy-large.test.mjs",
+        "node --test tests/v040/support/*.selfcheck.mjs",
+        "node --test tests/v040/storage/legacy-team.test.mjs tests/v040/host/legacy-upgrade.test.mjs",
+        "node scripts/verify-md-wrap.mjs",
+        "node scripts/verify-translation-pairing.mjs",
+        "node scripts/verify-doc-refs.mjs"
+      ],
+      "observed": "Independent review passed commit 9275f6e4b6c22cd219c45d99851432b9c8889dc2. The build matched both released package digests and the release tree digest. New tests passed 3/3 and existing legacy fail-closed tests 5/5; support selfchecks 101/101; docs checks passed. An independently constructed 14,543,807-byte valid legacy single file was accepted read-only with bytes/mode/mtime unchanged. Fresh GitHub installs of Team and Guard at this commit installed 0.4.0-alpha.10, matched installed dist hashes to the candidate, and both Web servers booted. Installed composition-shim is the expected single forwarder file; pnpm --ignore-scripts skip notice is expected and prebuilt dist files were present."
+    },
+    "rerun": "export PATH=/home/armourpiercer/projects/dsh-agent-team/.worktrees/alpha8-bin:$PATH; pnpm build --verify-git && node --test tests/v040/storage/legacy-large.test.mjs tests/v040/host/legacy-large.test.mjs tests/v040/storage/legacy-team.test.mjs tests/v040/host/legacy-upgrade.test.mjs && node --test tests/v040/support/*.selfcheck.mjs && node scripts/verify-md-wrap.mjs && node scripts/verify-translation-pairing.mjs && node scripts/verify-doc-refs.mjs"
+  }
+}
