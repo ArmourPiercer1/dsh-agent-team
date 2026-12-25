@@ -23,6 +23,7 @@
     "dev/engineering/v040/targets/callback-handoff.json",
     "dev/engineering/v040/targets/release-evidence.json",
     "tests/v040/support/",
+    "tests/v040/fixtures/legacy-large.mjs",
     "packages/policy/package.json",
     "packages/execution/package.json",
     "packages/runtime/package.json",
