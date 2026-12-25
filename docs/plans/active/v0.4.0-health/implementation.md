@@ -232,7 +232,7 @@
 - [ ] 在 `packages/runtime/src/application/` 增加团队级技能记录与用例：单一聚合 `revision`，按 leader/member identity 保存挂载（条目修订、哈希、解析后的库根），库条目更新推进条目修订并令旧挂载 stale（内容回退或仅路径变化也不自动恢复）；`set`/`remove` 与 `mount`/`update`/`unmount` 在同一同步事务内检查跨记录规则、`expectedRevision` 并追加审计事件，文件读取与哈希在事务外完成。v3–v7 团队拒绝运行时技能写入；已有 alpha.8 团队缺技能记录视作空库零挂载。
 - [ ] 实现成员/leader instance 生命周期与初始挂载：创建实例时按模板 `available`/`mountOnStart` 在首个模型步骤前材料化；条目缺失、哈希/路径不符或禁用时创建失败并回滚；archive 保留挂载并计入“仍被挂载”，永久终止由确定事务清空挂载；移除任何仍被挂载（含 stale、归档）的条目必须拒绝并要求先卸载；同成员不能同时挂载同名条目。
 - [ ] 在 `packages/tools/src/`、`packages/contracts/src/`、`packages/runtime/src/composition/team-*.ts` 与 `packages/client/src/ui/` 接通 leader 工具 `team_skill_status`、`team_skill_library_set`、`team_skill_library_remove`、`team_member_skill_change` 和固定治理动作 `manage-skills`（v8 `teamTools` 与团队/成员动作信封均须明确授予），以及 owner/人类的可信 HTTP/Team 控制面技能区；member 不能自管，leader/owner 受模板上界约束，不将技能操作并入 `permissionMutationEnvelope`。UI 显示库、有效/过期挂载、禁用与冲突并支持 owner/人类操作。
-- [ ] 在 `packages/dsh-adapter/src/` 与 `packages/runtime/src/composition/` 按已通过的公开 seam 探针接通隔离技能服务、`@deepseek-ai/dsh-tool-skill` 和每 agent 提供者：只返回当前有效挂载；`skill` 工具仅 Team live 会话可执行并纳入可见工具/guard/释放校验，`builtinToolDeny` 可禁用；不向全局层泄漏提供者；不支持的宿主组合（全局 `tool-skill`/`skill-filesystem` 或无法证明 scope 同一实例）在注册、蓝图 preview/建团前拒绝并给出类型化诊断或 `CORE_SEAM_BLOCKER`。
+- [ ] 在 `packages/dsh-adapter/src/` 与 `packages/runtime/src/composition/` 按已通过的公开 seam 探针接通隔离技能服务、`@deepseek-ai/dsh-tool-skill` 和每 agent 提供者：只返回当前有效挂载；`skill` 工具仅 Team live 会话可执行并纳入可见工具/guard/释放校验，`builtinToolDeny` 可禁用；不向全局层泄漏提供者；不支持的宿主组合（全局 `tool-skill`/`skill-filesystem` 或无法证明 scope 同一实例）在注册、蓝图 preview/建团前拒绝并给出类型化诊断或 `CORE_SEAM_BLOCKER`。（R7.10 取代/收窄本项对全局 `tool-skill`/`skill-filesystem` 的一律拒绝边界：只有在预设作用域无法证明自己的 `skill` 定义会遮蔽宿主全局定义或仍可能泄漏全局技能条目时才拒绝；能证明遮蔽与隔离的组合可共存，详见设计 04 与 R7.10。）
 - [ ] 增加 v8 蓝图、运行时用例、并发/审计、owner/leader 负向、真实 rc31 宿主、安装包 scope 身份/第二副本负控、live/cold 人类 `skills/list` 和 Team UI 测试；`tests/v040/probes/skills.mjs` 及后续探针作为前置证据，失败保留首次失败与环境。共享链未交付前不接通生产。
 - [ ] 更新版本/蓝图作者/用户与状态文档，记录旧 22 §2.3/G.6 在重构线由 T15 #16 取代，重建两份发布包并核对 digest。丁先独立复核两包、双装、真实安装和技能旅程；通过后由甲按发布顺序创建并推送注释标签 `v0.4.0-alpha.9`，跟进标签 CI 并复核远端指向与实际安装；旧标签与回执不动。
 
@@ -243,9 +243,16 @@
 - [ ] 增加存储级和真实宿主级回归：结构合法且 >4 MiB 的单文件 `team_domain` v2 可进入只读共存，旧团队可列出，新团队在独立 `dsh-team-v040` 数据域创建，旧文件字节、模式与 mtime 不变；超过新上限的单文件仍被拒绝并给出可区分的过大诊断。保留未知、损坏、链接、不完整和混合旧数据的原拒绝用例。
 - [ ] 更新安装、状态、试用与问题说明，将两包版本提升为 `0.4.0-alpha.10` 并重建产物。丁先独立复核两包、双装、真实安装、旧数据只读行为与 >4 MiB 回归；通过后由甲按发布顺序创建并推送注释标签 `v0.4.0-alpha.10`，跟进标签 CI；随后由丁复核远端指向与实际安装。旧标签与回执不动。
 
+### R7.10　无界面 profile 支持与 alpha.11 独立验收
+
+- [ ] 由丙先在共享链交付无界面组合前置：`scripts/v040/build.mjs` 生成的 Team bundle patch 仅在 `headless` profile 激活 `@deepseek-ai/dsh-workspace` 补充行（唯一行 id，`disabled` 表达式在 Web、SDK 等已有工作区服务的 profile 保持禁用，确保只有一个活跃工作区提供者，不是静态删除行），以及 `packages/dsh-adapter/src/preset.ts` 的宿主全局 `skill` 工具共存校验（收窄 R7.8 的一律拒绝边界）：只有 Team 预设作用域确实拥有并提供自己的 `skill` 定义、且不泄漏全局技能条目时才接受，仍解析到宿主全局定义时继续按 `SKILL_HOST_UNSUPPORTED: CORE_SEAM_BLOCKER` 拒绝；不删除或替换普通会话的全局 `skill` 工具。新增 `tests/v040/fixtures/headless-profile.mjs` 共享测试夹具。
+- [ ] 丙再交付 alpha.11 版本识别与发布检查增量（纳入 R7.10 独立判定、R7.10 回执和 alpha.11 标签识别），保持 alpha.3–alpha.10 的回执、标签和 `v0.3.6` 支持不变。
+- [ ] 甲按本节点路径增加真实 rc31 宿主回归：从构建物安装到 `--profile headless` 后正常启动并登记 `dsh-team-v040` 预设，存在工作区服务，不出现等待 `workspaceRegistry` 或 Web 服务的挂起；无 Web 服务时可完成普通 headless 任务；既有全局 `skill` 工具对普通会话可用，Team 成员只能看到和使用其预设作用域内的技能工具，不能读取全局技能条目。保留 Web/SDK 组合只有一个活跃工作区提供者（补充行不激活）与全局技能拒绝路径的负控。
+- [ ] 更新安装、状态、试用、版本与问题说明，将两包版本提升为 `0.4.0-alpha.11` 并重建产物。丁先独立复核两包、双装、真实安装、headless 启动、普通会话技能和 Team 技能隔离；通过后由甲按发布顺序创建并推送注释标签 `v0.4.0-alpha.11`，跟进标签 CI；随后由丁复核远端指向与实际安装。旧标签与回执不动。
+
 ### R7.2　候选与切换
 
-- [ ] 先完成 R7.2首 的完整试用。由丁在干净检出独立验证试用版本的两个包、宿主、双装、卸载和真实 Git 安装，单独绑定提交、作者、验证者、包摘要、命令和证据。收齐 R7.1–R7.9 及此前交付并纳入全部分组。对版本不符、错误分支、非当前提交、试用与正式证明混用、遗漏检查和产物被换的反例分别验证。绑定最新重构线提交跑完整候选，推送注释标签后重验标签和实际安装。操作方式与前置见[并行计划](parallel.md)。这一步不切换主线、不改开发指针。
+- [ ] 先完成 R7.2首 的完整试用。由丁在干净检出独立验证试用版本的两个包、宿主、双装、卸载和真实 Git 安装，单独绑定提交、作者、验证者、包摘要、命令和证据。收齐 R7.1–R7.10 及此前交付并纳入全部分组。对版本不符、错误分支、非当前提交、试用与正式证明混用、遗漏检查和产物被换的反例分别验证。绑定最新重构线提交跑完整候选，推送注释标签后重验标签和实际安装。操作方式与前置见[并行计划](parallel.md)。这一步不切换主线、不改开发指针。
 
 - [ ] 正式合并后模拟下一次正常开发。新的模块修改与增量测试应能验收，改写旧回执、已有断言或未经审查替换检查器应失败。复核主线提交的真实双亲和发布产物。重构任务表在主线只保留历史证据。
 
