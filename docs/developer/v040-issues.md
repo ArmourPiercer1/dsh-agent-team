@@ -129,7 +129,7 @@
 | 来源 | 验收场景 | 已核对的范围与限制 |
 | --- | --- | --- |
 | 用户 2026-12-24 技能库设计确认 | `v040-skill-library-grammar`、`v040-skills-initial`、`v040-skills-governance`、`v040-skills-policy` | 蓝图 v8 登记多个技能库（位置、清单与 `SKILL.md` 字节哈希）；模板 `capabilities.skills` 为闭合的 `default`/`entries`（`availability`、`mountOnStart`）。禁用条目永不可挂载；未登记条目按默认策略；条目更新推进条目修订并使旧挂载过期，须显式更新；内容回退或只改路径不自动恢复；仍被挂载（含过期、归档成员）的条目或库移除被拒绝；同成员同名挂载冲突；v3–v7 不产生运行时挂载。 |
-| 授权与隔离 | `v040-skills-governance`、`v040-skills-policy` | Leader 需要 v8 的技能管理工具与 `manage-skills` 团队/成员动作；owner/人类使用可信控制面；成员不能管理挂载。挂载不授予工具权限、不落库正文；技能经 Team preset 隔离作用域加载，成员只见当前有效挂载。全局 `tool-skill` 或无法使用公开宿主技能包时在注册前拒绝并记录诊断（`CORE_SEAM_BLOCKER`）。 |
+| 授权与隔离 | `v040-skills-governance`、`v040-skills-policy` | Leader 需要 v8 的技能管理工具与 `manage-skills` 团队/成员动作；owner/人类使用可信控制面；成员不能管理挂载。挂载不授予工具权限、不落库正文；技能经 Team preset 隔离作用域加载，成员只见当前有效挂载。全局 `tool-skill` 或无法使用公开宿主技能包时在注册前拒绝并记录诊断（`CORE_SEAM_BLOCKER`）；R7.10 起仅当预设作用域无法遮蔽全局定义或仍可能泄漏全局条目时拒绝，见下。 |
 | 试用边界 | Alpha.9 发布复核 | 已有 `v0.3.6`、`v0.4.0-alpha.8` 标签及其回执保留，不移动或删除；正式版与主线切换另行验收。 |
 
 ## 旧版大单文件只读兼容（alpha.10 / R7.9）
@@ -138,3 +138,10 @@
 | --- | --- | --- |
 | [#1055](https://github.com/ArmourPiercer1/dsh-agent-team/issues/1055) | `v040-r79-legacy-large`、`v040-r79-legacy-large-host` | 结构合法且大于 4 MiB、不超过 64 MiB 的 v0.3.6 单文件 `storages/team_domain.json` 可只读共存；真实宿主列出归档旧团队，并在独立 `dsh-team-v040` 数据域创建新团队；旧文件字节、模式和 mtime 不变，旧数据不加锁、不写入。 |
 | [#1055](https://github.com/ArmourPiercer1/dsh-agent-team/issues/1055) | `v040-r79-legacy-over-limit` | 超过 64 MiB 的单文件仍以 `LegacyTeamDataError` 拒绝，诊断包含实际大小、上限和恢复/独立空环境建议；逐记录与单个记录文件仍保留 4 MiB 上限，未知、损坏、链接、不完整和混合旧数据继续 fail-closed。 |
+
+## 无界面 profile 支持（alpha.11 / R7.10）
+
+| 来源 | 验收场景 | 已核对的范围与限制 |
+| --- | --- | --- |
+| 用户要求无界面模式支持 | `v040-headless-profile` | 从构建物安装到真实 rc31 `--profile headless` 后，Team 插件随 profile 启动并登记 `dsh-team-v040` 预设，补充的工作区服务仅在 headless profile 激活，Web/SDK 保持该补充行禁用且只有一个活跃工作区提供者；没有 `webServer`/`deviceHub` 时启动不等待 HTTP，普通无界面任务可以运行。一次性 `dsh headless` 运行器仍不能接管已记录团队预设的会话，本版不提供无界面建团入口。 |
+| 全局技能共存与隔离 | `v040-global-skill-isolated` | 宿主已有全局 `skill` 工具时，Team 预设作用域必须拥有自己的 `skill` 定义并确实遮蔽全局定义；成员只能调用预设作用域工具、不能读取全局技能条目，普通会话继续拥有宿主全局技能工具。仍解析到宿主全局定义时按 `SKILL_HOST_UNSUPPORTED` 拒绝。 |
