@@ -41,6 +41,13 @@ export async function mount(home, workspace, options = {}) {
   try {
     await installHost(ctx, home, options.origin ?? 'http://127.0.0.1:1', { delegates: [] })
     await addWorkspace(ctx, workspace)
+    if (options.headless === true) {
+      ctx.provide('profileContext', {
+        name: 'headless', dir: home, patchPath: join(home, 'cordis.patch.yml'), home, cwd: workspace,
+        installAnchor: join(home, 'package.json'), startedBundles: [], overlayPaths: [], telemetryDisabledEnv: undefined,
+      })
+      ctx.provide('agentDefaultModel', { currentSelection: () => ({ provider: 'local', model: 'one' }) })
+    }
     if (options.globalSkill === true) {
       const skill = load('@deepseek-ai/dsh-skill')
       const filesystem = load('@deepseek-ai/dsh-skill-filesystem')
@@ -50,7 +57,7 @@ export async function mount(home, workspace, options = {}) {
     }
     controller = startTeam(ctx, { home })
     const status = await controller.ready
-    assert.equal(status.state, 'ready', status.startupError?.message)
+    assert.equal(status.state, 'ready', status.startupError?.cause?.stack ?? status.startupError?.stack ?? status.startupError?.message)
     // Only discovery is substituted. Credential-free fixtures use the same
     // public host preset, per-agent tools, storage and policy as the product.
     const host = new Proxy(ctx, {

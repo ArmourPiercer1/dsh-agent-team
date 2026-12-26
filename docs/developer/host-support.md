@@ -12,7 +12,7 @@ Team 和 Session Guard 在 Linux x64 上使用 DSH 0.3.0-rc.1。Team 需要宿�
 
 ## 无界面 profile
 
-DSH 0.3.0-rc.1 的 `headless` profile 不提供 `workspaceRegistry`、`webServer` 或 `deviceHub`。Team 的包补丁只为该 profile 激活一个补充的 `@deepseek-ai/dsh-workspace` 行，其他 profile 保持该行禁用；Team 预设仍拥有自己的隔离技能服务和 `skill` 工具。宿主全局 `skill` 工具只在 Team 预设作用域确实拥有并遮蔽它、且不会向成员泄漏全局技能条目时共存，否则继续按 `SKILL_HOST_UNSUPPORTED` 拒绝。一次性 `dsh headless` 运行器仍不能接管已记录团队预设的会话，本版不提供无界面建团入口。
+DSH 0.3.0-rc.1 的 `headless` profile 不提供 `workspaceRegistry`、`webServer` 或 `deviceHub`。Team 的包补丁只为该 profile 激活一个补充的 `@deepseek-ai/dsh-workspace` 行，其他 profile 保持该行禁用；Team 预设仍拥有自己的隔离技能服务和 `skill` 工具。宿主全局 `skill` 工具只在 Team 预设作用域确实拥有并遮蔽它、且不会向成员泄漏全局技能条目时共存，否则继续按 `SKILL_HOST_UNSUPPORTED` 拒绝。一次性 `dsh headless` 运行器仍不能接管已记录团队预设的会话；普通无界面会话则获得仅在无 Web 的 headless profile 中注册的 `team_owner` 工具，以与 Web 所有者相同的权限登记工作区、创建和管理团队并向 Leader 或成员投递消息、等待回复。该工具不向 Team 成员、Web 或 SDK profile 暴露。Team 的 `wait_agent` 在成员作用域遮蔽宿主同名工具，登记后仍核对有效定义。
 
 ## 复验导出
 

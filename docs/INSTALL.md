@@ -57,7 +57,7 @@ DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --offline 
 
 ## 无界面 profile
 
-Team 也可以在 `--profile headless` 中加载。该 profile 没有 Web 路由、`webServer` 或 `deviceHub`；Team 的包补丁只为它激活补充的工作区服务，插件随 profile 启动并登记 `dsh-team-v040` 预设，不等待 HTTP 就绪。普通无界面会话保留宿主 `skill` 工具；Team 成员只看到预设作用域内的技能工具。一次性 `dsh headless` 运行器仍不能接管已记录团队预设的会话，本版不提供无界面建团入口。
+Team 也可以在 `--profile headless` 中加载。该 profile 没有 Web 路由、`webServer` 或 `deviceHub`；Team 的包补丁只为它激活补充的工作区服务，插件随 profile 启动并登记 `dsh-team-v040` 预设，不等待 HTTP 就绪。普通无界面会话保留宿主 `skill` 工具；Team 成员只看到预设作用域内的技能工具。没有 Web 所有者界面时，普通无界面会话还会获得 `team_owner` 工具：它以与 Web 所有者相同的权限登记工作区、创建和管理团队、向 Leader 或指定成员投递消息并等待回复。该工具仅在无 Web 的 headless profile 中注册，不对 Team 成员、Web 或 SDK profile 暴露；详见[在无界面模式下使用 Team](user/team.md#在无界面模式下使用-team)。一次性 `dsh headless` 运行器仍不能接管已记录团队预设的会话。
 
 如从 GitHub 安装，把上面的 `--profile web` 换成 `--profile headless`：
 

@@ -39,8 +39,13 @@ export function teamTools(host: Host, agent: Agent, product: Product): TeamToolS
     const catalog = (agent.ctx as unknown as { tools: { register(tool: object): () => unknown } }).tools
     for (const tool of tools) {
       const name: unknown = Object.getOwnPropertyDescriptor(tool, 'name')?.value
+      // Team's wait_agent intentionally shadows the host's global wait_agent
+      // in this agent's scope. The post-registration identity check below
+      // verifies the Team definition is the effective one.
       if (typeof name !== 'string' || !/^(?:team_[a-z][a-z0-9_]*|wait_agent)$/.test(name) ||
-          definitions.has(name) || host.tools.get(name, agent) != null) throw new Error('invalid Team tool')
+          definitions.has(name)) {
+        throw new Error('invalid Team tool')
+      }
       const stop = catalog.register(tool)
       if (typeof stop !== 'function') {
         const error = new Error('missing Team tool disposer')

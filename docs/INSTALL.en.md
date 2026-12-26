@@ -57,7 +57,7 @@ Save the printed directory and use it for subsequent Web starts. After installin
 
 ## Headless profile
 
-Team can also load under `--profile headless`. That profile has no Web route, `webServer`, or `deviceHub`; Team's bundle patch activates its supplementary workspace service only there, and the plugin starts with the profile and registers the `dsh-team-v040` preset without waiting for HTTP. Ordinary headless sessions keep the host `skill` tool; Team members see only the skill tool inside their preset scope. The one-shot `dsh headless` runner still cannot adopt sessions recorded with a team preset, and this release provides no headless team-creation entry.
+Team can also load under `--profile headless`. That profile has no Web route, `webServer`, or `deviceHub`; Team's bundle patch activates its supplementary workspace service only there, and the plugin starts with the profile and registers the `dsh-team-v040` preset without waiting for HTTP. Ordinary headless sessions keep the host `skill` tool; Team members see only the skill tool inside their preset scope. Without a Web owner interface, an ordinary headless session also receives the `team_owner` tool: with the same permissions as a Web owner it registers workspaces, creates and manages Teams, and delivers messages to the Leader or a named member and waits for a reply. The tool is registered only in the no-Web headless profile and is not exposed to Team members or Web/SDK profiles; see [Use Team in a Headless Profile](user/team.en.md#use-team-in-a-headless-profile). The one-shot `dsh headless` runner still cannot adopt sessions recorded with a team preset.
 
 To install from GitHub, replace `--profile web` above with `--profile headless`:
 

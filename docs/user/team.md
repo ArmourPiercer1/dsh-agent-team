@@ -34,6 +34,19 @@ Leader 会话顶部有“对话”“轨迹”“团队”三个页签。在“�
 
 在 Leader 会话打开成员详情，点“归档成员”再点“确认归档”，可以停止当前任务并保留会话记录。点“恢复成员”不会自动重跑上一条命令，需要时请重新交代任务。退出成员会话用“返回 Leader”。断线、刷新或重启后，从“历史团队”打开原团队会回到 Leader，其他成员不会自动唤醒。
 
+## 在无界面模式下使用 Team
+
+在独立安装 Team 的无 Web headless profile 中，普通无界面会话会获得 `team_owner` 工具。它拥有与 Web 所有者相同的权限；Team 成员、Web 和 SDK profile 看不到该工具。Team 成员的既有权限、配额和审批规则仍然生效。
+
+工具用 `action` 选择操作，用 `data` 传入对应字段。常用流程：
+
+1. 用 `workspace-add`（`path`）登记一个已存在的工作目录；用 `workspaces` 查看已登记目录。
+2. 用 `preview`（`source`、`workspace`）取得蓝图摘要，再用 `create`（`workspace`、`name`、`source`、`digest`）创建团队。
+3. 用 `hire` 添加成员，用 `member-life` 归档或恢复成员；用 `show`、`permissions`、`review`、`decide` 等操作查看或管理团队。
+4. 用 `deliver`（`workspace`、`team`、`prompt`；可选 `member`、`wait`）向 Leader 或指定成员发送消息。默认等待目标会话空闲并返回最新回复；把 `wait` 设为 `false` 时只提交，之后可用 `await` 等待并取回回复。
+
+例如，可以对一个普通无界面会话说：“用 `team_owner` 登记当前目录，创建团队，把下面的任务投递给 Leader 并等待回复：……”。一次性 `dsh headless` 运行器仍不能接管已记录 Team 预设的会话；无界面操作使用普通会话中的 `team_owner` 工具，不需要 `--session-id`。安装步骤见[安装说明](../INSTALL.md)。
+
 ## 从旧版 Team 升级
 
 升级前先停止旧版 DSH 和旧插件。已知合法的 v0.3.6 旧 Team 数据可以留在原 `DSH_HOME`：旧数据只读保留，旧 Leader 或 Member 会话在宿主中仍可查看历史，但不能继续发送新模型步骤或执行工具；打开旧会话的“团队”标签会显示“此团队由旧版 Team 创建”的说明和“新建团队”按钮。历史团队按新旧分组展示，旧团队标记为已归档。旧团队、成员、任务、授权和旧蓝图快照不会恢复或继承；符合当前 v3–v7 格式的独立蓝图文件仍可新建团队。未知、损坏或无法确认的旧数据会停止 Team 并提示保留原目录、改用独立空环境。旧版与新版不能同时运行；切回先停新版，再由旧版打开原环境。

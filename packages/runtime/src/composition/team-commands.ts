@@ -26,8 +26,8 @@ function opened(active: ActiveSession) {
   return { team: active.record.entry.team, sessionId: active.channel.binding.sessionId }
 }
 
-export function teamCommands(space: TeamSpace, inspect?: () => Promise<DiagnosticReport>) {
-  return teamDispatcher([
+function ownerCommands(space: TeamSpace, inspect?: () => Promise<DiagnosticReport>) {
+  return [
     {
       name: 'diagnostics', fields: [],
       async run(_data, current) {
@@ -188,5 +188,26 @@ export function teamCommands(space: TeamSpace, inspect?: () => Promise<Diagnosti
         }, revision, current, { kind: 'owner' })
       },
     },
-  ] satisfies Command[])
+  ] satisfies Command[]
+}
+
+export type TeamOwnerAction = Readonly<{
+  name: string
+  fields: readonly string[]
+  optional: readonly string[]
+}>
+
+export function teamCommands(space: TeamSpace, inspect?: () => Promise<DiagnosticReport>) {
+  return teamDispatcher(ownerCommands(space, inspect))
+}
+
+export function teamCommandSummary(
+  space: TeamSpace,
+  inspect?: () => Promise<DiagnosticReport>,
+): readonly TeamOwnerAction[] {
+  return ownerCommands(space, inspect).map(({ name, fields, optional }) => ({
+    name,
+    fields: [...fields],
+    optional: [...(optional ?? [])],
+  }))
 }

@@ -155,3 +155,10 @@
 | 权限与错误定位 | `v040-external-tools-deny`、`v040-external-tools-refusal`、`v040-external-tools-source`、`v040-external-tools-nobindings` | `deny` 不进入 I/O 范围计算且不要求 `io`；保留名、当前不支持的 `subprocess`/`pty` 与无审批消费者的 `ask` 在预览/建团前带定位字段拒绝；不可加载的受控 `source` 报告声明路径；受控外部工具不依赖原生 `toolBindings` 行。 |
 | 受控文件与 Web 范围 | `v040-external-tools-fs`、`v040-external-tools-write`、`v040-external-tools-network` | 外部读、写与 Web 工具按成员现有文件/Web 范围放行或拒绝；网络不允许时外部 Web 工具不暴露。当前外部工具提供 `allow`/`deny`；`ask`、`subprocess`、`pty` 以定位错误拒绝，尚不支持受管进程/终端，不能把这些拒绝当作已支持。 |
 | 验证边界 | 上述 R7.11 宿主与领域场景 | Team 不校验外部工具实现，也不保证声明链外的效果；受控 `fs` 工具需已安装且注册登记工具的插件模块。试用复核覆盖安装后的工具定义身份、卸载、升级变化、受控读写/Web 与 `none` 透传；多插件同名冲突和 `ask` 的审批消费者不在本版范围。既有 v3–v8 蓝图、技能库与成员 I/O 回归保持原断言。 |
+
+## 无 Web 的 Team 建团与投递入口（#848）
+
+| 来源 | 验收场景 | 已核对的范围与限制 |
+| --- | --- | --- |
+| 普通无界面会话调用 Team | `v040-r848-headless-owner`、`v040-r848-headless-cli` | 无 Web 的 headless profile 向普通会话注册 `team_owner`，以与 Web 所有者相同的权限执行既有 owner 操作；新增 `workspace-add`、`deliver`、`await`：可登记已有目录、预览/建团、添加/归档成员、向 Leader 或指定成员投递并等待回复。真实安装的 `dsh --profile headless` 普通会话能经模型工具调用完成登记工作区、建团和投递并取回 Leader 回复；Team 成员看不到该工具，且尝试直接调用会被拒绝。 |
+| 权限边界 | `v040-r848-no-implicit-owner` | `team_owner` 只在没有 `webServer`/`deviceHub` 的 headless profile 注册；没有该 profile 时不提供，不向 Web 或 SDK profile 暴露。工具仅服务普通 DSH 会话，不替代 Team 自身的权限、预算、审批或 `wait_agent` 语义。 |

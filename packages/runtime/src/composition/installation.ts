@@ -14,6 +14,7 @@ import { teamCommands } from './team-commands.ts'
 import { registerTeamHttp } from './team-http.ts'
 import { whenAvailable } from './host-services.ts'
 import { createTeamSpace, type TeamSpace } from './team-space.ts'
+import { registerHeadlessOwner } from './headless-entry.ts'
 
 export async function productSpace(host: ManagedHost, runtime: TeamRuntime): Promise<TeamSpace> {
   const tools: unknown = await import('@deepseek-ai/dsh-tools')
@@ -73,4 +74,5 @@ export async function installTeam(
   stage(space.stop)
   const dispatch = teamCommands(space, () => inspectTeam(host, runtime))
   await whenAvailable(ctx, stage, ['webServer', 'deviceHub'], scope => registerTeamHttp(scope, dispatch, ready))
+  await registerHeadlessOwner(ctx, host, runtime, space, () => inspectTeam(host, runtime), ready, stage)
 }
