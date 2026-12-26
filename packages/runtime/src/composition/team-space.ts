@@ -162,7 +162,11 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     if (!session.channel.team()) throw new Error('Team is not current')
     const result = await session.access.recover()
     if (result.status !== 'applied' || !session.access.ready())
-      throw new Error('Team session permissions unavailable')
+      throw new Error('Team session permissions unavailable' + (
+        'reason' in result && typeof result.reason === 'string' && result.reason.trim()
+          ? `: ${result.reason}`
+          : ''
+      ))
     if (!present() || !current()) throw new Error('Team activation cancelled')
     pool.publish(session)
     return session

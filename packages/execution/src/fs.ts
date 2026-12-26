@@ -388,6 +388,16 @@ export function publishBoundFileVersioned(
   return publishBound(path, content, mode, validate, expectedVersion, validateParent)
 }
 
+/** Ensure an authorized directory root and its missing parents exist as real directories. */
+export function ensureDirectory(
+  path: string,
+  validate: () => boolean,
+  validateParent: (path: string) => boolean,
+): void {
+  const chain = openPublishParents(parse(path), validate, validateParent)
+  closeSafe(chain.fd)
+}
+
 type TextRead = Readonly<{ value: string; stat: Stats }>
 function readText(fd: number): TextRead {
   const before = inspectFd(fd)
