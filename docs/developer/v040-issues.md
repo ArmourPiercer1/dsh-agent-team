@@ -155,3 +155,10 @@
 | 权限与错误定位 | `v040-external-tools-deny`、`v040-external-tools-refusal`、`v040-external-tools-source`、`v040-external-tools-nobindings` | `deny` 不进入 I/O 范围计算且不要求 `io`；保留名、当前不支持的 `subprocess`/`pty` 与无审批消费者的 `ask` 在预览/建团前带定位字段拒绝；不可加载的受控 `source` 报告声明路径；受控外部工具不依赖原生 `toolBindings` 行。 |
 | 受控文件与 Web 范围 | `v040-external-tools-fs`、`v040-external-tools-write`、`v040-external-tools-network` | 外部读、写与 Web 工具按成员现有文件/Web 范围放行或拒绝；网络不允许时外部 Web 工具不暴露。当前外部工具提供 `allow`/`deny`；`ask`、`subprocess`、`pty` 以定位错误拒绝，尚不支持受管进程/终端，不能把这些拒绝当作已支持。 |
 | 验证边界 | 上述 R7.11 宿主与领域场景 | Team 不校验外部工具实现，也不保证声明链外的效果；受控 `fs` 工具需已安装且注册登记工具的插件模块。试用复核覆盖安装后的工具定义身份、卸载、升级变化、受控读写/Web 与 `none` 透传；多插件同名冲突和 `ask` 的审批消费者不在本版范围。既有 v3–v8 蓝图、技能库与成员 I/O 回归保持原断言。 |
+
+## 成员模型上下文耗尽与 Team 结算（#1075）
+
+| 来源 | 验收场景 | 已核对的范围与限制 |
+| --- | --- | --- |
+| 长任务成员 provider 上下文超限 | `v040-r1075-context-error` | 真实 Team 成员模型以 provider 上下文超限错误结束时，Team 把 RUNNING 工作结算为包含 `failed: true`、`code: CONTEXT_WINDOW_EXCEEDED` 的结果，把成员置为 SETTLED，并向 Leader 邮箱发送含 work ID 的停止通知；`team_collect` 能取回该失败结果。 |
+| 上下文错误识别 | `v040-r1075-context-classifier` | 例如 `400: This model's maximum context length is ...` 的原始 provider 文本及结构化上下文错误会被识别；普通网络错误不触发工作结算。Team 不改写宿主模型容量或 compaction；Leader 自身错误和自动替代成员不在本次结算范围内。 |

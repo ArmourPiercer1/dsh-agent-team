@@ -92,6 +92,8 @@ metadata                        # + teamRequirements (v2)  + teamHardEnvelope (v
 | `sandboxBackend` | `landlock` or `bwrap` | Optional top-level scalar in v6 only. Omission always selects Landlock. |
 | `metadata` | string→string | interpretation only, never authority |
 
+`modelPreference` selects a host provider/model route; it does not choose a context window or change host compaction. A provider must declare its model `contextWindow` in the host configuration for DSH compaction to use it. For long-running work, choose a model with enough declared capacity or a compacting host policy. If a member ends with a terminal context-window rejection, Team closes its active work with a `CONTEXT_WINDOW_EXCEEDED` failure result, moves the member to `SETTLED`, and notifies the Leader; the Leader must archive it and create a replacement rather than continuing that exhausted session.
+
 ## 3. `capabilities` — the declared operation policy
 
 Absent `capabilities` = legacy mode (rc.1 behavior, everything inherited): that template gets the

@@ -6,12 +6,14 @@ import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { Link } from '@dsh-agent-team/storage'
+import type { Agent } from '@dsh-agent-team/dsh-adapter'
+import { createWorkService } from '@dsh-agent-team/runtime/application/work'
 import { prepareSession, templateOf, type ActiveSession, type Definitions } from './active-session.ts'
 import { readSkillStatus, setSkillLibrary, removeSkillLibrary, changeMemberSkill, initialMemberSkillEntries, skillTemplatePolicies, SkillError, type SkillActor } from '@dsh-agent-team/runtime/application/skills'
 import { decodeBlueprint } from '@dsh-agent-team/domain'
 import { verifySkillLibrary } from './skill-binding.ts'
 import { createAgent, resumeAgent, type ManagedAgent, type ManagedHost } from './agents.ts'
-import type { TeamRuntime } from './config.ts'
+import { isRecord, type TeamRuntime } from './config.ts'
 import { createTeamDirectory } from './directory.ts'
 import { permissionSubject } from './membership.ts'
 import { createSignals, type Signals } from './signals.ts'
@@ -19,6 +21,7 @@ import { choiceOf, planTeam } from './team-plan.ts'
 import { closedBinding, teamBinding } from './team-policy.ts'
 import { preflightExternalToolSources, resolveExternalTools } from './declared-tools.ts'
 import { teamDashboard } from './team-dashboard.ts'
+import { contextWindowFailure } from './agent-errors.ts'
 import { rememberEvent } from './team-events.ts'
 import type { PulseSample } from './pulse.ts'
 import { shellAccess } from './shell-approval.ts'
@@ -58,6 +61,7 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
   const samples = new Map<string, readonly PulseSample[]>()
   const opening = new Map<string, { callers: Set<Confirmation>; task: Promise<ActiveSession> }>()
   const inFlight = new Set<Promise<unknown>>()
+  const observedAgents = new WeakSet<Agent>()
 
   function check(current: Confirmation): void {
     if (closed || !current()) throw new Error('Team operation cancelled')
@@ -66,6 +70,22 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     while (access.applying()) {
       await access.settled()
       check(current)
+    }
+  }
+  function observeAgent(agent: Agent): void {
+    if (observedAgents.has(agent)) return
+    observedAgents.add(agent)
+    let stop: unknown
+    try {
+      stop = agent.ctx.on('agent/error', (payload: unknown) => {
+        if (!isRecord(payload) || payload.agent !== agent || !Object.hasOwn(payload, 'error')) return
+        void track(() => agentError(agent, payload.error)).catch(() => undefined)
+      })
+    } catch {
+      return
+    }
+    if (typeof stop === 'function') {
+      agent.ctx.effect(() => () => { Reflect.apply(stop, undefined, []) })
     }
   }
   function track<T>(task: () => Promise<T>): Promise<T> {
@@ -157,6 +177,7 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
       await preflightExternalToolSources(host, record.blueprint, externalTools)
       check(current)
     }
+    observeAgent(managed.agent)
     const session = prepareSession(host, runtime, signals, record, link, managed, definitions, present)
     pool.retain(id, session.stop)
     if (!session.channel.team()) throw new Error('Team is not current')
@@ -433,6 +454,68 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     const result = changeMemberSkill(signals.repository, target.team, record.blueprint, input.member, template, input, expectedRevision, actor)
     runtime.skillBinding?.notify()
     return result
+  }
+
+  function failureCode(error: unknown): string | undefined {
+    if (typeof error !== 'object' || error === null) return undefined
+    try {
+      const code: unknown = Reflect.get(error, 'code')
+      return typeof code === 'string' ? code : undefined
+    } catch {
+      return undefined
+    }
+  }
+
+  // A provider context rejection ends the member's model turn with an active
+  // work still RUNNING in Team state. Close that work with a durable error
+  // result and tell the Leader, so an exhausted member can be archived or
+  // rotated instead of appearing permanently busy.
+  async function agentError(agent: Agent, error: unknown) {
+    const failure = contextWindowFailure(error)
+    if (!failure) return
+    const active = [...sessions.values()].find(session => session.agent === agent)
+    if (!active || active.channel.binding.role !== 'member') return
+    const binding = active.channel.binding
+    const leader = active.record.leader
+    const work = createWorkService(active.signals.repository, leader, { current: () => !closed })
+    let settled: { work: string } | undefined
+    for (let attempt = 0; attempt < 3 && !closed; attempt++) {
+      const state = work.get()
+      if (!state) return
+      const member = state.members.find(item => item.id === binding.member)
+      if (!member || member.status !== 'RUNNING' || member.active === undefined) return
+      try {
+        work.evolve({
+          kind: 'finish', id: binding.member, work: member.active,
+          commandId: 'context-exhausted:' + randomUUID(),
+          expectedRevision: state.revision,
+          result: {
+            failed: true,
+            code: failure.code,
+            message: failure.message,
+            member: binding.member,
+            work: member.active,
+          },
+        })
+        settled = { work: member.active }
+        break
+      } catch (cause) {
+        const code = failureCode(cause)
+        if (code === 'STALE_REVISION') continue
+        if (code === 'WORK_NOT_ACTIVE' || code === 'INVALID_TRANSITION' || code === 'MEMBER_NOT_FOUND' || code === 'FORBIDDEN') return
+        throw cause
+      }
+    }
+    if (!settled) return
+    try {
+      active.channel.messages.submit({
+        id: 'context-exhausted:' + randomUUID(),
+        recipient: leader.member,
+        body: `Member ${binding.member} stopped: model context window exceeded. Active work ${settled.work} was closed with an error result. Archive this member and use a replacement before retrying. ` + failure.message,
+      })
+    } catch {
+      // The work result is durable even if the member mailbox has already ended.
+    }
   }
 
   async function stop(): Promise<void> {
