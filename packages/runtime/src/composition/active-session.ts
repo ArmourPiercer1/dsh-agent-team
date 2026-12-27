@@ -11,6 +11,8 @@ import { choiceOf } from './team-plan.ts'
 import type { TeamScope } from './team-policy.ts'
 import type { TeamRecord } from './team-record.ts'
 import { resolveExternalTools } from './declared-tools.ts'
+import { createInboxDelivery, type InboxDelivery } from './inbox-delivery.ts'
+import type { Post } from './turn.ts'
 
 export type Collaboration = Readonly<{
   agent: Agent
@@ -18,6 +20,7 @@ export type Collaboration = Readonly<{
   channel: Channel
   pending: PendingAggregator
   signals: Signals
+  delivery: InboxDelivery
 }>
 
 export type Definitions = (session: Collaboration, generation: SessionGeneration) => readonly object[]
@@ -54,6 +57,7 @@ export function prepareSession(
   managed: ManagedAgent,
   definitions: Definitions,
   current: () => boolean,
+  post: Post,
 ): ActiveSession {
   const { registration, installation } = runtime
   const { agent } = managed
@@ -72,7 +76,15 @@ export function prepareSession(
     approvals: pending,
     generation: record.state.members.find(m => m.id === link.member)?.generation,
   })
-  const session = { agent, record, channel, pending, signals }
+  let access: ReturnType<typeof createSessionAccess> | undefined
+  const delivery = createInboxDelivery({
+    agent,
+    messages: channel.messages,
+    signals,
+    post,
+    ready: () => access !== undefined && access.ready() && current(),
+  })
+  const collaboration: Collaboration = Object.freeze({ agent, record, channel, pending, signals, delivery })
   const scope = {
     link,
     template,
@@ -82,7 +94,7 @@ export function prepareSession(
     webAvailable: !!host.web,
     externalTools: resolveExternalTools(host, record.blueprint, record.plan.externalTools),
   }
-  const access = createSessionAccess({
+  const currentAccess = createSessionAccess({
     host,
     managed,
     registration,
@@ -94,12 +106,15 @@ export function prepareSession(
     allowResults: canUseTeamTool(record.blueprint, link, record.state, 'team_read_result'),
     allowQuestions:
       link.role === 'leader' && canUseTeamTool(record.blueprint, link, record.state, 'ask_user_question'),
-    definitions: generation => definitions(session, generation),
+    onReady: () => delivery.kick(),
+    definitions: generation => definitions(collaboration, generation),
   })
+  access = currentAccess
   const stop = async () => {
+    delivery.stop()
     pending.close()
     channel.dispose()
-    await access.stop()
+    await currentAccess.stop()
   }
-  return Object.freeze({ ...session, access, scope, stop })
+  return Object.freeze({ ...collaboration, access: currentAccess, scope, stop })
 }

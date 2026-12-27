@@ -12,6 +12,10 @@ export type HostScope = {
 export type Agent = Readonly<{
   id:string; ctx:HostScope
   session:{id:string; header:{cwd?:string; agentPreset?:string}}
+  /** Host lifecycle state when exposed by the mounted DSH agent. */
+  status?: 'idle' | 'running'
+  /** Resolve when the mounted DSH agent next reaches quiescence. */
+  whenIdle?(): Promise<void>
 }>
 export type Execution = Readonly<{agent:Agent; name:string; host?:unknown; definition?:unknown; signal?:AbortSignal}>
 export type WorkspaceRoot = Readonly<{ path:string; sessionIds:readonly string[] }>

@@ -12,6 +12,7 @@ import { decodeBlueprint } from '@dsh-agent-team/domain'
 import { verifySkillLibrary } from './skill-binding.ts'
 import { createAgent, resumeAgent, type ManagedAgent, type ManagedHost } from './agents.ts'
 import type { TeamRuntime } from './config.ts'
+import type { Post } from './turn.ts'
 import { createTeamDirectory } from './directory.ts'
 import { permissionSubject } from './membership.ts'
 import { createSignals, type Signals } from './signals.ts'
@@ -39,7 +40,7 @@ type Target = Readonly<{ team: string; workspace: string }>
 type Data = Readonly<{ signals: Signals; instanceId: string }>
 const skillPath = (path: string): string => path.startsWith('~/') ? join(homedir(), path.slice(2)) : path
 
-export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definitions: Definitions) {
+export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definitions: Definitions, post: Post) {
   let data: Data | undefined,
     closed = false
   const pool = sessionPool()
@@ -157,7 +158,7 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
       await preflightExternalToolSources(host, record.blueprint, externalTools)
       check(current)
     }
-    const session = prepareSession(host, runtime, signals, record, link, managed, definitions, present)
+    const session = prepareSession(host, runtime, signals, record, link, managed, definitions, present, post)
     pool.retain(id, session.stop)
     if (!session.channel.team()) throw new Error('Team is not current')
     const result = await session.access.recover()
@@ -165,6 +166,7 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
       throw new Error('Team session permissions unavailable')
     if (!present() || !current()) throw new Error('Team activation cancelled')
     pool.publish(session)
+    session.delivery.start()
     return session
   }
   async function reopen(signals: Signals, record: TeamRecord, link: Link, current: Confirmation) {

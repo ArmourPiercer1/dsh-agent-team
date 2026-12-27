@@ -9,6 +9,7 @@ import { permissionSubject } from './membership.ts'
 import { createReviewSummary } from './review-summary.ts'
 import type { Signals } from './signals.ts'
 import { officerTemplate } from './officer.ts'
+import { notifyApprovalQueries } from './approval-notice.ts'
 import { reviewerFor, type Sessions } from './review-routing.ts'
 import { readTeam, memberLink, type TeamRecord } from './team-record.ts'
 
@@ -38,8 +39,9 @@ export function requests(
   })
 }
 
-// An approval can interrupt a wait independently of chat delivery. Reattach
-// both ways: a Leader may resume before or after a requesting member.
+// Approval requests are durable inbox notifications as well as pending
+// decisions. Reattach both ways so a reviewer that opens or resumes sees every
+// pending request once, regardless of whether it is currently waiting.
 export function watchRequests(
   active: ActiveSession,
   sessions: Sessions,
@@ -60,7 +62,19 @@ export function watchRequests(
     const recipient = reviewerFor(record, binding.member, sessions)
     if (!recipient || recipient === requester) continue
     const stream = requests(record, signals, requester, sessions, recipient.channel.binding)
-    detach.set(id, recipient.pending.add(id, stream))
+    const detachPending = recipient.pending.add(id, stream)
+    let detachNotice: (() => void) | undefined
+    try {
+      // Approval notifications need their own eager subscription: pending
+      // aggregation only subscribes when someone waits on it.
+      const stop = stream.subscribe(() => notifyApprovalQueries(stream, requester, recipient))
+      if (typeof stop === 'function') detachNotice = stop
+    } catch {}
+    notifyApprovalQueries(stream, requester, recipient)
+    detach.set(id, () => {
+      detachPending()
+      try { detachNotice?.() } catch {}
+    })
   }
 }
 

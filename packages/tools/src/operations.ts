@@ -38,7 +38,7 @@ export type Operations = Readonly<{
   readResult?: ((handle: string, offset?: number) => unknown) | undefined
   status?: (() => unknown) | undefined
   wait?:
-    | ((request: { after: number; timeoutMs: number; abort?: AbortSignal }) => Promise<unknown>)
+    | ((request: { timeoutMs: number; abort?: AbortSignal }) => Promise<unknown>)
     | undefined
   ask?: ((input: ShellRequest, signal?: AbortSignal) => Promise<unknown>) | undefined
   skillStatus?: (() => unknown) | undefined

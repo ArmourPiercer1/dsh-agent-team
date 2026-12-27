@@ -96,26 +96,38 @@ test('mailbox restart recovery is explicit, generation-safe and retryable', asyn
     )
     assert.deepEqual(snapshot(), before)
     assert.ok(!host.ctx.agents.get(memberLink.sessionId))
-    const recipient = await host.space.open(entry, host.isAlive, memberLink.member)
-    const mailbox = recipient.channel.messages
-    assert.deepEqual(
-      recipient.channel.inbox().messages.map((item) => [item.id, item.status]),
-      [
-        [claimedId, 'unknown'],
-        [queuedId, 'queued'],
-      ],
-    )
-    assert.throws(() => member.channel.messages.recordOutcomes(late))
-    assert.throws(() => mailbox.recordOutcomes(late))
-    const second = mailbox.claim({ claimId: 'send', limit: 1 })
-    assert.deepEqual(
-      second.messages.map((item) => item.id),
-      [queuedId],
-    )
-    assert.ok(second.fence > first.fence)
-    mailbox.recordOutcomes([
-      { id: queuedId, status: 'delivered', claimId: second.claimId, fence: second.fence },
-    ])
+    // Exercise the durable mailbox without opening an active Team agent;
+    // opening an idle agent would legitimately inject its queued message.
+    const recipient = createChannels({
+      binding: memberLink,
+      repository: signals.repository,
+      current: host.isAlive,
+      changes: signals,
+      clock: signals.clock,
+    })
+    try {
+      const mailbox = recipient.messages
+      assert.deepEqual(
+        recipient.inbox().messages.map((item) => [item.id, item.status]),
+        [
+          [claimedId, 'unknown'],
+          [queuedId, 'queued'],
+        ],
+      )
+      assert.throws(() => member.channel.messages.recordOutcomes(late))
+      assert.throws(() => mailbox.recordOutcomes(late))
+      const second = mailbox.claim({ claimId: 'send', limit: 1 })
+      assert.deepEqual(
+        second.messages.map((item) => item.id),
+        [queuedId],
+      )
+      assert.ok(second.fence > first.fence)
+      mailbox.recordOutcomes([
+        { id: queuedId, status: 'delivered', claimId: second.claimId, fence: second.fence },
+      ])
+    } finally {
+      recipient.dispose()
+    }
     await host.stop()
     host = await openHost()
     const again = await host.space.open(entry, host.isAlive, memberLink.member)

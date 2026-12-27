@@ -114,7 +114,11 @@ test('Team HTTP and direct commands share authority and settle one approved acti
     }
     const waiting = callTool(ctx, leader, 'wait_agent', { timeout_ms: 3000 })
     const pending = callTool(ctx, member, 'team_shell_ask',request)
-    assert.deepEqual(JSON.parse((await waiting).value), { reason: 'approval', message: null, cursor: 0 })
+    const wake = JSON.parse((await waiting).value)
+    assert.equal(wake.reason, 'message')
+    assert.equal(wake.messages.length, 1)
+    assert.equal(wake.messages[0].status, 'delivered')
+    assert.match(wake.messages[0].body, /^Team approval request /)
     const interrupted = await rpc('show', target)
     assert.equal(interrupted.reviews.pendingCount, 1)
     const row = interrupted.reviews.pending[0]

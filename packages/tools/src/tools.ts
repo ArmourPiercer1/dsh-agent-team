@@ -84,7 +84,7 @@ function catalog(operations: Operations): Operation[] {
     result.push({
       name: 'team_inbox',
       description:
-        'List up to 50 messages for this session after a message sequence. Does not mark messages as read.',
+        'List up to 50 durable messages addressed to this session after a message sequence, including delivered history. Does not mark messages as read.',
       parameters: { after: { type: 'integer', description: 'Last message sequence seen. Starts at zero.' } },
       async run(input) {
         const { after = 0 } = fields(input, ['after'])
@@ -96,26 +96,22 @@ function catalog(operations: Operations): Operation[] {
   if (wait)
     result.push({
       name: 'wait_agent',
-      description: 'Wait for new member activity or a pending decision. Does not mark messages as read.',
+      description: 'Wait for Team inbox items. Pending items are returned immediately in arrival order, and new items end the wait immediately. Each returned item is consumed from the pending inbox and will not be delivered twice.',
       parameters: {
-        after: { type: 'integer', description: 'Last observed cursor. Starts at zero.' },
         timeout_ms: { type: 'integer', description: 'Milliseconds to wait, 1 to 120000. Defaults to 30000.' },
       },
       timeoutMs: 125_000,
       async run(input, signal) {
-        const { after = 0, timeout_ms: timeoutMs = 30000 } = fields(input, ['after', 'timeout_ms'])
+        const { timeout_ms: timeoutMs = 30000 } = fields(input, ['timeout_ms'])
         if (
-          typeof after !== 'number' ||
-          !Number.isSafeInteger(after) ||
-          after < 0 ||
           typeof timeoutMs !== 'number' ||
           !Number.isSafeInteger(timeoutMs) ||
           timeoutMs < 1 ||
           timeoutMs > 120000
         ) {
-          throw new Error('invalid wait interval or cursor')
+          throw new Error('invalid wait interval')
         }
-        return wait({ after, timeoutMs, ...(signal ? { abort: signal } : {}) })
+        return wait({ timeoutMs, ...(signal ? { abort: signal } : {}) })
       },
     })
   if (ask)

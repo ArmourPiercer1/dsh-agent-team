@@ -68,7 +68,7 @@ test('A delegated turn wakes the waiting Leader and survives a restart without a
         }
         if (!result('waiting')) {
           started = true
-          return call('waiting', 'wait_agent', { after: 0, timeout_ms: 30000 })
+          return call('waiting', 'wait_agent', { timeout_ms: 30000 })
         }
         assert.ok(data('waiting').includes('approval'))
         waited = true

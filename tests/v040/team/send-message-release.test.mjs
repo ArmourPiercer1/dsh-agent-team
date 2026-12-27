@@ -1,8 +1,8 @@
 /* v040-scenarios
 [{"group":"team","product":"team","host":"rc31","backend":"none","owner":"R5.2","variant":"a6-send-release","evidence":["test:pass"],"tests":[
   ["v040-a6-1010-release","An unsubmitted claim release keeps messages queued without reusing its fence","Release a claimed multi-sender batch back to the queue, reject stale outcomes, and redeliver with a newer fence"],
-  ["v040-a6-1010-senders","A cancelled or blocked sender does not fail another sender's queued message","Cancel one sender's tool call and make the recipient temporarily unavailable, then confirm the other sender's queued message stays retryable while unknown submissions are never replayed"],
-  ["v040-a6-1008-offline-send","Sending to an offline member queues without waking or rebuilding it","Send to a retired member without a host agent and confirm the message stays queued until the member is explicitly opened"]
+  ["v040-a6-1010-senders","A cancelled sender cannot enqueue while another sender's durable item stays ordered","An aborted sender enqueues nothing while another sender's durable message stays ordered and a replayed submission returns the same item"],
+  ["v040-a6-1008-offline-send","Sending to an offline member queues without waking or rebuilding it","Send to a retired member without a host agent, confirm it stays queued without waking, then confirm opening the idle member injects it once"]
 ]}]
 */
 import test from 'node:test'
@@ -95,59 +95,38 @@ test('An unsubmitted claim release keeps messages queued without reusing its fen
   }
 })
 
-test('A cancelled or blocked sender does not fail another sender\'s queued message', async () => {
-  await withTeam(async ({ space, leader, member, current }) => {
+test('A cancelled sender cannot enqueue while another sender\'s durable item stays ordered', async () => {
+  await withTeam(async ({ ctx, space, leader, member, current }) => {
+    const memberId = member.channel.binding.member
+    await space.memberLife(leader, {
+      member: memberId, action: 'archive', commandId: 'a6-send-order-archive', expectedRevision: 1,
+    }, current)
+    await space.memberLife(leader, {
+      member: memberId, action: 'restore', commandId: 'a6-send-order-restore', expectedRevision: 2,
+    }, current)
     const operator = await space.hire(leader, 'operator', current)
-    const targetId = operator.channel.binding.member
+    const targetId = memberId
+    assert.equal(ctx.agents.get(member.channel.binding.sessionId), undefined)
+
     assert.equal(leader.channel.messages.submit({
       id: 'a6-from-b-1', recipient: targetId, body: 'from B one',
     }).status, 'queued')
 
     const abort = new AbortController()
-    const cancelled = collaboration(space, member, member.access.generation(), () => {
-      abort.abort()
-      return 'offline'
-    })
-    const cancelledResult = await cancelled.send('a6-send-a-1', targetId, 'from A cancelled', abort.signal)
-    assert.equal(cancelledResult.status, 'queued')
+    abort.abort()
+    const cancelled = collaboration(space, operator, operator.access.generation(), () => 'offline')
+    await assert.rejects(cancelled.send('a6-send-a-1', targetId, 'from A cancelled', abort.signal), /Team operation cancelled|unavailable recipient/)
 
-    const blocked = collaboration(space, member, member.access.generation(), () => 'offline')
-    const blockedResult = await blocked.send('a6-send-a-2', targetId, 'from A blocked')
-    assert.equal(blockedResult.status, 'queued')
-
-    const queued = operator.channel.inbox()
-    assert.deepEqual(queued.messages.map(({ body, status }) => [body, status]), [
+    const sender = collaboration(space, operator, operator.access.generation(), () => 'offline')
+    const queued = await sender.send('call-a2', targetId, 'from A blocked')
+    assert.equal(queued.status, 'queued')
+    const duplicate = await sender.send('call-a2', targetId, 'from A blocked')
+    assert.equal(duplicate.id, queued.id)
+    assert.deepEqual(leader.channel.messages.query({ recipient: targetId, afterSequence: 0, limit: 100 }).messages.map(({ body, status }) => [body, status]), [
       ['from B one', 'queued'],
-      ['from A cancelled', 'queued'],
       ['from A blocked', 'queued'],
     ])
-
-    const delivered = collaboration(space, leader, leader.access.generation(), () => 'submitted')
-    const retried = await delivered.send('a6-send-b-2', targetId, 'from B two')
-    assert.equal(retried.status, 'delivered')
-    assert.deepEqual(operator.channel.inbox().messages.map(({ body, status }) => [body, status]), [
-      ['from B one', 'delivered'],
-      ['from A cancelled', 'delivered'],
-      ['from A blocked', 'delivered'],
-      ['from B two', 'delivered'],
-    ])
-
-    const unknown = collaboration(space, member, member.access.generation(), () => 'unknown')
-    const unknownResult = await unknown.send('a6-send-a-3', targetId, 'from A unknown')
-    assert.equal(unknownResult.status, 'unknown')
-    let replayed
-    const final = collaboration(space, leader, leader.access.generation(), (_agent, text) => {
-      replayed = JSON.parse(text).map(({ body }) => body)
-      return 'submitted'
-    })
-    assert.equal((await final.send('a6-send-b-3', targetId, 'from B final')).status, 'delivered')
-    assert.deepEqual(replayed, ['from B final'])
-    assert.deepEqual(
-      operator.channel.inbox().messages
-        .filter(({ body }) => body === 'from A unknown')
-        .map(({ status, detail }) => [status, detail]),
-      [['unknown', null]],
-    )
+    assert.equal(ctx.agents.get(member.channel.binding.sessionId), undefined)
   }, { members: 2 })
 })
 
@@ -174,9 +153,12 @@ test('Sending to an offline member queues without waking or rebuilding it', asyn
     assert.equal(ctx.agents.get(sessionId), undefined, 'sending must not wake the offline member')
     const opened = await space.open(target, current, memberId)
     assert.equal(opened.access.ready(), true)
-    assert.equal(
-      opened.channel.inbox().messages.find(message => message.body === 'queued while offline')?.status,
-      'queued',
-    )
+    let delivered
+    for (const deadline = Date.now() + 3000; Date.now() < deadline;) {
+      delivered = opened.channel.inbox().messages.find(message => message.body === 'queued while offline')
+      if (delivered?.status === 'delivered') break
+      await new Promise(resolve => setTimeout(resolve, 10))
+    }
+    assert.equal(delivered?.status, 'delivered')
   })
 })

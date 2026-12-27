@@ -50,7 +50,11 @@ test('Only an appointed Officer receives routed waits and may decide a bound com
     const waiting = call(reviewer,'wait_agent',{timeout_ms:2500})
     const command='echo once >> review/runs'
     const ask=call(worker,'team_shell_ask',{command,write:['review']})
-    assert.equal((await waiting).reason,'approval')
+    const notice=await waiting
+    assert.equal(notice.reason,'message')
+    assert.equal(notice.messages.length,1)
+    assert.equal(notice.messages[0].status,'delivered')
+    assert.match(notice.messages[0].body,/^Team approval request /)
     assert.equal((await call(leader,'wait_agent',{timeout_ms:80})).reason,'timeout')
     const {pending} = await call(reviewer,'team_list_pending_control')
     const {member,id,digest:proof,revision:version} = pending[0]
@@ -74,7 +78,9 @@ test('Only an appointed Officer receives routed waits and may decide a bound com
     assert.ok(ctx.tools.get('wait_agent',replacement))
     assert.equal((await request('member-life',await change('restore','restore-former'))).status,409)
     const next = call(worker,'team_shell_ask',{command,write:['review']})
-    assert.equal((await call(replacement,'wait_agent',{timeout_ms:2500})).reason,'approval')
+    const replacementNotice=await call(replacement,'wait_agent',{timeout_ms:2500})
+    assert.equal(replacementNotice.reason,'message')
+    assert.match(replacementNotice.messages[0].body,/^Team approval request /)
     const listed=await call(replacement,'team_list_pending_control')
     const fresh=listed.pending[0]
     assert.ok(fresh && fresh.id!==id)

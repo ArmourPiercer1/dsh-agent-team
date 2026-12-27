@@ -64,7 +64,10 @@ test('Shell results preserve exact user output, exit codes and truncation for ea
         write: ['review'],
       })
       const wake = JSON.parse((await waiting).value)
-      assert.deepEqual(wake, { reason: 'approval', message: null, cursor: 0 })
+      assert.equal(wake.reason, 'message')
+      assert.equal(wake.messages.length, 1)
+      assert.equal(wake.messages[0].status, 'delivered')
+      assert.match(wake.messages[0].body, /^Team approval request /)
 
       const requested = await rpc('show', target)
       assert.equal(requested.reviews.pendingCount, 1)

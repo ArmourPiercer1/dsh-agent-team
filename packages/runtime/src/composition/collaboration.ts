@@ -3,7 +3,6 @@ import type { Operations } from '@dsh-agent-team/tools'
 import type { ActiveSession, Collaboration } from './active-session.ts'
 import { mutation } from './change.ts'
 import { createDelegator } from './delegate.ts'
-import { createMessageDelivery } from './deliver.ts'
 import type { SessionGeneration } from './session-access.ts'
 import { quotaOf } from './team-record.ts'
 import { canUseTeamTool, teamActions } from './team-roles.ts'
@@ -141,35 +140,9 @@ export function collaboration(
           const live = () => !abort?.aborted && current()
           const peer = await space.recipient(entry, to, live)
           if (!live() || (peer && peer.channel === channel)) throw new Error('unavailable recipient')
-          const item = messages.submit({ id: id(call, 'mail'), recipient: to, body })
-          if (item.status !== 'queued') return item
-          // No current ready session: keep the durable message queued instead
-          // of waking or rebuilding the recipient.
-          if (!peer) return item
-          const delivery = createMessageDelivery(peer.channel.messages, batch => {
-            const sent = post(
-              peer.agent,
-              JSON.stringify(batch.map(({ sender, body }) => ({ sender, body }))),
-              () => live() && peer.access.ready(),
-            )
-            if (sent === 'offline') return { refused: 'offline', detail: 'unavailable recipient' }
-            return batch.map(row => ({
-              id: row.id,
-              status: sent === 'submitted' ? 'delivered' : 'unknown',
-            }))
-          })
-          try {
-            // The host post is the only submission point. A refusal before it
-            // returns the whole unsubmitted batch to the queue; a caller abort
-            // that happens after submission must not rewrite delivered facts.
-            const result = await delivery.deliver({ releaseUncommitted: true })
-            return {
-              id: item.id,
-              status: result.outcomes.find(row => row.id === item.id)?.status ?? 'queued',
-            }
-          } finally {
-            delivery.release()
-          }
+          // Inbox delivery owns state-aware injection. Sending only records
+          // the durable item; it must never inject a second copy here.
+          return messages.submit({ id: id(call, 'mail'), recipient: to, body })
         }
       : undefined,
     inbox: permits('team_inbox') ? after => channel.inbox({ afterSequence: after, limit: 50 }) : undefined,

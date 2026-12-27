@@ -14,6 +14,10 @@ Team 和 Session Guard 在 Linux x64 上使用 DSH 0.3.0-rc.1。Team 需要宿�
 
 DSH 0.3.0-rc.1 的 `headless` profile 不提供 `workspaceRegistry`、`webServer` 或 `deviceHub`。Team 的包补丁只为该 profile 激活一个补充的 `@deepseek-ai/dsh-workspace` 行，其他 profile 保持该行禁用；Team 预设仍拥有自己的隔离技能服务和 `skill` 工具。宿主全局 `skill` 工具只在 Team 预设作用域确实拥有并遮蔽它、且不会向成员泄漏全局技能条目时共存，否则继续按 `SKILL_HOST_UNSUPPORTED` 拒绝。一次性 `dsh headless` 运行器仍不能接管已记录团队预设的会话，本版不提供无界面建团入口。
 
+## Team 入站消息的即时注入
+
+发给 Leader 或成员的消息、进度、完成通知与审批请求使用同一个持久邮箱，并按接收者状态即时交付：`wait_agent` 等待中直接领取并结束等待，空闲时作为宿主消息注入，运行中保留到下一次等待或空闲。交付后从待投递范围移除但保留 `team_inbox` 历史；细节、顺序与中断边界见[入站消息与状态投递](team-inbox.md)。
+
 ## 复验导出
 
 下面的命令只在临时目录安装三份公开包，不启动 DSH。分别核对 npm 包版本和实际根导出。当前版本还需在真实宿主上运行[成员之间的工具隔离测试](../../tests/v040/team/external.test.mjs)。

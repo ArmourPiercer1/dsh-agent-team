@@ -36,6 +36,7 @@ type SessionOptions = Readonly<{
   openExternal?: TeamRuntime['openExternal']
   definitions(active: SessionGeneration): readonly object[]
   current(): boolean
+  onReady?(): void
 }>
 
 // The session is published by DSH with a closed model guard and no working
@@ -152,6 +153,7 @@ export function createSessionAccess(options: SessionOptions) {
         if (!current() || !registration.owns(agent)) throw new Error('Team session unavailable')
         setRoutes(options.routes)
         enabled = true
+        try { options.onReady?.() } catch {}
       } else if (result.status === 'paused' && enabled) {
         enabled = false
         setRoutes([])

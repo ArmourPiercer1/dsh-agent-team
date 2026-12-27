@@ -54,7 +54,11 @@ test('Only the assigned Officer can deliver one validated deny note to the origi
     const submit = async (command, write = ['review']) => {
       const waiting = call(officer, 'wait_agent', { timeout_ms: 2500 })
       const pending = callTool(ctx, worker, 'team_shell_ask', { command, write })
-      assert.equal((await waiting).reason, 'approval')
+      const wake = await waiting
+      assert.equal(wake.reason, 'message')
+      assert.equal(wake.messages.length, 1)
+      assert.equal(wake.messages[0].status, 'delivered')
+      assert.match(wake.messages[0].body, /^Team approval request /)
       const { pending: rows } = await call(officer, 'team_list_pending_control')
       assert.equal(rows.length, 1)
       assert.equal(rows[0].command, command)

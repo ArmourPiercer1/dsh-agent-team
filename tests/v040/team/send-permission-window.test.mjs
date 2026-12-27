@@ -119,12 +119,7 @@ test('Opening or messaging a member during a permission replacement waits instea
     assert.equal(member.access.ready(), false)
 
     const opening = space.open(target, current, memberId)
-    const posts = []
-    const sender = collaboration(space, leader, leader.access.generation(), (agent, text, live) => {
-      assert.equal(live(), true)
-      posts.push({ agent, text })
-      return 'submitted'
-    })
+    const sender = collaboration(space, leader, leader.access.generation(), () => 'submitted')
     const sending = sender.send('a6-window-send', memberId, 'during permission replacement')
     await new Promise(resolve => setImmediate(resolve))
     await new Promise(resolve => setImmediate(resolve))
@@ -138,11 +133,14 @@ test('Opening or messaging a member during a permission replacement waits instea
     assert.equal(member.access.ready(), true)
     assert.equal(ctx.agents.get(sessionId), member.agent, 'the host agent must survive the replacement')
     assert.equal(opened, member, 'open must return the same published session')
-    assert.equal(sent.status, 'delivered')
-    assert.equal(posts.length, 1)
-    assert.equal(posts[0].agent, member.agent)
-    assert.match(posts[0].text, /during permission replacement/)
-    assert.equal(member.channel.inbox().messages.find(message => message.body === 'during permission replacement')?.status, 'delivered')
+    assert.equal(sent.status, 'queued')
+    let delivered
+    for (const deadline = Date.now() + 3000; Date.now() < deadline;) {
+      delivered = member.channel.inbox().messages.find(message => message.body === 'during permission replacement')
+      if (delivered?.status === 'delivered') break
+      await new Promise(resolve => setTimeout(resolve, 10))
+    }
+    assert.equal(delivered?.status, 'delivered')
     assert.ok(member.access.generation().binding.context.revision > revision)
   })
 })

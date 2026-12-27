@@ -66,7 +66,7 @@ function model(body, events) {
     return [{ type: 'text', text: '已收到结果 ' + id }]
   }
   events.push({ id, type: 'call', names })
-  const input = waiting ? { after: 0, timeout_ms: 30_000 } : {
+  const input = waiting ? { timeout_ms: 30_000 } : {
     command: 'read -r first < review/notes.txt && echo "$first" && echo once >> review/runs',
     read: ['review'], write: ['review'],
   }

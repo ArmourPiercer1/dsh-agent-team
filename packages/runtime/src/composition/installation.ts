@@ -47,7 +47,11 @@ export async function productSpace(host: ManagedHost, runtime: TeamRuntime): Pro
         return { revision: state.revision, templates: state.templates,
           members: state.members.map(({ id, template, status }) => ({ id, template, status })) }
       } : undefined,
-      wait: (leader || mayReview(session)) && permits('wait_agent') ? request => channel.wait({ ...request, close: generation.signal }) : undefined,
+      wait: (leader || mayReview(session)) && permits('wait_agent') ? request => session.delivery.wait({
+        timeoutMs: request.timeoutMs,
+        ...(request.abort ? { abort: request.abort } : {}),
+        close: generation.signal,
+      }) : undefined,
       ask: ask ? (input, signal) => askShell(space.live(channel), runtime.installation, input, signal) : undefined,
       skillStatus: skillTool('team_skill_status')
         ? () => space.skillStatus(skillTarget, generation.allowed)
@@ -62,7 +66,7 @@ export async function productSpace(host: ManagedHost, runtime: TeamRuntime): Pro
         ? input => space.memberSkillChange(skillTarget, input, input.expectedRevision, generation.allowed, skillActor)
         : undefined,
     }, spec => define(spec), generation.allowed)
-  })
+  }, post)
   return space
 }
 

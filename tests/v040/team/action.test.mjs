@@ -52,8 +52,11 @@ test('Terminal review wakes a waiting Leader and binds the decision to the curre
     async function submit() {
       const waiting = callTool(ctx, leader, 'wait_agent', { timeout_ms: 3000 })
       const pending = ask(member, request)
-      const wake = await waiting
-      assert.deepEqual(JSON.parse(wake.value), { reason: 'approval', message: null, cursor: 0 })
+      const wake = JSON.parse((await waiting).value)
+      assert.equal(wake.reason, 'message')
+      assert.equal(wake.messages.length, 1)
+      assert.equal(wake.messages[0].status, 'delivered')
+      assert.match(wake.messages[0].body, /^Team approval request /)
       const { reviews } = await rpc('show', target)
       assert.equal(reviews.pendingCount, 1)
       const row = reviews.pending[0]

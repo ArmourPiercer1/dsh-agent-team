@@ -145,13 +145,17 @@ test('Team creation, view and member recovery use the same durable links and pre
     assert.equal(owner.result(first.work).result,'examined')
     assert.equal(recipient.result(first.work).result,'examined')
     const sent = await owner.send('invocation-5',link.member,'one more')
-    assert.equal(sent.status,'delivered')
-    assert.equal(posts.length,2)
-    assert.equal(posts[1].id,link.sessionId)
-    assert.match(posts[1].text,/one more/)
-    assert.equal(recipient.inbox(0).messages[0].status,'delivered')
+    assert.equal(sent.status,'queued')
+    assert.equal(posts.length,1)
+    let delivered
+    for (const deadline = Date.now() + 3000; Date.now() < deadline;) {
+      delivered = recipient.inbox(0).messages.find(message => message.id === sent.id)
+      if (delivered?.status === 'delivered') break
+      await new Promise(resolve => setTimeout(resolve, 10))
+    }
+    assert.equal(delivered?.status,'delivered')
     assert.equal((await owner.send('invocation-5',link.member,'one more')).status,'delivered')
-    assert.equal(posts.length,2)
+    assert.equal(posts.length,1)
     const currentAccess = resumed.access.generation()
     await assert.rejects(owner.change(link.member,'team_revoke_permission',{
       expectedRevision:currentAccess.binding.context.revision, key:currentAccess.binding.key, action:'read', value:{allow:['.']},
