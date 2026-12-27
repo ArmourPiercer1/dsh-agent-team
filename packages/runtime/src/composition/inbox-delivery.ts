@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { Agent } from '@dsh-agent-team/dsh-adapter'
+import type { Agent, AgentInputMessage } from '@dsh-agent-team/dsh-adapter'
 import type { ClaimReceipt, Message, MessageOutcomeStatus, MessageService } from '@dsh-agent-team/runtime/application/messages'
 import { isRecord } from './config.ts'
 import type { Signals } from './signals.ts'
@@ -13,9 +13,24 @@ export type InboxWaitRequest = Readonly<{
   close?: AbortSignal
 }>
 
+export type HostInboxMessage = Readonly<{
+  origin: 'host'
+  id: string
+  sender: string
+  recipient: string
+  body: string
+  status: 'delivered'
+}>
+
+export type InboxWaitMessage = Message | HostInboxMessage
+
+export type InboxPendingCounts = Readonly<{ host: number; team: number }>
+
 export type InboxWaitOutcome = Readonly<{
   reason: InboxWaitReason
-  messages: readonly Message[]
+  messages: readonly InboxWaitMessage[]
+  /** Items still waiting after this outcome, across host inbox and Team mailbox. */
+  pending: InboxPendingCounts
 }>
 
 export type InboxDelivery = Readonly<{
@@ -23,6 +38,7 @@ export type InboxDelivery = Readonly<{
   kick(): void
   stop(): void
   wait(request: InboxWaitRequest): Promise<InboxWaitOutcome>
+  counts(): InboxPendingCounts
 }>
 
 type DeliveryOptions = Readonly<{
@@ -31,6 +47,8 @@ type DeliveryOptions = Readonly<{
   signals: Pick<Signals, 'subscribe' | 'timer'>
   post: Post
   ready(): boolean
+  /** Whether a claimed item is still worth delivering; false retires it as stale. */
+  live?(message: Message): boolean
 }>
 
 type Waiter = {
@@ -41,7 +59,7 @@ type Waiter = {
 
 const MAX_TIMEOUT = 2_147_483_647
 const CLAIM_LIMIT = 100
-const ZERO_MESSAGES: readonly Message[] = Object.freeze([])
+const ZERO_MESSAGES: readonly InboxWaitMessage[] = Object.freeze([])
 
 function signalOf(value: unknown): AbortSignal | undefined {
   if (value === undefined) return undefined
@@ -65,6 +83,46 @@ function statusOf(agent: Agent): 'idle' | 'running' | undefined {
   return agent.status === 'idle' || agent.status === 'running' ? agent.status : undefined
 }
 
+function sourceKind(message: AgentInputMessage): string | undefined {
+  try {
+    const source: unknown = Reflect.get(message, 'source')
+    if (typeof source !== 'object' || source === null) return undefined
+    const kind: unknown = Reflect.get(source, 'kind')
+    return typeof kind === 'string' && kind.length > 0 ? kind : undefined
+  } catch {
+    return undefined
+  }
+}
+
+function ownInput(message: AgentInputMessage): boolean {
+  return sourceKind(message) === 'plugin:dsh-agent-team'
+}
+
+function inputText(message: AgentInputMessage): string {
+  const blocks: unknown = message.content
+  if (!Array.isArray(blocks)) return ''
+  const texts: string[] = []
+  for (const block of blocks) {
+    if (typeof block !== 'object' || block === null || Array.isArray(block)) return JSON.stringify(message.content ?? [])
+    const type: unknown = Reflect.get(block, 'type')
+    const text: unknown = Reflect.get(block, 'text')
+    if (type !== 'text' || typeof text !== 'string') return JSON.stringify(message.content ?? [])
+    texts.push(text)
+  }
+  return texts.join('\n')
+}
+
+function hostInput(message: AgentInputMessage, recipient: string): HostInboxMessage {
+  return Object.freeze({
+    origin: 'host',
+    id: message.id,
+    sender: sourceKind(message) ?? 'host',
+    recipient,
+    body: inputText(message),
+    status: 'delivered',
+  })
+}
+
 function render(messages: readonly Message[]): string {
   return JSON.stringify(messages.map(({ id, sequence, sender, recipient, body }) => ({
     id, sequence, sender, recipient, body,
@@ -86,7 +144,21 @@ export function createInboxDelivery(options: DeliveryOptions): InboxDelivery {
   const subscriptions: (() => void)[] = []
   let started = false, stopped = false, pumping = false, scheduled = false, idleArmed = false, idleSent = false
 
-  function settle(waiter: Waiter, reason: InboxWaitReason, batch: readonly Message[] = ZERO_MESSAGES): void {
+  function counts(): InboxPendingCounts {
+    if (stopped) return Object.freeze({ host: 0, team: 0 })
+    let team = 0
+    try {
+      const view = messages.query({ afterSequence: Number.MAX_SAFE_INTEGER, limit: 1 })
+      team = view.counts.queued
+    } catch {}
+    return Object.freeze({ host: pendingNative().length, team })
+  }
+
+  function outcome(reason: InboxWaitReason, batch: readonly InboxWaitMessage[] = ZERO_MESSAGES): InboxWaitOutcome {
+    return Object.freeze({ reason, messages: Object.freeze([...batch]), pending: counts() })
+  }
+
+  function settle(waiter: Waiter, reason: InboxWaitReason, batch: readonly InboxWaitMessage[] = ZERO_MESSAGES): void {
     if (waiter.settled) return
     waiter.settled = true
     while (waiter.stops.length > 0) {
@@ -95,7 +167,7 @@ export function createInboxDelivery(options: DeliveryOptions): InboxDelivery {
     }
     const index = waiters.indexOf(waiter)
     if (index >= 0) waiters.splice(index, 1)
-    waiter.resolve(Object.freeze({ reason, messages: Object.freeze([...batch]) }))
+    waiter.resolve(outcome(reason, batch))
   }
 
   function hasQueued(): boolean {
@@ -109,8 +181,38 @@ export function createInboxDelivery(options: DeliveryOptions): InboxDelivery {
     return claim.messages.length === 0 ? undefined : claim
   }
 
-  function record(claim: ClaimReceipt, status: MessageOutcomeStatus, detail?: string): readonly Message[] {
-    return messages.recordOutcomes(claim.messages.map(message => ({
+  function pendingNative(): readonly AgentInputMessage[] {
+    const inbox = agent.inbox
+    if (inbox === undefined) return []
+    try {
+      return [...inbox.nextTurn, ...inbox.nextStep].filter(message => !ownInput(message))
+    } catch {
+      return []
+    }
+  }
+
+  function takeNative(): AgentInputMessage[] {
+    const inbox = agent.inbox
+    if (inbox === undefined) return []
+    let pending: readonly AgentInputMessage[]
+    try { pending = [...inbox.nextTurn, ...inbox.nextStep] } catch { return [] }
+    const seen = new Set<string>()
+    const taken: AgentInputMessage[] = []
+    for (const message of pending) {
+      if (seen.has(message.id) || ownInput(message)) continue
+      seen.add(message.id)
+      try {
+        if (inbox.remove(message.id)) taken.push(message)
+      } catch {}
+    }
+    return taken
+  }
+
+  type OutcomeEntry = Readonly<{ message: Message; status: MessageOutcomeStatus; detail?: string }>
+
+  function recordEntries(claim: ClaimReceipt, entries: readonly OutcomeEntry[]): readonly Message[] {
+    if (entries.length === 0) return []
+    return messages.recordOutcomes(entries.map(({ message, status, detail }) => ({
       id: message.id,
       status,
       claimId: claim.claimId,
@@ -118,6 +220,22 @@ export function createInboxDelivery(options: DeliveryOptions): InboxDelivery {
       ...(detail === undefined ? {} : { detail }),
     })))
   }
+
+  function partition(claim: ClaimReceipt): { live: Message[]; stale: Message[] } {
+    const live: Message[] = [], stale: Message[] = []
+    for (const message of claim.messages) {
+      let keep = true
+      if (options.live !== undefined) {
+        try { keep = options.live(message) !== false } catch { keep = true }
+      }
+      if (keep) live.push(message)
+      else stale.push(message)
+    }
+    return { live, stale }
+  }
+
+  const staleEntries = (stale: readonly Message[]): OutcomeEntry[] =>
+    stale.map(message => ({ message, status: 'failed', detail: 'stale-approval' }))
 
   function armIdle(): void {
     if (idleArmed || stopped) return
@@ -132,23 +250,41 @@ export function createInboxDelivery(options: DeliveryOptions): InboxDelivery {
     )
   }
 
-  function inject(claim: ClaimReceipt): void {
-    let sent: 'submitted' | 'offline' | 'unknown'
-    try {
-      sent = post(agent, render(claim.messages), () => ready())
-    } catch {
-      sent = 'unknown'
-    }
-    try {
-      if (sent === 'submitted') {
-        record(claim, 'delivered')
-        idleSent = true
-      } else if (sent === 'offline') {
-        messages.release({ claimId: claim.claimId, fence: claim.fence })
-      } else {
-        record(claim, 'unknown', 'host-unconfirmed')
+  function injectIdle(): void {
+    for (;;) {
+      const claim = claimBatch()
+      if (claim === undefined) return
+      const { live, stale } = partition(claim)
+      if (live.length === 0) {
+        try { recordEntries(claim, staleEntries(stale)) } catch { return }
+        continue
       }
-    } catch {}
+      let sent: 'submitted' | 'offline' | 'unknown'
+      try {
+        sent = post(agent, render(live), () => ready())
+      } catch {
+        sent = 'unknown'
+      }
+      try {
+        if (sent === 'submitted') {
+          recordEntries(claim, [
+            ...live.map(message => ({ message, status: 'delivered' as const })),
+            ...staleEntries(stale),
+          ])
+          idleSent = true
+        } else if (sent === 'offline') {
+          // Nothing was handed to the host; release the whole claim, including
+          // stale items, so the mailbox head can retry as a new batch.
+          messages.release({ claimId: claim.claimId, fence: claim.fence })
+        } else {
+          recordEntries(claim, [
+            ...live.map(message => ({ message, status: 'unknown' as const, detail: 'host-unconfirmed' })),
+            ...staleEntries(stale),
+          ])
+        }
+      } catch {}
+      return
+    }
   }
 
   function pump(): void {
@@ -158,10 +294,29 @@ export function createInboxDelivery(options: DeliveryOptions): InboxDelivery {
     try {
       while (waiters.length > 0 && ready()) {
         const claim = claimBatch()
-        if (claim === undefined) break
+        const native = takeNative()
+        if (claim === undefined && native.length === 0) break
+        let team: readonly Message[] = []
+        if (claim !== undefined) {
+          const { live, stale } = partition(claim)
+          if (live.length > 0) {
+            const recorded = recordEntries(claim, [
+              ...live.map(message => ({ message, status: 'delivered' as const })),
+              ...staleEntries(stale),
+            ])
+            team = recorded.slice(0, live.length)
+          } else if (stale.length > 0) {
+            recordEntries(claim, staleEntries(stale))
+            continue
+          }
+        }
+        if (team.length === 0 && native.length === 0) continue
         const waiter = waiters[0]
         if (waiter === undefined) break
-        const delivered = record(claim, 'delivered')
+        const delivered: InboxWaitMessage[] = [
+          ...native.map(message => hostInput(message, agent.session.id)),
+          ...team,
+        ]
         settle(waiter, 'message', delivered)
         served = true
       }
@@ -180,8 +335,10 @@ export function createInboxDelivery(options: DeliveryOptions): InboxDelivery {
         else return
       }
       if (status === 'idle') {
-        const claim = claimBatch()
-        if (claim !== undefined) inject(claim)
+        // Native host/user turns still queued in DSH own that next turn; do
+        // not inject a Team batch ahead of or on top of them.
+        if (pendingNative().length > 0) return
+        injectIdle()
         return
       }
       if (status === 'running' && hasQueued()) armIdle()
@@ -219,6 +376,18 @@ export function createInboxDelivery(options: DeliveryOptions): InboxDelivery {
       })
       if (typeof stop === 'function') subscriptions.push(stop)
     } catch {}
+    try {
+      const stop = agent.ctx.on('agent/inbox/inserted', (payload: unknown) => {
+        const message = typeof payload === 'object' && payload !== null ? Reflect.get(payload, 'message') : undefined
+        if (typeof message !== 'object' || message === null) return
+        const native = message as AgentInputMessage
+        if (ownInput(native)) return
+        // Remove/consume before the host's wake path starts a queued turn.
+        if (waiters.length > 0) pump()
+        schedule()
+      })
+      if (typeof stop === 'function') subscriptions.push(stop)
+    } catch {}
     schedule()
   }
 
@@ -240,7 +409,7 @@ export function createInboxDelivery(options: DeliveryOptions): InboxDelivery {
     }
     const abort = signalOf(request.abort)
     const close = signalOf(request.close)
-    if (stopped) return Promise.resolve(Object.freeze({ reason: 'closed', messages: ZERO_MESSAGES }))
+    if (stopped) return Promise.resolve(outcome('closed'))
     return new Promise<InboxWaitOutcome>(resolve => {
       const waiter: Waiter = { resolve, settled: false, stops: [] }
       waiters.push(waiter)
@@ -266,5 +435,5 @@ export function createInboxDelivery(options: DeliveryOptions): InboxDelivery {
     })
   }
 
-  return Object.freeze({ start, kick: schedule, stop, wait })
+  return Object.freeze({ start, kick: schedule, stop, wait, counts })
 }

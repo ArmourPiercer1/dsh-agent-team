@@ -85,6 +85,7 @@ test('Team creation, view and member recovery use the same durable links and pre
     assert.equal(leader.channel.team().members.length, 1)
     const status = await callTool(ctx, leader.agent, 'team_status', {})
     assert.equal(JSON.parse(status.value).members[0].id,link.member)
+    assert.deepEqual(JSON.parse(status.value).pendingInbox, { host: 0, team: 0 })
     assert.ok((await callTool(ctx, member.agent, 'team_status', {})).isError)
     assert.equal(await space.open(entry, current, link.member), member)
     await assert.rejects(space.hire(member, 'researcher', current))

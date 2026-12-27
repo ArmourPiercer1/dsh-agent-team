@@ -32,7 +32,7 @@ test('leader wait_agent consumes ordered Team inbox items and team_inbox preserv
     assert.equal((await callTool(ctx, member.agent, 'wait_agent', { timeout_ms: 5 })).isError, true)
 
     assert.deepEqual(await inbox(member.agent), { messages: [], counts: { queued: 0, claimed: 0, delivered: 0, failed: 0, unknown: 0 } })
-    assert.deepEqual(await wait({ timeout_ms: 5 }), { reason: 'timeout', messages: [] })
+    assert.deepEqual(await wait({ timeout_ms: 5 }), { reason: 'timeout', messages: [], pending: { host: 0, team: 0 } })
 
     const bodies = Array.from({ length: 24 }, (_, index) => `item-${String(index).padStart(2, '0')}`)
     const pending = wait({ timeout_ms: 5000 })
@@ -58,7 +58,7 @@ test('leader wait_agent consumes ordered Team inbox items and team_inbox preserv
     const afterTwelve = await inbox(leader.agent, first.messages[11].sequence)
     assert.deepEqual(afterTwelve.messages.map(message => message.id), first.messages.slice(12).map(message => message.id))
 
-    assert.deepEqual(await wait({ timeout_ms: 20 }), { reason: 'timeout', messages: [] })
+    assert.deepEqual(await wait({ timeout_ms: 20 }), { reason: 'timeout', messages: [], pending: { host: 0, team: 0 } })
     assert.deepEqual((await inbox(leader.agent)).counts, { queued: 0, claimed: 0, delivered: 24, failed: 0, unknown: 0 })
   })
 })

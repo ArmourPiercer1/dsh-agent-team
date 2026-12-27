@@ -9,6 +9,18 @@ export type HostScope = {
   on(event:string, callback:(...args:unknown[])=>unknown):unknown
   plugin?: (module: unknown, config?: unknown) => unknown
 }
+export type AgentInputMessage = Readonly<{
+  id: string
+  content: readonly unknown[]
+  source?: Readonly<{ kind?: string }>
+}>
+
+export type AgentInbox = Readonly<{
+  readonly nextTurn: readonly AgentInputMessage[]
+  readonly nextStep: readonly AgentInputMessage[]
+  remove(id: string): boolean
+}>
+
 export type Agent = Readonly<{
   id:string; ctx:HostScope
   session:{id:string; header:{cwd?:string; agentPreset?:string}}
@@ -16,6 +28,8 @@ export type Agent = Readonly<{
   status?: 'idle' | 'running'
   /** Resolve when the mounted DSH agent next reaches quiescence. */
   whenIdle?(): Promise<void>
+  /** Durable host/user steering inbox, when exposed by the mounted DSH agent. */
+  inbox?: AgentInbox
 }>
 export type Execution = Readonly<{agent:Agent; name:string; host?:unknown; definition?:unknown; signal?:AbortSignal}>
 export type WorkspaceRoot = Readonly<{ path:string; sessionIds:readonly string[] }>

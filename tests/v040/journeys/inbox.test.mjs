@@ -37,7 +37,7 @@ test('A batched Team inbox delivery consumes every ordered item once and survive
     assert.deepEqual(delivered.counts, { queued: 0, claimed: 0, delivered: 24, failed: 0, unknown: 0 })
     const later = await callTool(ctx, leader.agent, 'wait_agent', { timeout_ms: 20 })
     assert.equal(later.isError, false, JSON.stringify(later))
-    assert.deepEqual(JSON.parse(later.value), { reason: 'timeout', messages: [] })
+    assert.deepEqual(JSON.parse(later.value), { reason: 'timeout', messages: [], pending: { host: 0, team: 0 } })
 
     const entry = leader.record.entry
     await stop()
@@ -53,7 +53,7 @@ test('A batched Team inbox delivery consumes every ordered item once and survive
       assert.deepEqual(restored.counts, { queued: 0, claimed: 0, delivered: 24, failed: 0, unknown: 0 })
       const noReplay = await callTool(recovered.ctx, participant.agent, 'wait_agent', { timeout_ms: 20 })
       assert.equal(noReplay.isError, false, JSON.stringify(noReplay))
-      assert.deepEqual(JSON.parse(noReplay.value), { reason: 'timeout', messages: [] })
+      assert.deepEqual(JSON.parse(noReplay.value), { reason: 'timeout', messages: [], pending: { host: 0, team: 0 } })
     } finally {
       await recovered.stop()
     }

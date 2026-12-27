@@ -1,5 +1,7 @@
 import type { ApprovalQueries, Summary } from '@dsh-agent-team/runtime/application/approval-queries'
 import type { ActiveSession } from './active-session.ts'
+import type { Signals } from './signals.ts'
+import type { Message } from '@dsh-agent-team/runtime/application/messages'
 
 const PREFIX = 'team-approval-request:'
 const MAX_ID = 512
@@ -51,5 +53,33 @@ export function notifyApprovalQueries(
       // A stale requester session or a recipient that left the roster must not
       // break the reviewer's watcher. The approval ledger remains authoritative.
     }
+  }
+}
+
+/**
+ * Whether a mailbox item is still actionable. Non-approval messages are always
+ * live; a deterministic approval notice is retired once its approval is no
+ * longer pending at the recorded revision.
+ */
+export function approvalNoticeLive(
+  repository: Signals['repository'],
+  message: Pick<Message, 'id'>,
+): boolean {
+  const id = message.id
+  if (!id.startsWith(PREFIX)) return true
+  const rest = id.slice(PREFIX.length)
+  const at = rest.lastIndexOf(':')
+  if (at <= 0) return false
+  const approvalId = rest.slice(0, at)
+  const revision = Number(rest.slice(at + 1))
+  if (!Number.isSafeInteger(revision) || revision < 1) return false
+  try {
+    return repository.transaction(tx => {
+      const row = tx.approval(approvalId)
+      return row !== null && row.status === 'pending' && row.revision === revision
+    })
+  } catch {
+    // A transient or disposing repository must not silently discard a notice.
+    return true
   }
 }

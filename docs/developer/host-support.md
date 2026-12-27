@@ -16,7 +16,7 @@ DSH 0.3.0-rc.1 的 `headless` profile 不提供 `workspaceRegistry`、`webServer
 
 ## Team 入站消息的即时注入
 
-发给 Leader 或成员的消息、进度、完成通知与审批请求使用同一个持久邮箱，并按接收者状态即时交付：`wait_agent` 等待中直接领取并结束等待，空闲时作为宿主消息注入，运行中保留到下一次等待或空闲。交付后从待投递范围移除但保留 `team_inbox` 历史；细节、顺序与中断边界见[入站消息与状态投递](team-inbox.md)。
+发给 Leader 或成员的消息、进度、完成通知与审批请求使用同一个持久邮箱，并按接收者状态即时交付：`wait_agent` 等待中直接领取并结束等待，空闲时作为宿主消息注入，运行中保留到下一次等待或空闲。等待也会立即消费宿主原生 inbox 中待处理的用户/子代理 steering 消息，并通过 `pending` 与 `team_status.pendingInbox` 显示剩余积压。交付后从待投递范围移除但保留 `team_inbox` 历史；细节、顺序与中断边界见[入站消息与状态投递](team-inbox.md)。
 
 ## 复验导出
 

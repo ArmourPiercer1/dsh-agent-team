@@ -45,7 +45,8 @@ export async function productSpace(host: ManagedHost, runtime: TeamRuntime): Pro
         const state = channel.team()
         if (!state) throw new Error('Team unavailable')
         return { revision: state.revision, templates: state.templates,
-          members: state.members.map(({ id, template, status }) => ({ id, template, status })) }
+          members: state.members.map(({ id, template, status }) => ({ id, template, status })),
+          pendingInbox: session.delivery.counts() }
       } : undefined,
       wait: (leader || mayReview(session)) && permits('wait_agent') ? request => session.delivery.wait({
         timeoutMs: request.timeoutMs,

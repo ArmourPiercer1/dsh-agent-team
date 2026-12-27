@@ -96,7 +96,7 @@ function catalog(operations: Operations): Operation[] {
   if (wait)
     result.push({
       name: 'wait_agent',
-      description: 'Wait for Team inbox items. Pending items are returned immediately in arrival order, and new items end the wait immediately. Each returned item is consumed from the pending inbox and will not be delivered twice.',
+      description: 'Wait for Team inbox items or host steering messages. Pending items are returned immediately in arrival order, and new items end the wait immediately. Returned Team items are consumed from the pending inbox and will not be delivered twice; pending counts show items left waiting.',
       parameters: {
         timeout_ms: { type: 'integer', description: 'Milliseconds to wait, 1 to 120000. Defaults to 30000.' },
       },

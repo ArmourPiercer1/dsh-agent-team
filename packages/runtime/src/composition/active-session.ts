@@ -12,6 +12,7 @@ import type { TeamScope } from './team-policy.ts'
 import type { TeamRecord } from './team-record.ts'
 import { resolveExternalTools } from './declared-tools.ts'
 import { createInboxDelivery, type InboxDelivery } from './inbox-delivery.ts'
+import { approvalNoticeLive } from './approval-notice.ts'
 import type { Post } from './turn.ts'
 
 export type Collaboration = Readonly<{
@@ -83,6 +84,7 @@ export function prepareSession(
     signals,
     post,
     ready: () => access !== undefined && access.ready() && current(),
+    live: message => approvalNoticeLive(signals.repository, message),
   })
   const collaboration: Collaboration = Object.freeze({ agent, record, channel, pending, signals, delivery })
   const scope = {
