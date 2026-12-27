@@ -11,7 +11,7 @@ import { createWorkService } from '@dsh-agent-team/runtime/application/work'
 import { prepareSession, templateOf, type ActiveSession, type Definitions } from './active-session.ts'
 import { readSkillStatus, setSkillLibrary, removeSkillLibrary, changeMemberSkill, initialMemberSkillEntries, skillTemplatePolicies, SkillError, type SkillActor } from '@dsh-agent-team/runtime/application/skills'
 import { decodeBlueprint } from '@dsh-agent-team/domain'
-import { verifySkillLibrary } from './skill-binding.ts'
+import { verifySkillLibrary, verifySkillLibraries } from './skill-binding.ts'
 import { createAgent, resumeAgent, type ManagedAgent, type ManagedHost } from './agents.ts'
 import { isRecord, type TeamRuntime } from './config.ts'
 import { createTeamDirectory } from './directory.ts'
@@ -260,7 +260,7 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     if (decoded.version >= 8) {
       const libraries = decoded.data.skillLibraries
       if (Array.isArray(libraries)) {
-        for (const library of libraries) await verifySkillLibrary(library as { id: string; path: string; skills: readonly { name: string; hash: string }[] }, skillPath)
+        await verifySkillLibraries(libraries as { id: string; path: string; skills: readonly { name: string; hash: string }[] }[], skillPath)
       }
     }
     const leader = plan.preview.templates.find(t => t.role === 'leader')
@@ -310,10 +310,9 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     const plan = await planTeam(host, record.blueprint.source, record.plan)
     check(valid)
     if (record.blueprint.version >= 8) {
-      for (const requirement of initialMemberSkillEntries(record.blueprint, template, skillPath)) {
-        await verifySkillLibrary({ id: requirement.library, path: requirement.path, skills: [{ name: requirement.name, hash: requirement.hash }] }, skillPath)
-        check(valid)
-      }
+      await verifySkillLibraries(initialMemberSkillEntries(record.blueprint, template, skillPath)
+        .map(requirement => ({ id: requirement.library, path: requirement.path, skills: [{ name: requirement.name, hash: requirement.hash }] })), skillPath)
+      check(valid)
     }
     const sessionId = randomUUID()
     const managed = await createAgent(host, runtime.registration, () => undefined, {

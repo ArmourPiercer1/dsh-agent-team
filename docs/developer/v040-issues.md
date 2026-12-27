@@ -162,3 +162,10 @@
 | --- | --- | --- |
 | 长任务成员 provider 上下文超限 | `v040-r1075-context-error` | 真实 Team 成员模型以 provider 上下文超限错误结束时，Team 把 RUNNING 工作结算为包含 `failed: true`、`code: CONTEXT_WINDOW_EXCEEDED` 的结果，把成员置为 SETTLED，并向 Leader 邮箱发送含 work ID 的停止通知；`team_collect` 能取回该失败结果。 |
 | 上下文错误识别 | `v040-r1075-context-classifier` | 例如 `400: This model's maximum context length is ...` 的原始 provider 文本及结构化上下文错误会被识别；普通网络错误不触发工作结算。Team 不改写宿主模型容量或 compaction；Leader 自身错误和自动替代成员不在本次结算范围内。 |
+
+## 技能库校验错误定位（#1076）
+
+| 来源 | 验收场景 | 已核对的范围与限制 |
+| --- | --- | --- |
+| 78 个技能中 20 个坏技能时创建只返回 `SKILL_CONTENT_INVALID` | `v040-r1076-skill-diagnostics` | 创建 v8 团队时收集所有技能库的坏条目；HTTP 409 返回 `SKILL_CONTENT_INVALID`、首个条目的顶层 `library`/`skill`/`kind`/`reason`，以及完整 `failures` 列表；`kind` 为 `missing_file`、`hash_mismatch` 或 `frontmatter_invalid`。客户端显示条数、library/技能名、kind 与原因，且不含宿主路径或栈。 |
+| 安全边界 | `v040-r1076-skill-diagnostics-safe` | 仅显式 `SkillContentError` 的明细会进入 HTTP；每个字段与列表长度受限，伪造的错误只保留通用错误码。错误文案说明 frontmatter 约束（`name` 等于目录名，`description` 非空字符串，含冒号的 YAML 值需加引号）。仍不提供创建前的技能预览校验；技能库路径/宿主栈不返回。 |

@@ -1,4 +1,5 @@
 import type { Host } from '@dsh-agent-team/dsh-adapter'
+import { SkillContentError } from '@dsh-agent-team/runtime/application/skills'
 import { isRecord } from './config.ts'
 
 type Peer = Readonly<{ principal?: { kind: string }; interactions?: string; signal?: AbortSignal }>
@@ -24,6 +25,10 @@ const limit = 1024 * 1024
 const BLUEPRINT_CODE = /^[A-Z][A-Z0-9_]{0,63}$/
 const BLUEPRINT_PATH_LIMIT = 200
 const BLUEPRINT_MESSAGE_LIMIT = 400
+const SKILL_KINDS = new Set(['missing_file', 'hash_mismatch', 'frontmatter_invalid'])
+const SKILL_FAILURE_LIMIT = 256
+const SKILL_LIBRARY_LIMIT = 128
+const SKILL_REASON_LIMIT = 600
 
 function boundedText(value: unknown, max: number): string | undefined {
   if (typeof value !== 'string') return undefined
@@ -46,6 +51,27 @@ function blueprintFailure(error: unknown): Readonly<{ code: string; path: string
     const message = boundedText(error.message, BLUEPRINT_MESSAGE_LIMIT)
     if (code === undefined || path === undefined || message === undefined) return undefined
     return { code, path, message }
+  } catch {
+    return undefined
+  }
+}
+
+// Skill verification failures are structured and bounded before they leave
+// the runtime. Only the explicit SkillContentError carries these fields;
+// arbitrary SkillError details and stacks stay out of the HTTP response.
+function skillFailure(error: unknown): readonly Readonly<{ library: string; skill: string; kind: string; reason: string }>[] | undefined {
+  try {
+    if (!(error instanceof SkillContentError) || !Array.isArray(error.failures) || error.failures.length === 0) return undefined
+    const failures: Readonly<{ library: string; skill: string; kind: string; reason: string }>[] = []
+    for (const item of error.failures.slice(0, SKILL_FAILURE_LIMIT)) {
+      const library = boundedText(item.library, SKILL_LIBRARY_LIMIT)
+      const skill = boundedText(item.skill, SKILL_LIBRARY_LIMIT)
+      const kind = item.kind
+      const reason = boundedText(item.reason, SKILL_REASON_LIMIT)
+      if (library === undefined || skill === undefined || reason === undefined || !SKILL_KINDS.has(kind)) return undefined
+      failures.push({ library, skill, kind, reason })
+    }
+    return failures.length === 0 ? undefined : failures
   } catch {
     return undefined
   }
@@ -124,6 +150,8 @@ export function registerTeamHttp(host: Host, dispatch: Dispatch, ready: () => bo
         send(200, { value })
       } catch (error) {
         if (!current()) return deny()
+        const skill = skillFailure(error)
+        if (skill) return send(409, { error: 'SKILL_CONTENT_INVALID', ...skill[0], failures: skill })
         const blueprint = blueprintFailure(error)
         if (blueprint) return send(409, { error: 'TEAM_BLUEPRINT_INVALID', ...blueprint })
         const code = error instanceof Error && typeof (error as unknown as { code?: unknown }).code === 'string'
