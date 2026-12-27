@@ -3,7 +3,7 @@ import { lstat, readFile, realpath } from 'node:fs/promises'
 import { dirname, join, sep } from 'node:path'
 import { parseDocument } from 'yaml'
 import type { Agent, SkillBinding, SkillDefinition, SkillSummary } from '@dsh-agent-team/dsh-adapter'
-import { effectiveSkillMounts, normalizeSkillLibraryInput, SkillError, type RuntimeSkillMount } from '@dsh-agent-team/runtime/application/skills'
+import { effectiveSkillMounts, normalizeSkillLibraryInput, SkillContentError, type RuntimeSkillMount, type SkillContentFailure, type SkillContentFailureKind } from '@dsh-agent-team/runtime/application/skills'
 import { readTeam } from './team-record.ts'
 import type { TeamOperations } from './config.ts'
 
@@ -24,57 +24,102 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return proto === Object.prototype || proto === null
 }
 
-function parseSkill(text: string, expectedName: string): Parsed | undefined {
+function safeReason(value: string): string {
+  const text = value.replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').replace(/\s+/g, ' ').trim()
+  return text.length <= 300 ? text : text.slice(0, 299) + '…'
+}
+
+function parseReason(error: unknown, fallback: string): string {
+  try {
+    if (error instanceof Error && typeof error.message === 'string') return safeReason(error.message)
+    if (typeof error === 'string') return safeReason(error)
+  } catch {}
+  return fallback
+}
+
+function parseSkill(text: string, expectedName: string): { ok: true; parsed: Parsed } | { ok: false; reason: string } {
   const lines = text.replace(/\r\n?/g, '\n').split('\n')
-  if (lines[0] !== '---') return undefined
+  if (lines[0] !== '---') return { ok: false, reason: 'SKILL.md must start with YAML frontmatter ("---")' }
   const close = lines.indexOf('---', 1)
-  if (close < 0) return undefined
+  if (close < 0) return { ok: false, reason: 'YAML frontmatter is missing its closing "---"' }
   let document
   try {
     document = parseDocument(lines.slice(1, close).join('\n'), { strict: true, uniqueKeys: true, merge: false })
-  } catch { return undefined }
-  if (document.errors.length > 0) return undefined
+  } catch (error) {
+    return { ok: false, reason: `invalid YAML frontmatter: ${parseReason(error, 'parse failed')}` }
+  }
+  if (document.errors.length > 0) {
+    return { ok: false, reason: `invalid YAML frontmatter: ${safeReason(document.errors[0].message)}` }
+  }
   let fields: unknown
-  try { fields = document.toJS({ maxAliasCount: 0 }) } catch { return undefined }
-  if (!isRecord(fields)) return undefined
-  if (fields.name !== expectedName) return undefined
-  if (typeof fields.description !== 'string' || fields.description.length === 0) return undefined
-  if (fields.whenToUse !== undefined && typeof fields.whenToUse !== 'string') return undefined
+  try { fields = document.toJS({ maxAliasCount: 0 }) } catch (error) {
+    return { ok: false, reason: `invalid YAML frontmatter: ${parseReason(error, 'decode failed')}` }
+  }
+  if (!isRecord(fields)) return { ok: false, reason: 'frontmatter must be a YAML mapping' }
+  if (fields.name !== expectedName) {
+    return {
+      ok: false,
+      reason: `frontmatter name ${JSON.stringify(fields.name)} must equal directory name ${JSON.stringify(expectedName)}`,
+    }
+  }
+  if (typeof fields.description !== 'string' || fields.description.length === 0) {
+    return { ok: false, reason: 'frontmatter description must be a non-empty string' }
+  }
+  if (fields.whenToUse !== undefined && typeof fields.whenToUse !== 'string') {
+    return { ok: false, reason: 'frontmatter whenToUse must be a string when present' }
+  }
   const disable = fields['disable-model-invocation']
   const user = fields['user-invocable']
-  if (disable !== undefined && typeof disable !== 'boolean') return undefined
-  if (user !== undefined && typeof user !== 'boolean') return undefined
+  if (disable !== undefined && typeof disable !== 'boolean') {
+    return { ok: false, reason: 'frontmatter disable-model-invocation must be a boolean when present' }
+  }
+  if (user !== undefined && typeof user !== 'boolean') {
+    return { ok: false, reason: 'frontmatter user-invocable must be a boolean when present' }
+  }
   const invocation = Object.freeze({ modelInvocable: disable !== true, userInvocable: user !== false })
   return {
-    name: expectedName,
-    description: fields.description,
-    ...(fields.whenToUse === undefined ? {} : { whenToUse: fields.whenToUse }),
-    invocation,
-    content: lines.slice(close + 1).join('\n'),
+    ok: true,
+    parsed: {
+      name: expectedName,
+      description: fields.description,
+      ...(fields.whenToUse === undefined ? {} : { whenToUse: fields.whenToUse }),
+      invocation,
+      content: lines.slice(close + 1).join('\n'),
+    },
   }
 }
 
-async function readSkill(mount: RuntimeSkillMount): Promise<{ parsed: Parsed; file: string; locator: Locator } | undefined> {
+type SkillRead = { ok: true; parsed: Parsed; file: string; locator: Locator } | { ok: false; failure: SkillContentFailure }
+
+async function readSkill(mount: RuntimeSkillMount): Promise<SkillRead> {
+  const failed = (kind: SkillContentFailureKind, reason: string): SkillRead => ({
+    ok: false,
+    failure: Object.freeze({ library: mount.library, skill: mount.name, kind, reason: safeReason(reason) }),
+  })
   let root: string
-  try { root = await realpath(mount.path) } catch { return undefined }
+  try { root = await realpath(mount.path) } catch { return failed('missing_file', 'skill library directory is missing or inaccessible') }
   const directory = join(root, mount.name)
   const file = join(directory, 'SKILL.md')
   try {
     const dir = await lstat(directory)
-    if (!dir.isDirectory() || dir.isSymbolicLink()) return undefined
+    if (!dir.isDirectory() || dir.isSymbolicLink()) return failed('missing_file', 'skill directory is missing or is not a real directory')
     const info = await lstat(file)
-    if (!info.isFile() || info.isSymbolicLink() || info.size > MAX_BYTES) return undefined
+    if (!info.isFile() || info.isSymbolicLink() || info.size > MAX_BYTES) {
+      return failed('missing_file', 'SKILL.md is missing, is not a regular file, or exceeds 1 MiB')
+    }
     const actual = await realpath(file)
-    if (!actual.startsWith(root + sep)) return undefined
+    if (!actual.startsWith(root + sep)) return failed('missing_file', 'SKILL.md resolves outside the skill library')
     const bytes = await readFile(actual)
-    if (bytes.byteLength > MAX_BYTES) return undefined
+    if (bytes.byteLength > MAX_BYTES) return failed('missing_file', 'SKILL.md exceeds 1 MiB')
     const digest = 'sha256:' + createHash('sha256').update(bytes).digest('hex')
-    if (digest !== mount.hash) return undefined
+    if (digest !== mount.hash) {
+      return failed('hash_mismatch', `sha256 mismatch: expected ${mount.hash}, got ${digest}`)
+    }
     const parsed = parseSkill(bytes.toString('utf8'), mount.name)
-    if (parsed === undefined) return undefined
-    return { parsed, file: actual, locator: { path: actual, name: mount.name, hash: mount.hash } }
+    if (!parsed.ok) return failed('frontmatter_invalid', parsed.reason)
+    return { ok: true, parsed: parsed.parsed, file: actual, locator: { path: actual, name: mount.name, hash: mount.hash } }
   } catch {
-    return undefined
+    return failed('missing_file', 'SKILL.md is missing or unreadable')
   }
 }
 
@@ -93,10 +138,28 @@ function summaryOf(parsed: Parsed, locator: Locator): SkillSummary {
 
 export async function verifySkillLibrary(input: { id: string; path: string; skills: readonly { name: string; hash: string }[] }, resolvePath: (path: string) => string = path => path): Promise<void> {
   const normalized = normalizeSkillLibraryInput(input, resolvePath)
+  const failures: SkillContentFailure[] = []
   for (const entry of normalized.skills) {
     const found = await readSkill({ library: normalized.id, name: entry.name, hash: entry.hash, path: normalized.path, revision: 1 })
-    if (found === undefined) throw new SkillError('SKILL_CONTENT_INVALID', `skill content unavailable: ${normalized.id}/${entry.name}`)
+    if (!found.ok) failures.push(found.failure)
   }
+  if (failures.length > 0) throw new SkillContentError(failures)
+}
+
+export async function verifySkillLibraries(
+  libraries: readonly { id: string; path: string; skills: readonly { name: string; hash: string }[] }[],
+  resolvePath: (path: string) => string = path => path,
+): Promise<void> {
+  const failures: SkillContentFailure[] = []
+  for (const library of libraries) {
+    try {
+      await verifySkillLibrary(library, resolvePath)
+    } catch (error) {
+      if (error instanceof SkillContentError) failures.push(...error.failures)
+      else throw error
+    }
+  }
+  if (failures.length > 0) throw new SkillContentError(failures)
 }
 
 export type RuntimeSkillBinding = SkillBinding & Readonly<{ notify(agentId?: string): void }>
@@ -134,7 +197,7 @@ export function createSkillBinding(getOperations: () => TeamOperations | undefin
       const result: SkillSummary[] = []
       for (const mount of await mountsFor(agent)) {
         const skill = await readSkill(mount)
-        if (skill === undefined) continue
+        if (!skill.ok) continue
         result.push(summaryOf(skill.parsed, skill.locator))
       }
       return result
@@ -147,7 +210,7 @@ export function createSkillBinding(getOperations: () => TeamOperations | undefin
       const mount = mounts.find(item => item.name === locator.name && item.hash === locator.hash)
       if (mount === undefined) return undefined
       const skill = await readSkill(mount)
-      if (skill === undefined || skill.file !== locator.path) return undefined
+      if (!skill.ok || skill.file !== locator.path) return undefined
       return {
         ...summaryOf(skill.parsed, skill.locator),
         content: skill.parsed.content,
