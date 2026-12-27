@@ -465,10 +465,10 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     }
   }
 
-  // A provider context rejection ends the member's model turn with an active
-  // work still RUNNING in Team state. Close that work with a durable error
-  // result and tell the Leader, so an exhausted member can be archived or
-  // rotated instead of appearing permanently busy.
+  // A provider context rejection ends the member's model turn. When a work is
+  // still RUNNING in Team state, close it with a durable error result. An
+  // autonomous member may have no assigned work at all, so tell the Leader
+  // about that stop as well instead of leaving the member silently unusable.
   async function agentError(agent: Agent, error: unknown) {
     const failure = contextWindowFailure(error)
     if (!failure) return
@@ -478,11 +478,16 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     const leader = active.record.leader
     const work = createWorkService(active.signals.repository, leader, { current: () => !closed })
     let settled: { work: string } | undefined
+    let idle = false
     for (let attempt = 0; attempt < 3 && !closed; attempt++) {
       const state = work.get()
       if (!state) return
       const member = state.members.find(item => item.id === binding.member)
-      if (!member || member.status !== 'RUNNING' || member.active === undefined) return
+      if (!member) return
+      if (member.status !== 'RUNNING' || member.active === undefined) {
+        idle = true
+        break
+      }
       try {
         work.evolve({
           kind: 'finish', id: binding.member, work: member.active,
@@ -505,12 +510,15 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
         throw cause
       }
     }
-    if (!settled) return
+    if (settled === undefined && !idle) return
+    const detail = settled === undefined
+      ? 'No assigned work was active.'
+      : `Active work ${settled.work} was closed with an error result.`
     try {
       active.channel.messages.submit({
         id: 'context-exhausted:' + randomUUID(),
         recipient: leader.member,
-        body: `Member ${binding.member} stopped: model context window exceeded. Active work ${settled.work} was closed with an error result. Archive this member and use a replacement before retrying. ` + failure.message,
+        body: `Member ${binding.member} stopped: model context window exceeded. ${detail} Archive this member and use a replacement before retrying. ` + failure.message,
       })
     } catch {
       // The work result is durable even if the member mailbox has already ended.
