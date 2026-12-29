@@ -1,0 +1,30 @@
+{
+  "node": "shared-mainline-sync",
+  "actor": "lead",
+  "paths": [
+    "scripts/v040/entrypoints.mjs",
+    "tests/v040/support/entrypoints.selfcheck.mjs"
+  ],
+  "base": "160ddb669f0caf22e531c95f94bd6b275b5ef31f",
+  "upstream": {
+    "shared-mainline-event": "010c3f3648c8408081c7a68728a2dac09b143c9f"
+  },
+  "commit": "69f983ca2cb92b50ceba31693c529d3a13c851cc",
+  "start": "cf33d815d4a12274f7a9b5e7899f5cc702eaff5d",
+  "branch": "codex/v040-formal-sync-event",
+  "verifier": "opencode-go/deepseek-v4.1-flash",
+  "operations": [
+    "Verify the actual synchronized PR merge using the PR merge ref and the new head in the synchronize event."
+  ],
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/entrypoints.selfcheck.mjs",
+      "node --test tests/v040/support/*.selfcheck.mjs",
+      "pnpm v040 check integration"
+    ],
+    "observed": "On #1091 the previous merge SHA was still reported on synchronize. Verified the after field against https://raw.githubusercontent.com/octokit/webhooks/main/payload-schemas/api.github.com/pull_request/synchronize.schema.json and rechecked the independent finding. Reproduced on Linux, then passed 4 mainline tests, 103 verifier self-checks and 501 integration cases.",
+    "review": "Reviewed 69f983ca2cb92b50ceba31693c529d3a13c851cc,\nVerdict: APPROVE. Synchronize now binds GITHUB_REF to `refs/pull/<number>/merge` and `event.after` to the checked head, while `verifyMerge` still enforces exact parents and recomputed tree; stale `merge_commit_sha` is only format-checked, which is appropriate. Non-synchronize equality/null checks remain unchanged. Tests cover wrong head, wrong PR ref, non-synchronize stale merge, and malformed SHA. Required schema fields are used; no strictness regression found."
+  }
+}
