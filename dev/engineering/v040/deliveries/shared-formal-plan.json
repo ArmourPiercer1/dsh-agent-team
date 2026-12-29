@@ -1,0 +1,27 @@
+{
+  "node": "shared-formal-plan",
+  "actor": "lead",
+  "paths": [
+    "dev/engineering/v040/targets/operational-handoff.json"
+  ],
+  "base": "ddd7d6dbe706e4d8739fd5e52df148eee7db53d6",
+  "upstream": {
+    "shared-external-tools-callback": "140e1cd207384c05be0e15e04e1f2d2e020c5b22"
+  },
+  "commit": "31d83d3d7fcf7927f3f4de1cd2ccf670f96da5e3",
+  "start": "579e6c043c62d93a37ce0b2f65dc6bc1c36040dc",
+  "branch": "codex/v040-formal-permit",
+  "verifier": "opencode-go/deepseek-v4.1-flash",
+  "operations": [
+    "Record the independent decision for the mainline review path plan adjustment."
+  ],
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "git diff --check",
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "Plan proposal a3377ede97a9247cc6f7fbe836b464db45a77e2a received independent APPROVE. Schedule remains at 50 nodes. The ledger recognized only this assignment as open. All 103 verifier checks passed."
+  }
+}
