@@ -60,7 +60,14 @@ jobs:
       - name: Install without lifecycle scripts
         run: |
           pnpm --dir trusted install --frozen-lockfile --ignore-scripts
-          pnpm --dir subject install --frozen-lockfile --ignore-scripts --ignore-pnpmfile
+          # The subject cannot direct pnpm writes into the verifier's store.
+          docker run --rm --user "$(id -u):$(id -g)" --cap-drop ALL \
+            --security-opt no-new-privileges --env HOME=/tmp \
+            --volume "$PWD/subject:$PWD/subject" --workdir /tmp \
+            node:24.22.3-bookworm-slim sh -ec '
+              npm install --ignore-scripts --no-audit --no-fund --prefix /tmp/tools pnpm@11.7.0
+              /tmp/tools/node_modules/.bin/pnpm --dir "$1" install --frozen-lockfile --ignore-scripts --ignore-pnpmfile
+            ' install "$PWD/subject"
           test -z "$(git -C trusted status --porcelain)"
       - name: Full acceptance of the PR merge
         run: node trusted/scripts/v040/entrypoints.mjs required
