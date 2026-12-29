@@ -1,0 +1,19 @@
+{
+  "proposal": "d304ed8a7a13afe76075249c8a9a349ad9f84480",
+  "reviewer": "opencode-go/deepseek-v4.1-flash",
+  "review": "Reviewed d304ed8a7a13afe76075249c8a9a349ad9f84480\nVerdict: APPROVE\nNo blocking correctness or security issues found.",
+  "files": {
+    ".github/workflows/pr-gate.yml": [
+      "5dc2a6372180d9cf56ca92622ee99470216a9de0",
+      "41e65843b66a86e73dc8d25608cbd9387b14e0aa"
+    ],
+    ".github/workflows/ci-required.yml": [
+      "73bb8a1d37b69cce98058c50b8a5833b77530e88",
+      "9efcc264f18f821bf7c38046870ba035490bed56"
+    ],
+    ".github/workflows/candidate-verify.yml": [
+      "9875deace23d043613172eab92d44ce89f437979",
+      "14c3a4c173356ca6c95bf650f736fa7b6b10623e"
+    ]
+  }
+}
