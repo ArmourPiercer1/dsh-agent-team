@@ -88,6 +88,9 @@ test('master cutover checks a separate verifier, live PR identity, remote base a
     () => confirm({ head: { ...pr.head, repo: { full_name: 'fork/project' } } }),
     /unexpected repository/,
   )
+  assert.deepEqual(confirm({ merge_commit_sha: null }), accepted)
+  assert.throws(() => confirm({ merge_commit_sha: null, head: { ...pr.head, sha: priorMaster } }), /wrong verifier/)
+  assert.throws(() => confirm({ merge_commit_sha: undefined }), /stale PR merge/)
   assert.throws(() => confirm({ merge_commit_sha: head }), /stale PR merge/)
   assert.throws(() => confirm({ base: { ...pr.base, ref: 'stable' } }))
   setMaster(cwd, merge)
