@@ -34,7 +34,11 @@ export function confirmMainline({ cwd, trusted, event, type, merge }) {
     repo(target.repo.full_name)
     assert.equal(target.ref, 'master')
     head = commit(source.sha)
-    assert.equal(event.pull_request.merge_commit_sha, merge, 'stale PR merge')
+    // GitHub may still be calculating merge_commit_sha when it emits the event.
+    // HEAD, both parents and the recomputed merge tree are checked regardless.
+    if (event.pull_request.merge_commit_sha !== null) {
+      assert.equal(event.pull_request.merge_commit_sha, merge, 'stale PR merge')
+    }
     if (cutover) {
       repo(source.repo.full_name)
       assert.equal(source.ref, branch, 'wrong cutover branch')
