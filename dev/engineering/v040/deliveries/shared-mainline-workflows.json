@@ -1,0 +1,32 @@
+{
+  "node": "shared-mainline-workflows",
+  "actor": "lead",
+  "paths": [
+    ".github/workflows/candidate-verify.yml",
+    ".github/workflows/ci-required.yml",
+    ".github/workflows/pr-gate.yml"
+  ],
+  "base": "92a67af0a6ca793deabb1e737158e724b6017ced",
+  "upstream": {
+    "shared-mainline-approval": "f79ff681b4d1acc98af4b46045060cdaa0b91c35"
+  },
+  "commit": "4fdb4eee8b25330686997fa40ac948fe75395690",
+  "start": "e6e6d4802cfb66288b9b135c220eb77fb4f4a442",
+  "branch": "codex/v040-formal-workflows",
+  "verifier": "opencode-go/deepseek-v4.1-flash",
+  "operations": [
+    "Rewire the three reviewed mainline checks as one unit, keeping all three required contexts and the historical informational grade."
+  ],
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "git diff --check",
+      "verifyMainlineReview(base, head)",
+      "node scripts/pr-settlement-gate.mjs --self-test",
+      "pnpm v040 check integration",
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "All three workflow pairs matched the prior approval. Settlement self-test passed, YAML parsed, 501 integration cases and 103 verifier self-checks passed."
+  }
+}
