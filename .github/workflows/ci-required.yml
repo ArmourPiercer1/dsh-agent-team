@@ -60,7 +60,8 @@ jobs:
       - name: Install without lifecycle scripts
         run: |
           pnpm --dir trusted install --frozen-lockfile --ignore-scripts
-          pnpm --dir subject install --frozen-lockfile --ignore-scripts
+          pnpm --dir subject install --frozen-lockfile --ignore-scripts --ignore-pnpmfile
+          test -z "$(git -C trusted status --porcelain)"
       - name: Full acceptance of the PR merge
         run: node trusted/scripts/v040/entrypoints.mjs required
       - uses: actions/upload-artifact@v4
