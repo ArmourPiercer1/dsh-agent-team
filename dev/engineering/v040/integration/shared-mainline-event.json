@@ -1,0 +1,13 @@
+{
+  "node": "shared-mainline-event",
+  "previous": "shared-mainline-workflows",
+  "actor": "lead",
+  "paths": [
+    "scripts/v040/entrypoints.mjs",
+    "tests/v040/support/entrypoints.selfcheck.mjs"
+  ],
+  "base": "d21df37b98e7abcc9046f9955dc624591fb58c36",
+  "upstream": {
+    "shared-mainline-workflows": "4fdb4eee8b25330686997fa40ac948fe75395690"
+  }
+}
