@@ -85,12 +85,13 @@ export async function runMainline(step, env = process.env) {
   const gate = step === 'gate' && info.pr
   if (step === 'required') assert(info.pr, 'the required PR check requires a PR')
   if (step === 'gate') {
-    const tests = readdirSync(resolve(cwd, 'tests/v040/support'))
+    // Never execute PR-supplied verifier code before the protected preflight.
+    const tests = readdirSync(resolve(trusted, 'tests/v040/support'))
       .filter(t => t.endsWith('.selfcheck.mjs'))
       .sort()
     assert(tests.length > 0, 'missing verifier tests')
     execFileSync(process.execPath, ['--test', ...tests.map(t => 'tests/v040/support/' + t)], {
-      cwd,
+      cwd: trusted,
       stdio: 'inherit',
     })
   }
