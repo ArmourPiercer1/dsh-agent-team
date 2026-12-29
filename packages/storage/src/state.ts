@@ -21,6 +21,28 @@ function data(value: unknown): Data {
   return decode(encode(value))
 }
 
+// Name the record whose size limit was exceeded. The subject is an internal
+// identifier, not record content, so it is safe to include in the error.
+function encodeRecord(subject: string, value: unknown): string {
+  try {
+    return encode(value)
+  } catch (error) {
+    if (error instanceof Error && error.message === 'Data too large')
+      throw new Error('Data too large for record ' + subject)
+    throw error
+  }
+}
+
+function decodeRecord(subject: string, value: unknown): Data {
+  try {
+    return decode(value)
+  } catch (error) {
+    if (error instanceof Error && error.message === 'Data too large')
+      throw new Error('Data too large for record ' + subject)
+    throw error
+  }
+}
+
 function instance(value: unknown): string {
   const result = text(value, 36)
   demand(UUID.test(result), 'invalid instance')
@@ -46,13 +68,14 @@ function subjectExpected(value: SubjectRow): SubjectRow {
 }
 
 function subjectFrom(row: Row): SubjectRow {
+  const subject = text(cell(row, 'subject'))
   const pending = cell(row, 'pending_intent_json')
   return Object.freeze({
-    subject: text(cell(row, 'subject')),
+    subject,
     revision: safe(cell(row, 'revision')),
     appliedRevision: safe(cell(row, 'applied_revision')),
-    value: decode(cell(row, 'value_json')),
-    pending: pending === null ? null : decode(pending),
+    value: decodeRecord(subject, cell(row, 'value_json')),
+    pending: pending === null ? null : decodeRecord(subject, pending),
   })
 }
 
@@ -114,7 +137,7 @@ export function stateOperations(db: DatabaseSync, instanceId: string): StateOper
       const stored = data(value)
       identity()
       demand(readSubject(key) === null, 'subject already exists')
-      demand(run('INSERT INTO subjects (subject, revision, value_json, pending_intent_json, applied_revision) VALUES (?, 1, ?, NULL, 1)', key, encode(stored)) === 1, 'subject create conflict')
+      demand(run('INSERT INTO subjects (subject, revision, value_json, pending_intent_json, applied_revision) VALUES (?, 1, ?, NULL, 1)', key, encodeRecord(key, stored)) === 1, 'subject create conflict')
       return Object.freeze({ subject: key, revision: 1, appliedRevision: 1, value: stored, pending: null })
     },
 
@@ -122,14 +145,14 @@ export function stateOperations(db: DatabaseSync, instanceId: string): StateOper
       const wanted = subjectExpected(expected)
       const target = data(value)
       const pendingValue = intent === null ? null : data(intent)
-      const pendingJson = pendingValue === null ? null : encode(pendingValue)
+      const pendingJson = pendingValue === null ? null : encodeRecord(wanted.subject, pendingValue)
       identity()
       const current = readSubject(wanted.subject)
       demand(current !== null && matches(current, wanted) && current.pending === null, 'subject revision conflict')
       demand(current.revision < MAX, 'subject revision limit')
       const revision = current.revision + 1
       const appliedRevision = pendingValue === null ? revision : current.appliedRevision
-      demand(run('UPDATE subjects SET revision = ?, value_json = ?, pending_intent_json = ?, applied_revision = ? WHERE subject = ? AND revision = ? AND applied_revision = ? AND value_json = ? AND pending_intent_json IS NULL', revision, encode(target), pendingJson, appliedRevision, current.subject, current.revision, current.appliedRevision, encode(current.value)) === 1, 'subject revision conflict')
+      demand(run('UPDATE subjects SET revision = ?, value_json = ?, pending_intent_json = ?, applied_revision = ? WHERE subject = ? AND revision = ? AND applied_revision = ? AND value_json = ? AND pending_intent_json IS NULL', revision, encodeRecord(current.subject, target), pendingJson, appliedRevision, current.subject, current.revision, current.appliedRevision, encodeRecord(current.subject, current.value)) === 1, 'subject revision conflict')
       return Object.freeze({ subject: current.subject, revision, appliedRevision, value: target, pending: pendingValue })
     },
 
@@ -138,7 +161,7 @@ export function stateOperations(db: DatabaseSync, instanceId: string): StateOper
       identity()
       const current = readSubject(wanted.subject)
       demand(current !== null && matches(current, wanted) && current.pending !== null, 'subject pending conflict')
-      demand(run('UPDATE subjects SET pending_intent_json = NULL, applied_revision = ? WHERE subject = ? AND revision = ? AND applied_revision = ? AND value_json = ? AND pending_intent_json = ?', current.revision, current.subject, current.revision, current.appliedRevision, encode(current.value), encode(current.pending)) === 1, 'subject pending conflict')
+      demand(run('UPDATE subjects SET pending_intent_json = NULL, applied_revision = ? WHERE subject = ? AND revision = ? AND applied_revision = ? AND value_json = ? AND pending_intent_json = ?', current.revision, current.subject, current.revision, current.appliedRevision, encodeRecord(current.subject, current.value), encodeRecord(current.subject, current.pending)) === 1, 'subject pending conflict')
       return Object.freeze({ subject: current.subject, revision: current.revision, appliedRevision: current.revision, value: current.value, pending: null })
     },
 
@@ -167,7 +190,7 @@ export function stateOperations(db: DatabaseSync, instanceId: string): StateOper
       const eventId = text(id)
       const eventType = text(type)
       const target = data(body)
-      const encoded = encode({ id: eventId, type: eventType, body: target })
+      const encoded = encodeRecord(key, { id: eventId, type: eventType, body: target })
       identity()
       demand(readSubject(key) !== null, 'subject not found')
       const stored = all('SELECT subject, sequence, event_json FROM events WHERE subject = ? ORDER BY sequence', key)
