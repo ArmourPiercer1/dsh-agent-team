@@ -79,6 +79,16 @@ test('master cutover checks a separate verifier, live PR identity, remote base a
   assert.equal(accepted.merge, merge)
   assert.equal(accepted.authority, head)
   assert.equal(accepted.cutover, true)
+  // PR #1091 received the previous merge OID in the synchronize payload.
+  const sync = { ...input.event, number: 1091, action: 'synchronize', after: head,
+    pull_request: { ...pr, merge_commit_sha: 'a'.repeat(40) } }
+  const replay = (changes = {}, ref = 'refs/pull/1091/merge') =>
+    confirmMainline({ ...input, ref, event: { ...sync, ...changes } })
+  assert.deepEqual(replay(), accepted)
+  assert.throws(() => replay({ after: priorMaster }), /wrong synchronized head/)
+  assert.throws(() => replay({}, 'refs/pull/1092/merge'), /wrong PR ref/)
+  assert.throws(() => replay({ action: 'opened' }), /stale PR merge/)
+  assert.throws(() => replay({ pull_request: { ...pr, merge_commit_sha: 'invalid' } }), /full commit required/)
   const env = {}
   pinVerifier(accepted, env)
   assert.equal(env.V040_BASE, head)
