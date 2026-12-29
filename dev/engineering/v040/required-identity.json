@@ -3511,7 +3511,7 @@
   {
     "group": "team",
     "product": "team",
-    "host": "none",
+    "host": "rc31",
     "backend": "none",
     "owner": "R7.11",
     "variant": "issue-1064",

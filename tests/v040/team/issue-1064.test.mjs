@@ -1,5 +1,5 @@
 /* v040-scenarios
-[{"group":"team","product":"team","host":"none","backend":"none","owner":"R7.11","variant":"issue-1064","evidence":["test:pass"],"tests":[
+[{"group":"team","product":"team","host":"rc31","backend":"none","owner":"R7.11","variant":"issue-1064","evidence":["test:pass"],"tests":[
   ["v040-issue-1064-shell-description","The team_shell_ask tool description states the minimal member shell runtime","The Leader- and member-visible tool description names the minimal Bash runtime and the absence of coreutils/Python/other system programs"]]}]
 */
 import assert from 'node:assert/strict'
