@@ -169,3 +169,11 @@
 | --- | --- | --- |
 | 78 个技能中 20 个坏技能时创建只返回 `SKILL_CONTENT_INVALID` | `v040-r1076-skill-diagnostics` | 创建 v8 团队时收集所有技能库的坏条目；HTTP 409 返回 `SKILL_CONTENT_INVALID`、首个条目的顶层 `library`/`skill`/`kind`/`reason`，以及完整 `failures` 列表；`kind` 为 `missing_file`、`hash_mismatch` 或 `frontmatter_invalid`。客户端显示条数、library/技能名、kind 与原因，且不含宿主路径或栈。 |
 | 安全边界 | `v040-r1076-skill-diagnostics-safe` | 仅显式 `SkillContentError` 的明细会进入 HTTP；每个字段与列表长度受限，伪造的错误只保留通用错误码。错误文案说明 frontmatter 约束（`name` 等于目录名，`description` 非空字符串，含冒号的 YAML 值需加引号）。仍不提供创建前的技能预览校验；技能库路径/宿主栈不返回。 |
+
+## 邮箱记录体积与压缩（#1081）
+
+| 来源 | 验收场景 | 已核对的范围与限制 |
+| --- | --- | --- |
+| 消息状态记录接近 8 MiB 后 `team_send_message` 永久失败 | `v040-r1081-mailbox-compaction` | 真实存储邮箱累积的已送达历史超过记录上限时，写入前压缩：保留所有 queued/claimed 消息、最近约 1 MiB 的已结算消息及其领取回执；`nextSequence`/`nextFence` 与队列 head 继续有效，压缩后仍可继续发送、领取和投递。 |
+| 超限时给出可诊断的错误 | `v040-r1081-mailbox-overflow` | 若只剩不可压缩的 queued 消息且已达到 8 MiB 记录上限，发送以 `LIMIT_REACHED` 拒绝并指出记录主题，而不是 `Invalid record data`；被拒绝的发送不写入消息。存储层不再把 `Data too large` 折叠成 `Invalid record data`，并带出超限记录的主题。 |
+| 边界 | 上述场景 | 只压缩已结算历史；不压缩 queued/claimed 消息、事件表，也不消除每次写入重编码整份邮箱的 O(历史) 开销。压缩阈值为 6 MiB，保留窗口约 1 MiB；仍不提供发送前容量告警或管理员修复工具。 |

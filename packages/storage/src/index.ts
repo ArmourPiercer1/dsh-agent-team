@@ -5,6 +5,7 @@ import { createRepository } from './transaction.ts'
 import type { Repository } from './records.ts'
 
 export { LegacyTeamDataError } from './location.ts'
+export { RECORD_MAX_BYTES } from './values.ts'
 export type * from './records.ts'
 
 export type InspectStoreOptions = Readonly<{ allowLegacy?: boolean }>

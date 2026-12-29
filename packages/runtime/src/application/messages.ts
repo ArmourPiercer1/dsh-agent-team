@@ -1,4 +1,5 @@
 import { mailDirectory } from './work.ts'
+import { RECORD_MAX_BYTES } from '@dsh-agent-team/storage'
 
 export type MessageStatus = 'queued' | 'claimed' | 'delivered' | 'failed' | 'unknown'
 export type MessageOutcomeStatus = 'delivered' | 'failed' | 'unknown'
@@ -53,6 +54,11 @@ const MAX_DETAIL = 2048
 const MAX_BATCH = 100
 const MAX_QUERY = 1000
 const MAX_EVENTS = 1000
+// The mailbox is one storage record. Keep a settled tail for recent history and
+// compact below this budget, leaving headroom under the record size limit.
+const RECORD_BUDGET = 6 * 1024 * 1024
+const RECORD_MARGIN = 4096
+const TERMINAL_HISTORY_BYTES = 1024 * 1024
 const MESSAGE_KEYS: readonly string[] = ['id', 'sequence', 'sender', 'recipient', 'body', 'status', 'detail']
 const STORED_KEYS: readonly string[] = [...MESSAGE_KEYS, 'claim']
 const STATE_KEYS: readonly string[] = ['version', 'team', 'nextSequence', 'nextFence', 'queues', 'claims']
@@ -216,9 +222,64 @@ function load(tx: MessageTransaction, subject: string, team: string): { row: Mes
   if (state.team !== team) fail(TEAM_MISMATCH, 'mailbox belongs to another team')
   return { row, state }
 }
+const encodedBytes = (value: unknown): number => Buffer.byteLength(JSON.stringify(value), 'utf8')
+// Compaction keeps every queued/claimed message and a bounded tail of settled
+// history. Claim receipts stay as they are: their ids shrink to the retained
+// messages and an emptied receipt keeps the fence high-water mark intact.
+function compactState(state: MailboxState): MailboxState {
+  let changed = false
+  const queues = state.queues.map((queue) => {
+    const terminal = queue.head
+    if (terminal === 0) return queue
+    // Keep the newest settled messages up to a bounded history budget, always
+    // at least one so the mailbox sequence high-water mark survives.
+    let keep = 0, bytes = 0
+    for (let index = terminal - 1; index >= 0; index -= 1) {
+      const message = queue.messages[index]
+      if (message === undefined) break
+      const size = encodedBytes(message)
+      if (keep > 0 && bytes + size > TERMINAL_HISTORY_BYTES) break
+      bytes += size
+      keep += 1
+    }
+    if (keep === terminal) return queue
+    changed = true
+    const retained = queue.messages.slice(terminal - keep, terminal)
+    const tail = queue.messages.slice(terminal)
+    return Object.freeze({ recipient: queue.recipient, head: keep, messages: Object.freeze(retained.concat(tail)) })
+  })
+  const ids = new Set<string>()
+  for (const queue of queues) for (const message of queue.messages) ids.add(message.id)
+  const claims: Record<string, ClaimRecord> = {}
+  for (const [key, record] of Object.entries(state.claims)) {
+    if (record.ids.every((id) => ids.has(id))) { claims[key] = record; continue }
+    changed = true
+    claims[key] = Object.freeze({ ...record, ids: Object.freeze(record.ids.filter((id) => ids.has(id))) })
+  }
+  if (!changed) return state
+  return Object.freeze({
+    version: 2, team: state.team, nextSequence: state.nextSequence, nextFence: state.nextFence,
+    queues: Object.freeze(queues), claims: Object.freeze(claims),
+  })
+}
+function fit(subject: string, state: MailboxState): MailboxState {
+  const size = encodedBytes(state)
+  if (size <= RECORD_BUDGET) return state
+  const compacted = compactState(state)
+  if (compacted === state) {
+    if (size > RECORD_MAX_BYTES - RECORD_MARGIN)
+      fail(LIMIT_REACHED, 'mailbox record size limit reached: ' + subject)
+    return state
+  }
+  readState(compacted)
+  if (encodedBytes(compacted) > RECORD_MAX_BYTES - RECORD_MARGIN)
+    fail(LIMIT_REACHED, 'mailbox record size limit reached: ' + subject)
+  return compacted
+}
 function save(tx: MessageTransaction, subject: string, row: MessageRow | null, state: MailboxState): void {
-  if (row === null) tx.create(subject, state)
-  else tx.change(row, state, null)
+  const next = fit(subject, state)
+  if (row === null) tx.create(subject, next)
+  else tx.change(row, next, null)
 }
 function messagesByIds(state: MailboxState, ids: readonly string[]): readonly Message[] {
   return Object.freeze(ids.map((id) => {

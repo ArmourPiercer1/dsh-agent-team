@@ -1,7 +1,7 @@
 import type { SQLOutputValue } from 'node:sqlite'
 import type { Data } from './records.ts';
 
-const MAX_BYTES = 8 * 1024 * 1024;
+export const RECORD_MAX_BYTES = 8 * 1024 * 1024;
 const MAX_DEPTH = 64;
 const SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
@@ -38,7 +38,7 @@ function serialize(value: object): string {
   let bytes = 0;
   const put = (part: string): void => {
     bytes += Buffer.byteLength(part, 'utf8');
-    demand(bytes <= MAX_BYTES, 'Data too large');
+    demand(bytes <= RECORD_MAX_BYTES, 'Data too large');
     parts.push(part);
   };
   const emit = (item: unknown, depth: number): void => {
@@ -90,7 +90,15 @@ function serialize(value: object): string {
 }
 export function encode(value: unknown): string {
   demand(value !== null && typeof value === 'object', 'Data must be an object');
-  try { demand(!Array.isArray(value), 'Data must be an object'); return serialize(value) } catch { throw new Error('Invalid record data') }
+  try {
+    demand(!Array.isArray(value), 'Data must be an object');
+    return serialize(value);
+  } catch (error) {
+    // The size limit is actionable and not derived from the record content, so
+    // surface it instead of collapsing every failure into one generic message.
+    if (error instanceof Error && error.message === 'Data too large') throw error;
+    throw new Error('Invalid record data');
+  }
 }
 function freeze(value: unknown): void {
   if (value === null || typeof value !== 'object') return;
@@ -100,7 +108,7 @@ function freeze(value: unknown): void {
 }
 export function decode(value: unknown): Data {
   demand(typeof value === 'string', 'Invalid JSON text');
-  demand(Buffer.byteLength(value, 'utf8') <= MAX_BYTES, 'Data too large');
+  demand(Buffer.byteLength(value, 'utf8') <= RECORD_MAX_BYTES, 'Data too large');
   let parsed: unknown;
   try { parsed = JSON.parse(value) as unknown; } catch { throw new Error('Invalid JSON'); }
   demand(parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed), 'Invalid JSON object');
