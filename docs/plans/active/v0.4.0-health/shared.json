@@ -139,7 +139,8 @@
     ".github/workflows/candidate-verify.yml",
     "scripts/v040/maintenance.mjs",
     "scripts/v040/release-version.mjs",
-    "scripts/v040/release-content.mjs"
+    "scripts/v040/release-content.mjs",
+    "dev/engineering/v040/targets/mainline-review.json"
   ],
   "receipt": "dev/engineering/v040/integration/"
 }
