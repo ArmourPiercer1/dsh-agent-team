@@ -1,0 +1,109 @@
+{
+  "node": "R7.2",
+  "actor": "lead",
+  "paths": [
+    "README.md",
+    "dev/engineering/authority-snapshots/as20261229r1.json",
+    "dev/engineering/current-authority.json",
+    "docs/INSTALL.en.md",
+    "docs/INSTALL.md",
+    "docs/STATUS.md",
+    "docs/developer/v040-trial.md",
+    "package.json",
+    "packages/session-guard/package.json"
+  ],
+  "base": "7a82997973c5afd03e5c97697cb698b66b139732",
+  "upstream": {
+    "R7.1": "712e1d57d3a63c042372651fc3003f7d42335ff5",
+    "R7.2首": "eca229e077af7e5bf5eb198ba7b3d217580090d2",
+    "R7.3": "c7a982be90bd109d0daa255dfd5a0a6fd0979c8c",
+    "R7.4": "679c01a7e9fa496fa62d55e10b6a091d50377f5d",
+    "R7.5": "8d78a0a87c35e70f2e715f347469d9521bbf5aa3",
+    "R7.6": "a52c029e47375428914a38567e1f5a35c70aed9d",
+    "R7.7": "49fe91f8634562157e6e51af9caafa830c8ec96e",
+    "R7.8": "2e38c2e3e6e5d354dccee875861eecd5510bb613",
+    "R7.9": "9275f6e4b6c22cd219c45d99851432b9c8889dc2",
+    "R7.10": "1747db00d4e34ac9500e9f57837230c5a27836c3",
+    "R7.11": "1a52a9fcdba112d1e90a095836bf6a4d488bfd72",
+    "R7.12": "83eaab0472ab0832a74d754b814d46c94b08fd37"
+  },
+  "commit": "7d6f0f1dc699bd48f5744aef27afb0e7a321f947",
+  "start": "56b6644505355250da1348201f45615b2fee7867",
+  "branch": "codex/v040-release-040",
+  "verifier": "opencode-go/deepseek-v4.1-flash:independent-040",
+  "operations": [
+    "Prepare the two formal packages, switch the developer authority with the official tools, verify Git distribution and update release and compatibility guidance."
+  ],
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node scripts/current-authority.mjs status",
+      "node scripts/v040/build.mjs --verify-git",
+      "pnpm v040 check integration",
+      "node --test tests/v040/support/*.selfcheck.mjs",
+      "auditCoInstall via tests/v040/support/audit-coinstall.mjs"
+    ],
+    "observed": "On isolated DSH 0.3.0-rc.1 the 6 installation checks across 4 profiles, co-installation, hot reload and cold restart passed. The rebuilt archives matched the audit. All 501 integration cases and 103 verifier self-checks passed. Master and tag verification must still run on the final commits."
+  },
+  "version": "0.4.0",
+  "authors": [
+    "lead",
+    "codex:/root"
+  ],
+  "judgment": {
+    "role": "independent",
+    "reviewer": "opencode-go/deepseek-v4.1-flash:independent-040",
+    "commit": "7d6f0f1dc699bd48f5744aef27afb0e7a321f947",
+    "verdict": "pass",
+    "digests": {
+      "team": "304796e8f18cb341f0d672e043b983a0c4dc02a77f204f31041fc92864a412d7",
+      "guard": "98c6c867fd2041395aa3b38ac178441c83353590b6fca2e1597ddd81980cfb26"
+    },
+    "rerun": "node tests/v040/packaging/install-rc31.mjs --host rc31 --verify-git && node --test --test-timeout=150000 --test-reporter=tap tests/v040/packaging/coinstall.test.mjs && node tests/v040/release/reload.mjs",
+    "evidence": {
+      "statement": {
+        "schema": "v040-release-judgment.v1",
+        "challenge": "b1f7aa9cc81b6c6d718dfe0fb6816b90b801724735d261bd20d78b3a721a7d50",
+        "commit": "7d6f0f1dc699bd48f5744aef27afb0e7a321f947",
+        "digests": {
+          "team": "304796e8f18cb341f0d672e043b983a0c4dc02a77f204f31041fc92864a412d7",
+          "guard": "98c6c867fd2041395aa3b38ac178441c83353590b6fca2e1597ddd81980cfb26"
+        },
+        "authors": [
+          "lead",
+          "codex:/root"
+        ],
+        "verifier": "isolated-linux-rc31/formal-646ecd19-3014-444f-8b61-2acd6bef0c2b",
+        "commands": [
+          "node tests/v040/packaging/install-rc31.mjs --host rc31 --verify-git",
+          "node --test --test-timeout=150000 --test-reporter=tap tests/v040/packaging/coinstall.test.mjs",
+          "node tests/v040/release/reload.mjs"
+        ],
+        "evidence": {
+          "digest": "42cdcc6c36937f542e0c22560eaf9046c93da94b9ed9558e3ea629b019e6872a",
+          "files": [
+            {
+              "path": "builds.json",
+              "digest": "303146335206f4f5736b7a6f0c10d4693ebcea7fd6f20d9e852397cf8ffd59b7"
+            },
+            {
+              "path": "install.log",
+              "digest": "1d45f490fa41e549d2835fa036467e47940834a7d82b920ffa3c70cb1a19ceaf"
+            },
+            {
+              "path": "coinstall.tap",
+              "digest": "1f00b00f703c1c2ddc87fce137da94b7e4fce4af16e4a42742aaf5bacb62262a"
+            },
+            {
+              "path": "reload.log",
+              "digest": "03824ca5bf4e1905d30acc431ed426ea53044498efc8e4ff85af9831f9ae90e6"
+            }
+          ]
+        },
+        "verdict": "pass"
+      },
+      "review": "Reviewed 7d6f0f1dc699bd48f5744aef27afb0e7a321f947\nVerdict: APPROVE\nThe delta is release-focused and consistent: both package manifests are synchronized at 0.4.0; README, INSTALL, STATUS and trial docs point to the formal tag while preserving Linux x64/DSH 0.3.0-rc.1 scope, the 64 MiB single-file and 4 MiB record limits, recognized-v0.3.6 read-only archiving, unknown/corrupt-data refusal, and no-co-run/rollback rules. Scope and deferred follow-ups are stated. The provided verification extract ties the rc31 auditCoInstall commands and artifact evidence to this commit, and its team/guard digests match the separate verify-git values, supporting the co-installation gate."
+    }
+  }
+}
