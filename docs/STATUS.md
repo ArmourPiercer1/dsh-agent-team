@@ -1,8 +1,16 @@
 # 当前状态
 
-v0.4.0-alpha.12 是独立重构线的试用版，在 alpha.11 的基础上新增蓝图 v9 的外部插件工具登记：已安装插件提供的工具经蓝图 `externalTools` 登记后才可进入团队，受控文件与 Web 工具复用成员现有控制，`none` 工具保持宿主原路径。创建后安装的新工具不自动暴露，登记工具的定义变化须升级蓝图并启动新团队，插件卸载后团队继续运行但隐藏该工具。alpha.12 保留 alpha.11 的 `dsh --profile headless` 支持：Team 随 profile 启动并登记团队预设与所需工作区服务，无 Web/HTTP 时不等就绪；普通无界面会话保留宿主技能工具，Team 成员只看到预设作用域内的技能工具，一次性 `dsh headless` 运行器仍不能接管已记录团队预设的会话。继续支持 GitHub `github:` 直接安装只下载运行时与包源文件，不下载测试、文档、脚本和历史证据。以[远端标签](https://github.com/ArmourPiercer1/dsh-agent-team/tags)和[相应标签的验证结果](https://github.com/ArmourPiercer1/dsh-agent-team/actions/workflows/v040-release.yml)为准。看到同名标签并确认检查通过后，请按[安装说明](INSTALL.md)试用：首次验证可用独立空环境；已知合法 v0.3.6 旧 Team 数据也可在原 Home 只读共存、旧会话归档，新团队在独立数据域运行。未知/损坏/链接/不完整的旧数据仍保留原样并改用独立空位置；旧版与新版本不得同时运行。原有环境继续使用 [v0.3.6](https://github.com/ArmourPiercer1/dsh-agent-team/tree/v0.3.6)。本次新增 `v0.4.0-alpha.12` 试用标签；既有 `v0.3.6`、`v0.4.0-alpha.8`、`v0.4.0-alpha.9`、`v0.4.0-alpha.10`、`v0.4.0-alpha.11` 标签及其回执保留，不移动或删除。
+[v0.4.0](https://github.com/ArmourPiercer1/dsh-agent-team/releases/tag/v0.4.0) 面向 Linux x64 与 DSH 0.3.0-rc.1。Team 提供团队协作、审批和成员工具权限。Session Guard 为新建的普通会话提供受限预设。两个包可以分别安装，也可以一起安装。安装与回退见[安装说明](INSTALL.md)。
 
-从旧版环境误装新版时，请查看[恢复步骤](INSTALL.md#同-home-升级目录不兼容与切回)。alpha.12 在 alpha.11 的无界面 profile 与 alpha.10 的合法旧单文件只读兼容基础上新增外部插件工具登记，并保留 alpha.9 的蓝图 v8 技能库与成员挂载治理：技能库按登记哈希校验，成员只看到当前有效挂载；库条目更新后旧挂载标为过期，须显式更新挂载；成员不能自管，挂载不授予工具权限且正文不落库。同时保留已知 v0.3.6 旧 Team 数据只读识别、旧会话宿主历史只读归档与模型/工具执行保护、Team 标签不兼容说明、历史团队新旧分组以及 v3–v9 独立蓝图复用校验；旧数据不迁移，旧授权/任务/蓝图快照不接续。
+## 升级与使用范围
+
+升级前停止旧实例并备份 `DSH_HOME` 和工作区。可识别的 v0.3.6 旧团队在原目录只读归档。旧会话可查看历史，不能继续执行。旧授权、任务和团队蓝图快照不迁移。未知、损坏或混合数据请保留原件，按[恢复步骤](INSTALL.md#同-home-升级目录不兼容与切回)处理。
+
+蓝图 v9 支持登记外部插件工具。成员的技能挂载不授予工具权限。无界面 profile 支持启动与预设登记，一次性运行器不能接管团队会话。
+
+## 相对 alpha.12 的变化
+
+[PR #1085](https://github.com/ArmourPiercer1/dsh-agent-team/pull/1085) 修复了成员激活、MCP 工具登记、授权目录写入、技能诊断、模型上下文耗尽及消息存储上限等问题。邮箱会压缩已结算历史。积压消息的可见性与合并、团队级暂停和恢复、工作区会话托管及健康监测仍属后续需求，见 [#1078](https://github.com/ArmourPiercer1/dsh-agent-team/issues/1078)、[#1082](https://github.com/ArmourPiercer1/dsh-agent-team/issues/1082)、[#1083](https://github.com/ArmourPiercer1/dsh-agent-team/issues/1083)、[#1084](https://github.com/ArmourPiercer1/dsh-agent-team/issues/1084)。
 
 ## 验收
 
