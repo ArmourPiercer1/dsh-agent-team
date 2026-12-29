@@ -925,6 +925,7 @@
       "dist/",
       "packages/client/src/",
       "packages/execution/src/",
+      "packages/session-guard/dist/",
       "packages/runtime/src/",
       "packages/storage/src/",
       "packages/tools/src/",
