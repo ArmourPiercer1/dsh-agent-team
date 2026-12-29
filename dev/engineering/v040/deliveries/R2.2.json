@@ -1,0 +1,44 @@
+{
+  "node": "R2.2",
+  "base": "2d88e2bc9d6fb46490a873640775d66b2922ccd5",
+  "commit": "cd404aad55892b6c15c19add463915083cb33573",
+  "paths": [
+    "packages/execution/src/fs.ts",
+    "packages/execution/src/invocation.ts",
+    "packages/execution/src/session.ts",
+    "tests/v040/execution/boundary.test.ts",
+    "tests/v040/execution/close.test.ts",
+    "tests/v040/execution/identity.test.ts",
+    "tests/v040/execution/lifetime.test.ts",
+    "tests/v040/execution/limits.test.ts",
+    "tests/v040/execution/overwrite.test.ts",
+    "tests/v040/execution/process.test.ts",
+    "tests/v040/execution/publish.test.ts",
+    "tests/v040/execution/temporary.test.ts",
+    "tests/v040/execution/web.test.ts"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash (fresh FS, lifecycle, final handoff reviews) and integrator Linux replay",
+  "operations": [
+    "按工具与当前会话验证文件读取、新建、原地覆盖，无法确认按名替换时拒绝",
+    "按启动隔离普通进程，按会话持有终端，按任务隔离临时授权，关闭或更换后阻止旧代新调用",
+    "公开已验证的 Web 授权入口，在真实 rc.1 上复跑"
+  ],
+  "upstream": {
+    "B": "de300eac19fa8a0665ad67c660e03aba19004eda",
+    "G": "2b899c49f48df6cea157e2ec2766521aed3c6baf"
+  },
+  "actor": "invocations",
+  "start": "a3ec55e5b17524b932a3776b93f99b29bf551bf1",
+  "branch": "codex/v040-invocations",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0, pristine DSH 0.3.0-rc.1",
+    "commands": [
+      "pnpm exec tsc --noEmit --strict (execution sources)",
+      "node --test --test-concurrency=1 tests/v040/execution/*.test.ts",
+      "pnpm v040 check execution",
+      "pnpm v040 check web"
+    ],
+    "observed": "35 项执行测试，1 项真实 Web 测试。未设置 TEAM_TEST_HOST 与 NODE_OPTIONS 时复验。修复前单参数、脚本字节、调用编号、覆盖漂移及目录同步 5 个反例失败，修复后通过。启动中关闭另重复 3 次。只写不读旧内容，不承诺排除外部并发写入或原子替换。普通和团队产品入口分别验收。"
+  }
+}

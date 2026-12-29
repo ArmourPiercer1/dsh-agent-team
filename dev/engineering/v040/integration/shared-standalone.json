@@ -1,0 +1,12 @@
+{
+  "node": "shared-standalone",
+  "actor": "standalone",
+  "previous": "shared-native-baseline",
+  "paths": [
+    "tests/v040/support/single-product.spec.ts"
+  ],
+  "base": "78d1d19b2eb1095c2f0793862d04026aefad9fe9",
+  "upstream": {
+    "shared-native-baseline": "0430c9acec1339528ceccf545b16f8764f9fe2c7"
+  }
+}

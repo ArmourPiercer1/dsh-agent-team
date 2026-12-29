@@ -1,0 +1,52 @@
+{
+  "node": "R5.3",
+  "base": "4af6e93cfe149e95b05a66142ca3108d17804055",
+  "commit": "33fd69d835adf5d0f580a3ec96c801b4fcb713b9",
+  "paths": [
+    "packages/client/src/plugin/team-mount-core.ts",
+    "packages/client/src/ui/Board.tsx",
+    "packages/client/src/ui/CreateTeam.tsx",
+    "packages/client/src/ui/CrewPanel.tsx",
+    "packages/client/src/ui/History.tsx",
+    "packages/client/src/ui/Icon.tsx",
+    "packages/client/src/ui/Invite.tsx",
+    "packages/client/src/ui/Launch.tsx",
+    "packages/client/src/ui/MemberActions.tsx",
+    "packages/client/src/ui/MemberList.tsx",
+    "packages/client/src/ui/Scope.tsx",
+    "packages/client/src/ui/TeamEvents.tsx",
+    "packages/client/src/ui/TeamInterventions.tsx",
+    "packages/client/src/ui/TeamView.tsx",
+    "packages/client/src/ui/WorkPulse.tsx",
+    "packages/client/src/ui/feeds.ts",
+    "packages/client/src/ui/gateway.ts",
+    "packages/client/src/ui/history-theme.ts",
+    "packages/client/src/ui/portal.ts",
+    "packages/client/src/ui/starter.ts",
+    "packages/client/src/ui/theme.ts",
+    "tests/v040/browser/access.spec.ts",
+    "tests/v040/browser/reapply.spec.ts",
+    "tests/v040/browser/team.spec.ts"
+  ],
+  "verifier": "Installed DSH rc31 browser roundtrip for native Team, member navigation and approvals",
+  "operations": [
+    "在已安装 DSH 中新建团队，在原生会话标签中查看团队并往返成员会话",
+    "验证焦点、键盘、视图记忆、窄屏菜单、暗色、权限变化及双窗口裁决"
+  ],
+  "upstream": {
+    "F": "032b567aa14dfba3b9cda55e891f77eb5c2f2c18"
+  },
+  "actor": "teamui",
+  "start": "21a67298eed64c3a03aac07896cc8777c958a59e",
+  "branch": "codex/v040-teamui",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm v040 check browser --host rc31",
+      "pnpm v040 check integration",
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "rc31 browser 5/5, integration 293/293 and runner self-checks 42/42 passed. Original card and two-window cases retained byte-for-byte. Verified native tab order, draft and focus, dashboard sections, per-session reading position, two denial response formats, and one execution after denial, fresh request and interrupted reply."
+  }
+}

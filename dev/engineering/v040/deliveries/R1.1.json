@@ -1,0 +1,65 @@
+{
+  "node": "R1.1",
+  "base": "3de2e38cd25cc22c2ffb940ecdff7ad7db93b9a6",
+  "commit": "cf0db5be91a481ec9529bbe306ffa16f3878ffd9",
+  "paths": [
+    ".github/workflows/candidate-acceptance.yml",
+    ".github/workflows/v040-check.yml",
+    ".github/workflows/v040-release.yml",
+    "dev/engineering/v040/required-identity.json",
+    "package.json",
+    "packages/dsh-adapter/package.json",
+    "packages/execution/package.json",
+    "packages/policy/package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "scripts/v040/architecture.mjs",
+    "scripts/v040/boundaries.mjs",
+    "scripts/v040/check.mjs",
+    "scripts/v040/cli.mjs",
+    "scripts/v040/delivery.mjs",
+    "scripts/v040/environment.mjs",
+    "scripts/v040/evidence.mjs",
+    "scripts/v040/identity.mjs",
+    "scripts/v040/ports.mjs",
+    "scripts/v040/run.mjs",
+    "scripts/v040/scenarios.json",
+    "scripts/v040/targets.mjs",
+    "scripts/v040/trees.mjs",
+    "tests/v040/infra/boundaries.test.mjs",
+    "tests/v040/infra/execution.test.mjs",
+    "tests/v040/infra/lease-peer.mjs",
+    "tests/v040/infra/ports.test.mjs",
+    "tests/v040/infra/runner.test.mjs"
+  ],
+  "verifier": "independent/services",
+  "operations": [
+    "Full initial baseline and infra groups with reviewed identities, independent discovery and actual run receipts",
+    "Incremental selection, module graph, ownership, predecessor transfers and failure controls",
+    "PR verification and integration/release routing only. Candidate disabled until remaining groups are delivered."
+  ],
+  "upstream": {
+    "R0.1": "a3b73c2a88c20a948ed98338f9265ee68d7aefb3"
+  },
+  "actor": "ci",
+  "start": "c911de384a3a35a79e7113689b0f6ada01f9254e",
+  "pull": 922,
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node scripts/v040/identity.mjs --emit",
+      "node --test tests/v040/infra/*.test.mjs",
+      "pnpm v040 check infra",
+      "pnpm v040 check changed",
+      "pnpm v040 check integration",
+      "pnpm v040 check candidate",
+      "node scripts/v040/evidence.mjs <head> pull_request .github/workflows/v040-check.yml <run> <jobs>"
+    ],
+    "observed": "22 mandatory cases including 7 baseline and 15 infra. Independent checkout verified modules, synchronized deletion, mismatched receipts, import provenance and workflow controls. A complete candidate remains blocked. Bootstrap is limited to the first integration commit after c911de3, with separate review of this implementation and all check steps.",
+    "review": "OpenCode Go deepseek-v4.1-flash reviewed scenario identities. The independent Linux run exercised successful and failing paths.",
+    "firstFailure": "7b1134cbdbe1076ad1feb718557f42b32a76152f",
+    "resolution": "A shared directory claim was broader than the authorized file. Missing or mistyped groups and individual dependency defects lacked independent counterexamples. Added directed containment checks and per-case diagnostics.",
+    "timing": "Cold measurements unavailable for unimplemented targets. First two fresh hosted jobs, including queue and post steps, took 79s and 67s. Earlier jobs 50351492998 and 50353232447 are timing references only. Each new head requires its own check. Final implementation, warm local Linux integration: one sample 2.642s total (2.116s reported, 0.228s preparation, 1.828s execution)."
+  }
+}

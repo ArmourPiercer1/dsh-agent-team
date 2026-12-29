@@ -1,0 +1,12 @@
+{
+  "node": "shared-activity",
+  "actor": "pulse",
+  "previous": "shared-feedback-transfer",
+  "paths": [
+    "packages/contracts/src/index.ts"
+  ],
+  "base": "398d85950342a222632b3c217284fe8929fcd3a8",
+  "upstream": {
+    "shared-feedback-transfer": "fd4453004be385227d3566c40741e389d206f98a"
+  }
+}

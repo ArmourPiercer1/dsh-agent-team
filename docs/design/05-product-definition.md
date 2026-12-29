@@ -10,7 +10,7 @@
 
 ## 0 结论先行
 
-**产品是一层「Team mode」，不是一个新宿主、不是一个新 IDE、也不是一个 workflow engine。** 它在 DSH 之上提供三件宿主本身不提供的东西：**持久的团队身份**（团队/成员跨进程、跨重启存在，而不是一次会话里的若干 subagent）、**可治理的授权**（每次调用能被上限、审批、审计三层约束，并能解释为什么被拦）、**可settle 的协作**（委派有耐久的工作单元与终态，能收集、能归档、能被审计）。产品的竞争力来自这三件事，不来自「并行更多 agent」或「更多工具」。
+**v0.4.0 扩展为两个可独立安装的插件。** Team 提供组织与协作，普通会话权限插件提供可选受限环境。两者同源，互不要求安装。重构线的产品范围、入口和正交条件按 T15 #1 取代 T13 #5、#6 的入口与交互限制，按 T15 #2 取代 T13 #1、#5、#8 的单产品解释，维护线仍只交付 Team。本文其余团队职责只约束 Team。它在 DSH 之上提供三件宿主本身不提供的东西：**持久的团队身份**（团队/成员跨进程、跨重启存在，而不是一次会话里的若干 subagent）、**可治理的授权**（每次调用能被上限、审批、审计三层约束，并能解释为什么被拦）、**可settle 的协作**（委派有耐久的工作单元与终态，能收集、能归档、能被审计）。产品的竞争力来自这三件事，不来自「并行更多 agent」或「更多工具」。
 
 | | 是 | 不是 |
 | --- | --- | --- |
@@ -71,13 +71,13 @@ official private experimental Agent Teams runtime dependency
 
 ## 5 入口与界面骨架
 
-**当前裁决（T13 #5）**：原生 `New Session` **保持不变**；Team 提供**独立的 `New Team` 入口**与 Team 自有的创建面板（overlay / modal / panel 均可，但不得接管原生 New Session 流），另允许恰两个 contextual 入口。产品不得把 Team 做成原生新建流里的一级切换。
+**维护线（T13 #5）**：Team 不接管原生 `New Session`，普通会话行为不变。Team 提供**独立的 `New Team` 入口**与 Team 自有的创建面板（overlay / modal / panel 均可，但不得接管原生 New Session 流），另允许恰两个 contextual 入口。产品不得把 Team 做成原生新建流里的一级切换。重构线按 T15 #1、#2。
 
 - 依据：20260829 UI `:77`（左列「原生 `New Session` hero 内 `[Agent] [Team]` 一级切换」，右列「原生 New Session 保持不变；Team 插件提供独立 `New Team` 入口与 Team-owned creation panel」= 被采纳的一侧）、`:155-190`（全局 `New Team` 入口 + 两个 contextual 入口的许可）、`:218`（`New Team` 打开 Team-owned overlay / modal / panel）、`:2345`（Team Tab 以 additive `conversation.view` 形式接入）。
 - 决策日期与决策者：2026-08-29，owner（UI 正本）。
 - 被取代：`:77` 左列的「一级切换」方案 → 被同页右列取代（同一天、同一文档内两方案并列，取文档明确采纳的一侧；理由：`Ordinary DSH remains ordinary`，见下条）。
 
-**当前裁决（T13 #6）**：`Team Tab` 是 Team 的 **aggregate control plane**，**段序与五个区都固定**：Team Header / Timeline / Members / Activity / Events（20260829 UI `:698-712`、`:2399`）；代码里的第五段键 `ledger` 就是 `Events` 这一面、不是第六个区，条件性 governance 是附加段、不占五区之一，Team Header 当前无独立视图 = 实现空白；Team 级协调一律在 Team Tab 里看，不在第一人称对话流里注入。
+**当前裁决（T13 #6）**：`Team Tab` 是 Team 的 **aggregate control plane**，**段序与五个区都固定**：Team Header / Timeline / Members / Activity / Events（20260829 UI `:698-712`、`:2399`）；代码里的第五段键 `ledger` 就是 `Events` 这一面、不是第六个区，条件性 governance 是附加段、不占五区之一，Team Header 当前无独立视图 = 实现空白；维护线的团队协调只在 Team Tab 展示。重构线按 T15 #1 在当前团队会话提供审批卡，与面板共享状态。
 
 - 依据：20260829 UI `:2392`（「Team Tab 是 Team aggregate control plane」）、`:107`（「Control plane stays aggregate」）、`:698-760`（§12 总体段序）；现行五段成员与其代码落点见 `docs/design/29-remote-and-ui.md` §4.1 首条与 §4.2 的 §17 行。
 - 决策日期与决策者：control-plane 定位 = 2026-08-29 owner（P9 GO 2026-09-04、R118 全局入口覆盖缺口修复两次实现轮都只动实现）；五段成员的改写来自实现轮，登记在 `docs/design/29-remote-and-ui.md` §4.2。
@@ -93,7 +93,7 @@ official private experimental Agent Teams runtime dependency
 
 这一节不引入新裁决，只把 T13 #1–#11 与 20–30 的机制按用户实际经历的顺序排一遍；每一步给「用户看到什么」与「哪一篇是权威」。
 
-1. **装与开**：operator 装插件（独立 package），普通 Session 行为不变（T13 #5 / #7；`30-host-seams.md`）。
+1. **装与开**　维护线只装 Team，普通会话行为不变（T13 #5、#7）。重构线的两个独立入口见 T15 #1、#2。
 2. **建队**：用户从 `New Team` 进入 Team 自有创建面板，选择/载入一份蓝图，得到 `TeamSession` + `TeamDomain`（不是一次对话）；创建前的暂态对象是 `TeamIntent`（`20-object-model.md` §0、`21-blueprint-language.md`）。
 3. **Leader 就位**：蓝图层必须完整包含 Leader（20260829 Architecture `:333-345`），Leader 拿到十六个 `team_*` 工具面（`22-capabilities-and-tool-io.md:181-223`）。
 4. **建成员**：`team_create_member` 走模板 → 运行时 `MemberInstance`；静态定义与运行时实体分离，`memberId` 不得充当运行时身份（`04` T1 #2；`20-object-model.md:119`）。
@@ -106,7 +106,7 @@ official private experimental Agent Teams runtime dependency
 
 ## 7 四个产品承诺
 
-**当前裁决（T13 #8）**：产品对用户承诺四件事，缺任一件都算产品缺陷而不是体验瑕疵：**正交**（装不装这层，普通 Agent 的核心交互不变）、**耐久身份**（团队与成员的身份不依赖进程内 registry，重启后仍指同一实体）、**可解释的拒绝**（任何被拒的调用都能说清是哪一层、哪条规则、哪个轴）、**无静默回退**（不可用 / 被拒 / 被抑制 / 已降级 / 结构错误必须分开说，绝不合并成一句失败）。
+**维护线（T13 #8）**：产品对用户承诺四件事，缺任一件都算产品缺陷而不是体验瑕疵：**正交**（装不装这层，普通 Agent 核心交互不变）、**耐久身份**（团队与成员的身份不依赖进程内 registry，重启后仍指同一实体）、**可解释的拒绝**（任何被拒的调用都能说清是哪一层、哪条规则、哪个轴）、**无静默回退**（不可用 / 被拒 / 被抑制 / 已降级 / 结构错误必须分开说，绝不合并成一句失败）。重构线的正交范围按 T15 #2。
 
 - 依据：20260829 UI `:102-109`（八条原则）；20260829 Architecture `:120-123`（耐久身份不依赖进程内 registry）；`docs/design/29-remote-and-ui.md:377`（Unavailable / Denied / Suppressed / Locked / Degraded / Action required / Structural error 七个不互替的说法，`DSH_Agent_Team_vNext_Detailed_UI_Design_20260829.md:2017-2063`）；拒绝必须点名轴与规则见 T5 #2。
 - 决策日期与决策者：2026-08-29（正交、耐久、无静默回退），2026-11-02 起补「拒绝必须点名轴与规则」（T5 #2，owner）。
@@ -291,8 +291,8 @@ official private experimental Agent Teams runtime dependency
 - 被取代：Architecture 原文：跨 child 日志按时间戳拼总序的做法作废（`:2467-2480`）。
 - 机制归属：`29-remote-and-ui.md`、`28-persistence-and-authority.md`。
 
-**10.22 legacy 只读、只作创建期快照输入、不自动迁移。**
-**当前裁决**：`.dsh/teammates` 只能作为「创建时快照」的旧蓝图输入；不得恢复「由当前工作目录驱动的可变团队注册表」；既有旧团队会话是**只读**的，不自动迁移；本产品不依赖官方私有实验性 Agent Teams 运行时。
+**10.22 仅维护线保留旧会话只读与创建期快照。**
+**维护线**：`.dsh/teammates` 只能作为「创建时快照」的旧蓝图输入；不得恢复「由当前工作目录驱动的可变团队注册表」；既有旧团队会话是**只读**的，不自动迁移；本产品不依赖官方私有实验性 Agent Teams 运行时。重构线依据 T15 #7 停用旧会话入口和目录发现。用户可另选经验证的独立蓝图新建。
 - 依据：Architecture 不变量 `:2918-2921`（63–66）；原文 `:2493-2566`（旧模型三类，含「既有 legacy Team Sessions 最终冻结 2A」）、`:2567-2603`（应保留的用户价值与必须淘汰的旧结构）。
 - 决策日期与决策者：2026-08-29，owner。
 - 被取代：cwd 驱动的可变注册表作废（不变量 64）。

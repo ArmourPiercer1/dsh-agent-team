@@ -44,7 +44,7 @@ Service 侧所在的层是**进程内的 Provider 替换**，不是网络服务�
 
 第三个职责是可解释性。每次咨询落一条 `a5sf-guard-consult/1` 事实（`packages/runtime/team-services/src/guard-observability.ts:46`），拒绝码再被映射回它所属的 lane：`IO_POLICY_UNSUPPORTED`、`IO_ASK_REQUIRES_APPROVAL`、`IO_ASK_RECEIPT_REFUSED` 归到 `ask`，其余归到 `deny`（`packages/runtime/team-services/src/guard-observability.ts:273`）。这条映射让"调用被批准但 I/O 被拒绝"能给出可读的同源决策链，而不是一个孤立的错误串。
 
-该层还覆盖 fs 之外的两个面。web 面与 terminals 面同样以 isolate 装配，一次装一个（`packages/runtime/team-services/src/install.ts:499-527`）；web 面持有的是 egress 绑定，不持有远端行为，因此它只能拒绝"这个目的地/这个请求形状不允许"，不能声称远端实际做了什么（`packages/runtime/team-services/src/types.ts:27-118` 的 `WEB_*` 与 `NETWORK_PROOF_FACE_MISMATCH`）。
+该层还覆盖 fs 之外的两个面。web 面与 terminals 面同样以 isolate 装配，一次装一个（`packages/runtime/team-services/src/install.ts:499-527`）；web 面持有的是 egress 绑定，不持有远端行为，因此它只能拒绝"这个目的地/这个请求形状不允许"，不能声称远端实际做了什么（`packages/runtime/team-services/src/types.ts:27-118` 的 `WEB_*` 与 `NETWORK_PROOF_FACE_MISMATCH`）。前述 Web 目标检查仅适用于维护线。重构线按 T15 #6 在实际服务委托前核对具体工具和通断，进程网络仍是另一项能力。
 
 本层的拒绝面按类别可以列成五项，各有自己的类型：
 
@@ -157,7 +157,7 @@ OS 侧的落点是执行 profile。`compileSandboxPolicy(effective, backend)` �
 
 受管 realm 里的受限终端只注册 `command / description / workdir` 三个参数，模块文档把这条与另外两条并列披露：`NO PERSISTENT SHELL`（每条命令都是一个全新的受限子进程）、`NO BACKGROUND JOBS / TIMEOUT / ESCALATION`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52-54`）。这三条里只有后两条是当期产品行为；`NO PERSISTENT SHELL` 描述该模块默认关闭时的形态，产品组合置 `nativeBashPty: true` 后不适用，理由与取代记录见下一段。实测侧的断言臂与参数面一致：`no-sandbox_permissions`、`no-timeoutMs`、`no-run_in_background`、`params-command-description-workdir`（`tests/world-factory/drivers/a5sf-live-member/run-boot.mjs:650-668`）；持久性不在参数面断言之列，它由组装决定。
 
-这里的当期裁决由产品组合决定，不由 realm 模块的默认值决定：受治 Member 的 `bash` 是**持久受治理 PTY**。产品组合在 `packages/runtime/src/plugin/host.ts:2481` 传 `nativeBashPty: true`，realm 据此注册 `{ mode: 'pty' }`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:486-494`），因此「每条命令都是一个全新的受限子进程」不是当期产品行为（2026-12-08 owner 裁决，`docs/design/04-decision-register.md:211`；`docs/design/04-decision-register.md:420` 为结案条目）。
+这里的当期裁决由产品组合决定，不由 realm 模块的默认值决定：受治 Member 的 `bash` 是**持久受治理 PTY**。产品组合在 `packages/runtime/src/plugin/host.ts:2481` 传 `nativeBashPty: true`，realm 据此注册 `{ mode: 'pty' }`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:486-494`），因此「每条命令都是一个全新的受限子进程」不是当期产品行为（2026-12-08 owner 裁决，`docs/design/04-decision-register.md:211`；`docs/design/04-decision-register.md:449` 为结案条目）。
 被取代的历史版本有两层，取代它的是 2026-12-08 的那条裁决：一是 2026-11-11 授权文本里的「fresh confined child、无持久 shell 状态」，发货实况与之相反（`dev/agent-workflow/SESSION_ROUTER_LOG.md:8252-8253`）；二是同一模块的 `NO PERSISTENT SHELL` 自述与 `nativeBashPty = false` 默认值（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:52`、`:214`），它描述的是该模块**单独使用时**的默认形态，产品组合显式置真后不再适用。
 
 受管 realm 的其余事实来源值得单列，因为它决定了上文的披露是否可信。provider 的每一个事实都取自真实 Team 事实：解析绑定的 Blueprint、读取耐久权威代际，再经 `deriveProductRealmPlanFromBlueprint` → `parseProductRealmDeclaration` → `compileMemberPolicy`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:15-34`）。它的 realm id 是固定串 `a5sf-governed-member`（`packages/runtime/src/plugin/live/a5sf-governed-realm.mjs:76`），shell 绑定名是 `dsh.subprocess/exec`（`:79`），web 绑定名是 `dsh.web/egress`（`:88`）。
@@ -188,7 +188,7 @@ OS 侧的落点是执行 profile。`compileSandboxPolicy(effective, backend)` �
 
 第四条后果是网络目的地址过滤仍不受支持。禁网由网络命名空间执行，无法核验时拒绝启动。
 
-【实现空白】上一条意味着"网络目的地作为可执行约束"在两条路径上都没有实现：OS 侧只有 `network.access === 'deny'` 时产出 `networkProfile: 'deny'`（`packages/runtime/team-sandbox/src/profile.ts:93`），Service 侧把工具网络一律视为 `'unsupported'`（`packages/runtime/member-io-policy/src/compile.ts:190-192`、`:281`）。
+【实现空白】上一条意味着"网络目的地作为可执行约束"在两条路径上都没有实现：OS 侧只有 `network.access === 'deny'` 时产出 `networkProfile: 'deny'`（`packages/runtime/team-sandbox/src/profile.ts:93`），Service 侧把工具网络一律视为 `'unsupported'`（`packages/runtime/member-io-policy/src/compile.ts:190-192`、`:281`）。本段旧 Web 面的限制不用于重构线的逐工具开关，见 31 §3。
 
 第五条后果是审批系统只有一个。过渡计划明确 Alpha.4 的工具 allow/ask/deny、ApprovalCase、单次 Grant、Control/Authority Envelope、Guard 保留为调用准入与授权治理来源；单次批准不扩大 Member/Tool I/O 硬上界；合法硬上界变更须明确的策略变更与代际更新；不新建第二审批系统（`docs/plans/memo/alpha5-sandbox-first-20261101/TRANSITION-PLAN.md:22-27`）。执行面因此没有自己的授权库，也不存在"执行面的批准"这种第二权威。
 

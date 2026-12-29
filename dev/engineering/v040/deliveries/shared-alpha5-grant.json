@@ -1,0 +1,26 @@
+{
+  "node": "shared-alpha5-grant",
+  "base": "81cd7b0daf7ca56fa07bfcf7d6e660a3a62af7c6",
+  "commit": "aee1edaabb74f68dd853c56cd2f47dc930f9d68d",
+  "paths": [
+    "dev/engineering/v040/targets/operational-handoff.json"
+  ],
+  "verifier": "Independent operator handoff check with reviewed plan transition",
+  "operations": [
+    "Record the independently reviewed alpha.5 trial repair plan transition permit."
+  ],
+  "upstream": {
+    "shared-trial-recheck": "dfa426b5312bd817dcd8e7024db0014c365fb1ef"
+  },
+  "actor": "alpha5lead",
+  "start": "88d9f8646bffd0c377ea0a3d6f34e5633a73c7ea",
+  "branch": "codex/v040-alpha5-grant",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "The permit records the independently reviewed proposal 6f8591aa266a11a281eede0cc3504a685b07e309, its review digest and the previous approval. Plan, schedule and release supports remain unchanged."
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "node": "F",
+  "base": "6a227c2041af954a591aab3e4d6d3766a6fe4c57",
+  "commit": "032b567aa14dfba3b9cda55e891f77eb5c2f2c18",
+  "paths": [
+    "tests/v040/browser/linked.spec.ts"
+  ],
+  "verifier": "Independent install and two-window approval replay on DSH rc31",
+  "operations": [
+    "核验等待中的 Leader 原生待办唤醒、焦点和草稿保留",
+    "刷新后由两个真实窗口竞争同一批准，核对一次性结果与文件"
+  ],
+  "upstream": {
+    "R5.3首": "24f7aa2d906f96970b3641bd5ea74e0742edcaab"
+  },
+  "actor": "linked",
+  "start": "f8bfb0d28637c6f03e67834cb4bc4ad695db4bd4",
+  "branch": "codex/v040-linked",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm v040 check browser --host rc31",
+      "pnpm v040 check integration",
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "已安装的 DSH 启动两个浏览器窗口，第一项批准返回 approved，另一项返回 stale。审批记录仅一条，预期文件只追加一次，Leader 草稿未变。 浏览器专项 2 项、集成 290 项、自检 42 项通过。"
+  }
+}

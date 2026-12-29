@@ -1,0 +1,31 @@
+{
+  "node": "R5.2首",
+  "base": "fea87fed3110f2e5510bb9e3b362802f0069bffc",
+  "commit": "e95f669f8db24ab691996441f1c9982222813d87",
+  "paths": [
+    "packages/tools/src/tools.ts",
+    "tests/v040/team/action.test.mjs"
+  ],
+  "verifier": "Independent rc31 terminal approval and execution replay",
+  "operations": [
+    "按当前成员申请单次终端命令和附加读写路径",
+    "审批唤醒当前 Leader 的原生等待",
+    "校验过期和并发裁决，一次请求只启动一次命令"
+  ],
+  "upstream": {
+    "H": "84e3ddb6af08fe311758c080d38037281f4cc53c"
+  },
+  "actor": "teamask",
+  "start": "242db16a7828d87b167422f0a013002aa89f9641",
+  "branch": "codex/v040-teamask",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm v040 check team --host rc31",
+      "pnpm v040 check integration",
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "rc.1 真实会话中，第一次申请被拒绝，文件保持未创建。重新申请后同时批准，实际命令只写一行，审批中执行状态为成功。2 项 Team、288 项集成、42 项自检通过。"
+  }
+}

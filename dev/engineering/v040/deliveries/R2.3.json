@@ -1,0 +1,37 @@
+{
+  "node": "R2.3",
+  "base": "8e3a3c83c84e503d9af17769699281443b249410",
+  "commit": "47a6b95f94bed3752ce46e8d7cc55b97fb7bf4da",
+  "paths": [
+    "packages/execution/src/one-shot.ts",
+    "packages/execution/src/process.ts",
+    "packages/execution/src/sandbox/bwrap.ts",
+    "packages/execution/src/sandbox/command.ts",
+    "packages/execution/src/sandbox/plan.ts",
+    "tests/v040/linux/one-shot.test.ts"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash fresh independent review + integrator Linux replay",
+  "operations": [
+    "核对成员、工具和精确授权范围，拒绝把硬禁止或已放行路径作为一次申请",
+    "在独立 Bash 子进程中执行一次性命令，完成后保留原终端及其原有读写限制",
+    "对照常驻会话、后台子进程和失败启动，核对取消回收及拒绝重复执行",
+    "分别验证整块授权消除排除项、bwrap 只开放批准后代、Landlock 对仍有排除项的窄授权拒绝执行"
+  ],
+  "upstream": {
+    "C": "e0d6c4fb8e25e95c3523eb383293df7941dfddae"
+  },
+  "actor": "temp",
+  "start": "41a839bc5bbef44676eec4dabd0f8650187e93a1",
+  "branch": "codex/v040-temp",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/linux/one-shot.test.ts",
+      "pnpm exec tsc --noEmit --strict (one-shot and process closure)",
+      "pnpm v040 check linux",
+      "5 repeats of the Linux one-shot suite"
+    ],
+    "observed": "Linux 组 8 项通过，临时命令组另重复 5 次。WSL 上分别运行 Landlock 直连 unshare、Landlock 配显式 bwrap 进程隔离和 bwrap 文件系统布局。后台持有的测试描述符回收，常驻终端不继承临时授权。仅承诺单次执行链，不代替持久审批的竞争验收。 bwrap 窄授权以孙目录实测写入、禁止回读、禁止同级和普通终端越界。"
+  }
+}

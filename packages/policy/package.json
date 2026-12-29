@@ -1,0 +1,9 @@
+{
+  "name": "@dsh-agent-team/policy",
+  "version": "0.4.0-alpha.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

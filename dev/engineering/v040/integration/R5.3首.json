@@ -1,0 +1,12 @@
+{
+  "node": "R5.3首",
+  "actor": "teamcard",
+  "base": "6f50324ee1f42668970f7c9a50fea3ecebff2340",
+  "paths": [
+    "packages/client/src/ui/TeamInterventions.tsx",
+    "tests/v040/browser/card.spec.ts"
+  ],
+  "upstream": {
+    "R5.2首": "e95f669f8db24ab691996441f1c9982222813d87"
+  }
+}

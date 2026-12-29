@@ -1,0 +1,50 @@
+{
+  "node": "R4.1",
+  "base": "9cb2bb8ab5311f70404195c06671bebd4d3f70ff",
+  "commit": "ef9b3d948a211ca472b99a22c083864fa06cf5c2",
+  "paths": [
+    "packages/domain/blueprint/src/blueprint-v7.ts",
+    "packages/domain/blueprint/src/decode.ts",
+    "packages/domain/blueprint/src/effect.ts",
+    "packages/domain/blueprint/src/fields.ts",
+    "packages/domain/blueprint/src/mapping.ts",
+    "packages/domain/blueprint/src/permissions.ts",
+    "packages/domain/blueprint/src/v3-fields.ts",
+    "packages/domain/blueprint/src/v3-hash.ts",
+    "packages/domain/blueprint/src/version3.ts",
+    "packages/domain/blueprint/src/version4.ts",
+    "packages/domain/blueprint/src/version5.ts",
+    "packages/domain/blueprint/src/version6.ts",
+    "packages/domain/src/errors.ts",
+    "packages/domain/src/index.ts",
+    "packages/domain/src/member.ts",
+    "tests/v040/domain/blueprint.test.ts",
+    "tests/v040/domain/edges.test.ts",
+    "tests/v040/domain/mapping.test.ts",
+    "tests/v040/domain/member.test.ts",
+    "tests/v040/domain/permissions.test.ts"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash fresh independent review + integrator Linux replay",
+  "operations": [
+    "从 v3 至 v7 校验蓝图并规范写出 v7，复验独立样例哈希与诊断脱敏",
+    "按成员和工具计算模板、部署与实例限制的交集，拒绝权限扩大",
+    "回放成员创建、运行、结束与归档的预期轨迹"
+  ],
+  "upstream": {
+    "R4.1首": "94b7a26dbfa8f4544119907c0724fd3d54e6d552",
+    "B": "de300eac19fa8a0665ad67c660e03aba19004eda"
+  },
+  "actor": "domain",
+  "start": "ade58bb560351de47304f09fc06b620af3a6e1bf",
+  "branch": "codex/v040-domain",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/domain/*.test.ts",
+      "pnpm exec tsc --noEmit --strict (domain sources)",
+      "pnpm v040 check domain"
+    ],
+    "observed": "Linux 域组 6 项通过，独立蓝图哈希、成员轨迹、逐工具收窄和拒绝反例符合预期。未知策略键和冲突操作的回显在修复前可稳定复现，修复后不含原始标记。只验证静态域与策略映射。 旧 v4/v5 排除目录场景修复前可误通过，修复后在创建映射时拒绝。"
+  }
+}

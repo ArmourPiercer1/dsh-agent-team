@@ -1,0 +1,40 @@
+{
+  "node": "shared-standalone",
+  "base": "78d1d19b2eb1095c2f0793862d04026aefad9fe9",
+  "commit": "54d294e58039918afa9a7296d2721f9ebaae619d",
+  "paths": [
+    "tests/v040/support/single-product.spec.ts"
+  ],
+  "verifier": "DSH 0.3.0-rc.1 Linux x64 CLI, Web and Chromium on clean profiles, independent negative replays",
+  "operations": [
+    "Install only Guard, select the restricted profile and inspect the setup notice without a Team entry or Team requests.",
+    "Install only Team, verify absence of Guard, then proceed from preset selection to the New Team name field.",
+    "Attach the request observer before reloading the workspace and deliberately install both plugins for each test on two temporary copies. Verify the startup request assertions fire."
+  ],
+  "upstream": {
+    "shared-native-baseline": "0430c9acec1339528ceccf545b16f8764f9fe2c7"
+  },
+  "actor": "standalone",
+  "start": "d320b50adbc66f0927830ca090a1f2098f71ce88",
+  "branch": "codex/v040-standalone",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm peers check",
+      "pnpm v040 check browser --host rc31",
+      "pnpm v040 check integration",
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "Passed 8 browser cases, 418 integration cases and 95 support checks. In isolated copies, startup request checks caught both incorrect dual installations in each of two layouts, with and without committed product outputs. Neither setup required model responses."
+  },
+  "singleProductCases": [
+    "v040-install-guard-solo",
+    "v040-install-team-solo"
+  ],
+  "negativeReplays": {
+    "sourceOnly": 2,
+    "withRelease": 2,
+    "detectedAtStartup": 4
+  }
+}

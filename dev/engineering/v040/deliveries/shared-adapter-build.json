@@ -1,0 +1,39 @@
+{
+  "node": "shared-adapter-build",
+  "base": "110adac639e55677ef25c2ef8f3d2af16fbe90f7",
+  "commit": "43f821b4bd4d8ec053da4fac5daa7a3ede223c7b",
+  "paths": [
+    "package.json",
+    "packages/remote/package.json",
+    "packages/runtime/package.json",
+    "packages/tools/package.json",
+    "pnpm-lock.yaml",
+    "scripts/v040/architecture.mjs",
+    "scripts/v040/build.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/exports.selfcheck.mjs"
+  ],
+  "verifier": "Separate Linux build and boundary probes with target-line confirmation",
+  "operations": [
+    "登记工具与远端单一入口及组合依赖",
+    "区分 Team 与 Guard 的依赖并固定 React 转换方式",
+    "预备 #950 浏览器验收驱动",
+    "由组合层注入操作，禁止入站包反向引用运行时或契约"
+  ],
+  "upstream": {
+    "shared-verify-line": "e2f3b254deb9d4f3c6754e879006fe71cb32561e"
+  },
+  "actor": "portmeta",
+  "start": "11fbfb9e57140d1f7f00193c374c0baa3d182829",
+  "branch": "codex/v040-portmeta",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm install --offline --frozen-lockfile --ignore-scripts",
+      "node --test tests/v040/support/*.selfcheck.mjs",
+      "pnpm v040 check integration"
+    ],
+    "observed": "Linux 离线锁文件安装通过，173 项集成与 42 项自检通过。真实安装的组合根能解析两个指定入口。工具和远端反向引用运行时、未声明的契约依赖以及错误子路径均被拒绝。本次只验收构建准备，功能交付另验。"
+  }
+}

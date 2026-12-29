@@ -1,0 +1,13 @@
+{
+  "node": "shared-mainline-approval",
+  "previous": "shared-formal-plan",
+  "actor": "lead",
+  "paths": [
+    "dev/engineering/v040/targets/mainline-review.json",
+    "scripts/v040/entrypoints.mjs"
+  ],
+  "base": "1fbecc2dd147960c395a4d541ea420f4d28c8495",
+  "upstream": {
+    "shared-formal-plan": "31d83d3d7fcf7927f3f4de1cd2ccf670f96da5e3"
+  }
+}

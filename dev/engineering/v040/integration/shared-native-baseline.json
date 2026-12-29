@@ -1,0 +1,17 @@
+{
+  "node": "shared-native-baseline",
+  "actor": "nativebase",
+  "previous": "shared-mainline-checks",
+  "paths": [
+    "scripts/v040/build.mjs",
+    "tests/v040/support/launcher.selfcheck.mjs",
+    "tests/v040/support/team-web.mjs",
+    "tests/v040/support/selection.selfcheck.mjs",
+    "scripts/v040/targets.mjs",
+    "dev/engineering/v040/targets/native.json"
+  ],
+  "base": "a9236f539bcc31e67ddd62f37d314d1fc8b3e73b",
+  "upstream": {
+    "shared-mainline-checks": "33eec38bad5a365cc6960f7e95d65eda4abab1ad"
+  }
+}

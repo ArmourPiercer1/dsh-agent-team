@@ -1,0 +1,49 @@
+{
+  "node": "R1.2",
+  "base": "184d877e0cee95440d2a4aa7b4f4d9a909d606f6",
+  "commit": "43c735bfcc5e752fee7eece031c8bd39d0abedda",
+  "paths": [
+    "package.json",
+    "packages/runtime/src/composition/team.ts",
+    "packages/session-guard/package.json",
+    "packages/session-guard/src/index.ts",
+    "pnpm-lock.yaml",
+    "scripts/v040/build.mjs",
+    "tests/v040/packaging/host.mjs",
+    "tests/v040/packaging/install-rc31.mjs",
+    "tests/v040/packaging/install.scenarios.json",
+    "tests/v040/packaging/install.test.mjs",
+    "tests/v040/packaging/loss.test.mjs"
+  ],
+  "verifier": "independent/acceptance + opencode-go/deepseek-v4.1-flash + integrator host replay",
+  "operations": [
+    "standalone-lifecycle-archives",
+    "local-rc31-install-orders",
+    "profile-boot-and-disposal",
+    "abort-and-lost-lease",
+    "unpublished-git-refusal"
+  ],
+  "upstream": {
+    "R1.1": "cf0db5be91a481ec9529bbe306ffa16f3878ffd9"
+  },
+  "actor": "pack",
+  "start": "76f73dc4631513117f6e77f7d43f2ef902e5619c",
+  "branch": "codex/v040-pack",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm install --frozen-lockfile --offline --ignore-scripts",
+      "node scripts/v040/identity.mjs --emit",
+      "pnpm v040 check packaging",
+      "pnpm build",
+      "node tests/v040/packaging/install-rc31.mjs --host rc31",
+      "node scripts/v040/build.mjs --verify-git (expected unpublished rejection)"
+    ],
+    "observed": "5/5 fast cases. Real rc31 bb6cdc38: 4 clean profiles and 6 installations, each Web profile answered and exited normally. Reproducible staged archives, no tools yet. Git trial used a temporary staging repository. Release guard rejects missing root dist, so this is not a release candidate.",
+    "stagedDigests": {
+      "team": "69c3d34c46c0e9c4bb6b3d730a8f42e046c5bde6561337d48ed480bfaaeec384",
+      "guard": "676e70f3831276a581b6a868ae1b2a65e304750c0f642b156f859e075d9b7081"
+    }
+  }
+}

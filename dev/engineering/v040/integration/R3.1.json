@@ -1,0 +1,15 @@
+{
+  "node": "R3.1",
+  "actor": "guard",
+  "base": "9cb2bb8ab5311f70404195c06671bebd4d3f70ff",
+  "paths": [
+    "packages/session-guard/src/config.ts",
+    "packages/session-guard/src/trust.ts",
+    "packages/session-guard/src/preview.ts",
+    "tests/v040/guard/"
+  ],
+  "upstream": {
+    "R0.2": "055326c4412e0cee1d248d675d0ec275d3b31270",
+    "B": "de300eac19fa8a0665ad67c660e03aba19004eda"
+  }
+}

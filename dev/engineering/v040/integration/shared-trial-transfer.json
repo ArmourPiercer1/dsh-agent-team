@@ -1,0 +1,12 @@
+{
+  "node": "shared-trial-transfer",
+  "actor": "passtrial",
+  "previous": "shared-activity",
+  "paths": [
+    "dev/engineering/v040/targets/operational-handoff.json"
+  ],
+  "base": "52816474c8584694f20645b6a1cd9f53aace45b5",
+  "upstream": {
+    "shared-activity": "05be3261e381909d4207ccc2609fa26a142dd7d5"
+  }
+}

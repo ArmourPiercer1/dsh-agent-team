@@ -1,0 +1,19 @@
+{
+  "node": "shared-client-build",
+  "actor": "clientbuild",
+  "previous": "shared-team-tools",
+  "paths": [
+    "scripts/v040/targets.mjs",
+    "scripts/v040/check.mjs",
+    "scripts/v040/build.mjs",
+    "tests/v040/support/prepare-browser.mjs",
+    "tests/v040/support/team-web.mjs",
+    "tests/v040/support/model-stream.mjs",
+    "tests/v040/support/review-web.mjs",
+    "tests/v040/support/web-host.mjs"
+  ],
+  "base": "6ac556a4ff66debb8638b98c53d69b3463f2829f",
+  "upstream": {
+    "shared-team-tools": "ca5d92faf72363fcc4bb74b348c01e8c4e36789f"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "node": "shared-ports",
+  "actor": "ports",
+  "previous": "shared-ipc",
+  "paths": [
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/selection.selfcheck.mjs"
+  ],
+  "base": "d16bb52cfab6dc2474b3b02ae3a9db768badff03",
+  "upstream": {
+    "shared-ipc": "b40ef5d7f9eef6aa3d81e61997444f6e55b2feba"
+  }
+}

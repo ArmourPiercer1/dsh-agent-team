@@ -1,0 +1,14 @@
+{
+  "node": "shared-runtime-exports",
+  "actor": "aliases",
+  "previous": "shared-product-checks",
+  "paths": [
+    "packages/runtime/package.json",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/selection.selfcheck.mjs"
+  ],
+  "base": "ad437e258c75b2e919e4e49e5d219883e3dbbb68",
+  "upstream": {
+    "shared-product-checks": "b61aa0acdc06c22aa03d87c6dffe94e083766ff6"
+  }
+}

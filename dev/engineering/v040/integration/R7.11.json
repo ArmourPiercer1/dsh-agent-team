@@ -1,0 +1,22 @@
+{
+  "node": "R7.11",
+  "actor": "lead",
+  "base": "8614468e38004b9152ecffaec9ab66fbef5e26ca",
+  "paths": [
+    "package.json",
+    "README.md",
+    "AGENTS.md",
+    "docs/",
+    "dist/",
+    "packages/runtime/src/",
+    "packages/domain/blueprint/src/",
+    "packages/dsh-adapter/src/",
+    "packages/session-guard/package.json",
+    "packages/session-guard/dist/",
+    "tests/v040/",
+    "dev/engineering/v040/"
+  ],
+  "upstream": {
+    "R7.10": "1747db00d4e34ac9500e9f57837230c5a27836c3"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "node": "shared-external-tools-grant",
+  "base": "27c727f05f64d9320b53c55573e24b539e86576d",
+  "commit": "f4341ff1046dc8b2aab700a2bd3efcd44941c3c7",
+  "paths": [
+    "dev/engineering/v040/targets/operational-handoff.json"
+  ],
+  "verifier": "Independent plan review and operator handoff check for alpha.12",
+  "operations": [
+    "Record the independently reviewed alpha.12/R7.11 external plugin tool registration plan permit, preserving prior receipts and tags."
+  ],
+  "upstream": {
+    "shared-headless-release": "1f5007a0dfb50ea27a00f6e8774f053fef5cc861"
+  },
+  "actor": "lead",
+  "start": "4f9d64de83c6095a4caad1f269d75ed314a83a70",
+  "branch": "codex/v040-external-tools-grant-20261226",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.21.0, pnpm 11.7.0",
+    "commands": [
+      "node --input-type=module -e \"import {schedule} from './scripts/v040/schedule.mjs'; schedule()\"",
+      "git diff --check"
+    ],
+    "observed": "The schedule confirms R7.11 and its R7.2 dependency; the permit records the reviewed proposal d95a9df5f and prior first-parent receipt b1bc37a58; no product files or tags changed."
+  }
+}

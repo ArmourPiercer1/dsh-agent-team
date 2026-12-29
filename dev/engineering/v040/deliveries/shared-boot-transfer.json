@@ -1,0 +1,27 @@
+{
+  "node": "shared-boot-transfer",
+  "base": "394d64efc967ca206809f168575ed77d4fb0a874",
+  "commit": "b973b7ba88d67bcbd960f76d2c91d85649eba8b7",
+  "paths": [
+    "dev/engineering/v040/targets/operational-handoff.json"
+  ],
+  "verifier": "Independent Go review of a53cd70371da336c6be6da198e5a7fb5cde2eeba and clean integration replay",
+  "operations": [
+    "Record the separate approval for an isolated plan transfer."
+  ],
+  "upstream": {
+    "shared-standalone": "54d294e58039918afa9a7296d2721f9ebaae619d"
+  },
+  "actor": "passfix",
+  "start": "f9235faff34f68a2cfaa40d2e96c731d81c7d8d6",
+  "branch": "codex/v040-passfix",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm v040 check integration",
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "419 integration cases and 95 support checks passed. No active product task overlaps this transfer."
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "node": "R0.2",
+  "actor": "preset",
+  "base": "3de2e38cd25cc22c2ffb940ecdff7ad7db93b9a6",
+  "paths": [
+    "tests/v040/probes/preset.mjs",
+    "tests/v040/probes/surfaces.mjs",
+    "tests/v040/probes/confirmation.mjs"
+  ],
+  "upstream": {
+    "R0.1": "a3b73c2a88c20a948ed98338f9265ee68d7aefb3"
+  }
+}

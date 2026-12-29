@@ -1,0 +1,42 @@
+[
+  {
+    "group": "packaging",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "R1.2",
+    "variant": "dist",
+    "evidence": [
+      "test:pass"
+    ],
+    "tests": [
+      [
+        "pack.dist",
+        "both package archives have self-contained lifecycle entries",
+        "unpacked guard has no Team files and isolated disposal",
+        "both packages match actual product exports"
+      ],
+      [
+        "pack.closure",
+        "missing entries, runtime dependencies and native assets fail at the right component",
+        "reject missing or undeclared artifacts before installation"
+      ],
+      [
+        "pack.graph",
+        "a hidden dependency, undeclared URL or Team input cannot enter Guard",
+        "dynamic and named dependencies checked in the shipped closure"
+      ],
+      [
+        "pack.receipt",
+        "product builds are reproducible and reverified before each private copy",
+        "wrong source, environment or damaged cache rejected",
+        "cancellation does not taint the other copy or a later retry"
+      ],
+      [
+        "pack.lost",
+        "cooperative stop releases a port while a killed lease stays quarantined until verified cleanup",
+        "another clone remains available and only the verified owner can release a dead lease"
+      ]
+    ]
+  }
+]

@@ -1,0 +1,31 @@
+{
+  "node": "R5.3首",
+  "base": "6f50324ee1f42668970f7c9a50fea3ecebff2340",
+  "commit": "24f7aa2d906f96970b3641bd5ea74e0742edcaab",
+  "paths": [
+    "packages/client/src/ui/TeamInterventions.tsx",
+    "tests/v040/browser/card.spec.ts"
+  ],
+  "verifier": "Independent rc31 installed browser replay of native Team tabs and in-session denial",
+  "operations": [
+    "使用 DSH 原生团队视图，并保留对话草稿",
+    "在会话卡片和面板查看同一项终端申请",
+    "在会话中拒绝一次申请，检查没有文件副作用"
+  ],
+  "upstream": {
+    "R5.2首": "e95f669f8db24ab691996441f1c9982222813d87"
+  },
+  "actor": "teamcard",
+  "start": "a09cf4846d41c15db3436e6af22d0757f5e02818",
+  "branch": "codex/v040-teamcard",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm v040 check browser --host rc31",
+      "pnpm v040 check integration",
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "使用安装后的 DSH rc.1，在三个同级标签间切换并验证输入草稿。点击进入成员，真实工具发起申请，当前会话卡片拒绝后服务端待办归零，未产生预定文件。 浏览器专项 1 项、集成 289 项和自检 42 项通过。"
+  }
+}

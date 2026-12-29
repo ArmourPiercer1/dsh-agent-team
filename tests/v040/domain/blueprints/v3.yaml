@@ -1,0 +1,29 @@
+---
+schemaVersion: 3
+blueprintId: team.a4p1.v3
+revision: "1"
+leader:
+  templateId: leader
+  persona: "Lead."
+members:
+  - templateId: worker
+    persona: "Worker."
+requirements: []
+memberEnvelopes: []
+policyStates: []
+permissionMutationEnvelope:
+  rules:
+    - operationClass: write
+      matcher:
+        kind: subtree
+        path: "src/**"
+      maximumEffect: allow
+teamHardEnvelope:
+  rules:
+    - operationClass: read
+      matcher:
+        kind: exact
+        path: "docs/README.md"
+      maximumEffect: ask
+metadata: {}
+---

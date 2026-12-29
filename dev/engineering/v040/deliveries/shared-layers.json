@@ -1,0 +1,43 @@
+{
+  "node": "shared-layers",
+  "base": "c83e90d588ece42ec692fd3dc03c34073966c416",
+  "commit": "6caacbb5cb6b95937462f4a38fdab40c3b3daa48",
+  "paths": [
+    "package.json",
+    "packages/domain/package.json",
+    "packages/runtime/package.json",
+    "packages/session-guard/package.json",
+    "packages/storage/package.json",
+    "pnpm-lock.yaml",
+    "scripts/v040/boundaries.mjs",
+    "scripts/v040/check.mjs",
+    "scripts/v040/identity.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/identity.selfcheck.mjs",
+    "tests/v040/support/selection.selfcheck.mjs"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash independent review + integrator mutation and replay",
+  "operations": [
+    "trusted-groups",
+    "direct-test-import",
+    "single-file-declarations",
+    "component-exports",
+    "workspace-lock"
+  ],
+  "upstream": {
+    "R1.1": "cf0db5be91a481ec9529bbe306ffa16f3878ffd9"
+  },
+  "actor": "layers",
+  "start": "bdafa8001023523d7d75e9ac487c6f2ec2db87c0",
+  "branch": "codex/v040-layers",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs",
+      "node scripts/v040/identity.mjs --emit",
+      "pnpm v040 check integration"
+    ],
+    "observed": "18 runner self-checks and 27 groups-of-origin tests passed before integration. Added host to the real approved list in an isolated copy and reproduced the missing-exception failure. Local test wrapper rejected. No original body identity changed. No host activation or runtime claim."
+  }
+}

@@ -1,21 +1,4 @@
-# candidate-verify — INFORMATIONAL ONLY. NOT A REQUIRED CONTEXT.
-#
-# Owner ruling D8 (2026-11-09), option 2: give the candidate track visibility
-# without changing what Required CI decides. This workflow is deliberately:
-#
-#   * named so an unmistakable reading is impossible: the check name itself says
-#     "(informational, not a required context)";
-#   * NOT added to branch protection / required status checks — a green here is
-#     NOT a required-context success and must never be quoted as one;
-#   * a pure re-run of two read-only scripts (`scripts/freeze-candidate.mjs
-#     --check` and `scripts/verify-candidate.mjs`). It does not move the Authority
-#     pointer, does not move a candidate ref, does not write any evidence, and
-#     does not run a DSH boot.
-#
-# WHAT A RED MEANS. Drift between the frozen manifest and the tree/authority/
-# evidence it names — a real finding for a human, not a flake. WHAT A GREEN
-# MEANS: exactly "the manifest still describes reality at this commit"; it does
-# NOT mean the candidate passed C2, and it does NOT satisfy any Required leg.
+# Check the frozen candidate in its own historical authority context.
 name: candidate-verify (informational, not a required context)
 
 on:
@@ -45,27 +28,32 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Checkout (full history, no writes)
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
+          path: subject
           fetch-depth: 0
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
+          persist-credentials: false
+      - uses: actions/checkout@v4
         with:
-          node-version: '24'
-
-      # The manifest's ancestry command names origin/master and its candidate_ref
-      # edge names candidate/v0.1.6-1. Fetch both so the informational run grades
-      # the same refs a reviewer grades locally instead of reporting a missing ref.
-      - name: Fetch master and candidate refs (read-only)
-        shell: bash
+          path: historical
+          ref: 6280d6762b8ba4d96e1cb57d7e0bc3cf73e0589f
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Check current authority and preserve historical evidence
+        working-directory: subject
         run: |
           set -euo pipefail
-          git fetch --no-tags origin '+refs/heads/master:refs/remotes/origin/master'
-          git fetch --no-tags origin '+refs/heads/candidate/*:refs/remotes/origin/candidate/*'
-
+          node scripts/current-authority.mjs status
+          base=6280d6762b8ba4d96e1cb57d7e0bc3cf73e0589f
+          git diff --exit-code "$base" HEAD -- dev/engineering/candidates/ dev/agent-workflow/evidence/candidate-v0.1.6-1/
+          git ls-tree -r --name-only -z "$base" -- dev/engineering/authority-snapshots/ |
+            xargs -0 -r git diff --exit-code "$base" HEAD --
+      # Full checkout includes the real origin/master and origin/candidate/* refs.
       - name: Recompute the frozen manifest (one line per field; drift exits 1)
+        working-directory: historical
         shell: bash
         run: |
           set -euo pipefail
@@ -73,6 +61,7 @@ jobs:
             --manifest dev/engineering/candidates/cand-v0.1.6-1.json
 
       - name: Independently verify the manifest and any C2 run records
+        working-directory: historical
         shell: bash
         run: |
           set -euo pipefail

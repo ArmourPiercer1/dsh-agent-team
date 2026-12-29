@@ -1,0 +1,30 @@
+{
+  "node": "shared-ports",
+  "base": "d16bb52cfab6dc2474b3b02ae3a9db768badff03",
+  "commit": "5930242a1262e8fc9baa4a37c85c29af8840f4dd",
+  "paths": [
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/selection.selfcheck.mjs"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash fresh independent review + integrator Linux replay",
+  "operations": [
+    "web-host-selection",
+    "session-adapter-entries",
+    "adapter-context-boundary"
+  ],
+  "upstream": {
+    "shared-ipc": "b40ef5d7f9eef6aa3d81e61997444f6e55b2feba"
+  },
+  "actor": "ports",
+  "start": "3fe1055c11fdf66d85cd12322ead614a2eafdb82",
+  "branch": "codex/v040-ports",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs",
+      "pnpm v040 check integration"
+    ],
+    "observed": "24 self-checks and 46 integration cases passed. The host Web group rejects misclassification and invalid public entry paths. No runtime Web capability claimed."
+  }
+}

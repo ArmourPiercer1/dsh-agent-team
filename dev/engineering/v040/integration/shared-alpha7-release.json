@@ -1,0 +1,19 @@
+{
+  "node": "shared-alpha7-release",
+  "actor": "alpha7lead",
+  "previous": "shared-alpha7-grant",
+  "paths": [
+    "dev/engineering/v040/targets/release-evidence.json",
+    "scripts/v040/distribution.mjs",
+    "scripts/v040/release-version.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/distribution.selfcheck.mjs",
+    "tests/v040/support/exports.selfcheck.mjs",
+    "tests/v040/support/mainline.selfcheck.mjs",
+    "tests/v040/support/release-version.selfcheck.mjs"
+  ],
+  "base": "2adfb3f6c32df1f16d8a82371e3b5c37ae5c01aa",
+  "upstream": {
+    "shared-alpha7-grant": "cf8253f3c5773416f841da54e0adf09434964fab"
+  }
+}

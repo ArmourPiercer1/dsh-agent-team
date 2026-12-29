@@ -1,0 +1,21 @@
+{
+  "node": "R7.12",
+  "actor": "lead",
+  "base": "c29ccf50c695f65ee54be9da12a86edb9086f90d",
+  "paths": [
+    ".agents/skills/",
+    "docs/",
+    "dist/",
+    "packages/client/src/",
+    "packages/execution/src/",
+    "packages/session-guard/dist/",
+    "packages/runtime/src/",
+    "packages/storage/src/",
+    "packages/tools/src/",
+    "tests/v040/",
+    "dev/engineering/v040/"
+  ],
+  "upstream": {
+    "R7.11": "1a52a9fcdba112d1e90a095836bf6a4d488bfd72"
+  }
+}

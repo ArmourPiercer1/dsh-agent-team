@@ -1,0 +1,43 @@
+{
+  "node": "R7.3",
+  "actor": "repairpack",
+  "base": "44ec0c37ebd8d25217198d18ec64be2fef81ff6e",
+  "paths": [
+    "package.json",
+    "pnpm-lock.yaml",
+    "packages/session-guard/package.json",
+    "dist/",
+    "packages/session-guard/dist/",
+    "packages/session-guard/README.md",
+    "README.md",
+    "docs/INSTALL.md",
+    "docs/INSTALL.en.md",
+    "docs/STATUS.md",
+    "docs/developer/v040-issues.md",
+    "docs/developer/v040-trial.md",
+    "tests/v040/release/",
+    "tests/v040/packaging/release.test.mjs",
+    "packages/storage/src/index.ts",
+    "packages/storage/src/location.ts",
+    "packages/runtime/src/composition/team.ts",
+    "packages/runtime/src/composition/lifecycle.ts",
+    "packages/runtime/src/composition/team-http.ts",
+    "packages/client/src/ui/gateway.ts",
+    "packages/client/src/ui/Launch.tsx",
+    "packages/client/src/ui/CreateTeam.tsx",
+    "packages/client/src/plugin/team-mount-core.ts",
+    "packages/client/composition-shim/index.js",
+    "packages/client/composition-shim/client-bundle.js",
+    "tests/v040/isolation/installed-world.test.mjs",
+    "tests/v040/packaging/install.test.mjs",
+    "tests/v040/support/",
+    "tests/v040/browser/team.spec.ts",
+    "scripts/v040/build.mjs",
+    "scripts/v040/release-content.mjs",
+    "scripts/v040/targets.mjs",
+    ".gitignore"
+  ],
+  "upstream": {
+    "R7.2首": "eca229e077af7e5bf5eb198ba7b3d217580090d2"
+  }
+}

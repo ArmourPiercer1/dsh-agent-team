@@ -1,0 +1,12 @@
+{
+  "node": "shared-alpha10-grant",
+  "actor": "alpha10lead",
+  "previous": "shared-skills-callback3",
+  "paths": [
+    "dev/engineering/v040/targets/operational-handoff.json"
+  ],
+  "base": "2a175354b1fcd5c1e4b675b266402b212064896d",
+  "upstream": {
+    "shared-skills-callback3": "7d6ed9c1202e9944a2256a58613f9fe813c67725"
+  }
+}

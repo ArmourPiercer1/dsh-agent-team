@@ -17,6 +17,7 @@
 4. 本篇不覆盖执行协议层（谁执行、几次、门禁、状态流转），那层按 `AGENTS.md` 文档权威序第 5 条各不相犯；本条效力只针对设计裁决层。
 5. 术语对照：C2.3 的 `teamEnvelope` 读作 Human User 的权限天花板 `teamHardEnvelope`，**不是**操作令牌族 `teamEnvelope`；两族在 `23-permission-layers.md` 明文「不互读、无变换」，把操作令牌当成权限天花板会让 C2 的层级链少一层（对照与依据见 `dev/engineering/core-spec-control.md` 的 C7）。
 6. 判轴范围：C3.6 的「仅控制读取、写入、网络连接」限定于读写网三条车道；进程类（`bash` / `pwsh` / `run_code`）另按执行授权判定（`25-single-call-permission.md` §2.3），不因本条被排除（对照与依据见 `dev/engineering/core-spec-control.md` 的 C8）。
+7. v0.4.0 的适用对象见 T15。A–E 的组织与协作条款约束 Team。另装的普通会话插件只在新建时主动选择受限预设后应用共享的权限边界，不创建团队身份。C5 的 Web 管理仅控制各工具通断，不限制目的地或重定向。D 的运行记录在本代内保持，E 排除的跨版迁移按 T15 #7 处理。
 
 ## A. 组织与身份模型
 

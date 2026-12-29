@@ -1,0 +1,13 @@
+{
+  "node": "G",
+  "actor": "web",
+  "base": "6d249409f623da737fece346452743a9aaa80194",
+  "paths": [
+    "packages/execution/src/web.ts",
+    "tests/v040/execution/web.test.ts"
+  ],
+  "upstream": {
+    "A": "890287408936929f32c6d625f10fa3a76637759d",
+    "R0.3": "7445460aecca98b4cdb1b48ae3187bd95f662c1d"
+  }
+}

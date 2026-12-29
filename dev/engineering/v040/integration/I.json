@@ -1,0 +1,11 @@
+{
+  "node": "I",
+  "actor": "boot",
+  "base": "c536a079d6d4610ff73afb74db7a7b0fe584d471",
+  "paths": [
+    "tests/v040/storage/bootstrap.test.mjs"
+  ],
+  "upstream": {
+    "R4.0首": "8bdedafc04892953dcba7bb35698c953b8e2dd10"
+  }
+}

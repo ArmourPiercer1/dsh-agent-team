@@ -1,0 +1,18 @@
+{
+  "node": "R7.7",
+  "actor": "alpha8lead",
+  "base": "effda9755d30d80b685598f3dad4d40fee24dfb3",
+  "paths": [
+    "package.json",
+    "README.md",
+    "AGENTS.md",
+    "docs/",
+    "dist/",
+    "packages/session-guard/package.json",
+    "packages/session-guard/dist/",
+    "tests/v040/"
+  ],
+  "upstream": {
+    "R7.6": "a52c029e47375428914a38567e1f5a35c70aed9d"
+  }
+}

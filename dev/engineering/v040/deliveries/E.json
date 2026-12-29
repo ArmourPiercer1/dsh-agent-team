@@ -1,0 +1,30 @@
+{
+  "node": "E",
+  "base": "f47708aa07664588f2b9854f6494082c40364fa5",
+  "commit": "dacb8a3747075c3e5484da4f5e6a0254e71c465a",
+  "paths": [
+    "tests/v040/control/claim.test.ts"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash (fresh independent source review) + integrator Linux replay",
+  "operations": [
+    "验证单次消费与作用域，拒绝错误操作和撤权期间的新消费",
+    "启动前中断，以及真实写入后、进程尚未退出时重开持久库",
+    "运行中及结果未知时不自动重试"
+  ],
+  "upstream": {
+    "R4.3首": "e1162e5ad10633fc6d77e79b63628b18b3856943",
+    "D": "6638d45a8bb031fe62317db5edef00146b908c2f"
+  },
+  "actor": "once",
+  "start": "14f5cabbfef84c31b3d9a2f417bb188c148a00bd",
+  "branch": "codex/v040-once",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm v040 check control",
+      "pnpm v040 check integration"
+    ],
+    "observed": "10 项控制测试通过。关闭重复消费判断的隔离副本在重试断言处失败。真实 Landlock 写入产生一份内容，重开 SQLite 时命令仍在运行，连续恢复未触发第二次启动，放行后收到 writer-resumed 回执，故意丢失结算回执的结果为未知。"
+  }
+}

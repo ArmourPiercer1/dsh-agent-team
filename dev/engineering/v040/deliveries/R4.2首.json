@@ -1,0 +1,34 @@
+{
+  "node": "R4.2首",
+  "base": "3fc8f702d4284d7ccf74236acdffd19ac0b4b323",
+  "commit": "11a700c4f62ad8d23d45eeb140bf633c4b2c9721",
+  "paths": [
+    "packages/runtime/src/application/permissions.ts",
+    "tests/v040/governance/revision.test.ts"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash (three fresh source reviews, corrected twice) + integrator Linux replay",
+  "operations": [
+    "持久登记变更、关闭旧代、恢复未结清修订",
+    "每次准入和替换核对生效规则、修订和代",
+    "未知清理与同一修订内容漂移时停用"
+  ],
+  "upstream": {
+    "R4.0": "5a9709d50748a607c7ebb4d49a4f1c3bc69de9c3",
+    "R4.1": "ef9b3d948a211ca472b99a22c083864fa06cf5c2",
+    "R2.2": "cd404aad55892b6c15c19add463915083cb33573",
+    "R2.3": "47a6b95f94bed3752ce46e8d7cc55b97fb7bf4da"
+  },
+  "actor": "govern",
+  "start": "5a69313fb9e006a47cd68fea9fdfac4ecadc9931",
+  "branch": "codex/v040-govern",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm exec tsc --noEmit --strict (permissions.ts and revision.test.ts)",
+      "pnpm v040 check governance",
+      "pnpm v040 check integration"
+    ],
+    "observed": "8 项 SQLite 测试通过。独立审查提出的同修订内容漂移与无租约归档未核实退出均有失败对照，修复后重跑通过。此处仅证明注入执行边界的协议，正式进程回收由 D 核验。"
+  }
+}

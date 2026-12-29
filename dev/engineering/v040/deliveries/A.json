@@ -1,0 +1,39 @@
+{
+  "node": "A",
+  "base": "0e9483d9881195d7456d18b186e9835f34088cea",
+  "commit": "890287408936929f32c6d625f10fa3a76637759d",
+  "paths": [
+    "packages/dsh-adapter/src/dispose.ts",
+    "packages/dsh-adapter/src/preset.ts",
+    "packages/dsh-adapter/src/services.ts",
+    "packages/dsh-adapter/src/tools.ts",
+    "packages/runtime/src/composition/team.ts",
+    "packages/session-guard/src/index.ts",
+    "tests/v040/ordinary/preset.test.mjs"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash fresh independent review + integrator Linux replay",
+  "operations": [
+    "按预设和会话关联本代原生读取及执行服务，拒绝跨代调用",
+    "分别登记两个产品，按相反顺序装载、卸载与重新登记，保持其他会话行为",
+    "清理已撤销的绑定、服务及执行中的请求",
+    "真实子插件在注册完成前卸载，确认移除其临时 builtin 并可重新注册"
+  ],
+  "upstream": {
+    "R0.2": "055326c4412e0cee1d248d675d0ec275d3b31270",
+    "R1.2": "43c735bfcc5e752fee7eece031c8bd39d0abedda",
+    "B": "de300eac19fa8a0665ad67c660e03aba19004eda"
+  },
+  "actor": "adapt",
+  "start": "4666cff4276d052eef74abd01024bf28520e2e45",
+  "branch": "codex/v040-adapt",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0, pristine DSH 0.3.0-rc.1",
+    "commands": [
+      "node --test tests/v040/ordinary/preset.test.mjs",
+      "pnpm exec tsc --noEmit --strict (adapter and entry sources)",
+      "pnpm v040 check ordinary"
+    ],
+    "observed": "真实 DSH rc.1 预设组通过。核对重复注册、迟到注册、两种装载顺序、卸载、重连和旧服务拒绝，不启用面向用户的受限会话。独立的 Web 收发测试由 G 登记。"
+  }
+}

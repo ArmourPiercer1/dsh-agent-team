@@ -1,0 +1,34 @@
+{
+  "node": "shared-alpha5-release",
+  "base": "0f4ebb23a74e1246b7b74dabaa26378b5ed9e3a1",
+  "commit": "e4385dbf707967e11bf6e813e42253aaf7532d18",
+  "paths": [
+    "dev/engineering/v040/targets/callback-handoff.json",
+    "scripts/v040/distribution.mjs",
+    "scripts/v040/release-version.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/distribution.selfcheck.mjs",
+    "tests/v040/support/exports.selfcheck.mjs",
+    "tests/v040/support/mainline.selfcheck.mjs",
+    "tests/v040/support/release-version.selfcheck.mjs"
+  ],
+  "verifier": "Release contract and package closure checks with independent PR replay",
+  "operations": [
+    "Recognize alpha.5 as the next trial version while keeping alpha.3 and alpha.4 buildable and untagged beyond their records.",
+    "Require R7.4 independent judgment for alpha.5 and preapprove the native guard reload callback expectation update for the Guard validation repair."
+  ],
+  "upstream": {
+    "shared-alpha5-grant": "aee1edaabb74f68dd853c56cd2f47dc930f9d68d"
+  },
+  "actor": "alpha5lead",
+  "start": "aaae153ad6f780b5516cf6aa4784182b9c773a68",
+  "branch": "codex/v040-alpha5-release",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "96 support selfchecks passed with alpha.5 version recognition and callback preapproval; the new trial requires separate delivery."
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "node": "shared-skills-callback2",
+  "base": "d79af9a56b84ef3453498ca1142872b1d88d184e",
+  "commit": "c48f82d93aaf3d02677c0542a6310b74f647b3ea",
+  "paths": [
+    "dev/engineering/v040/targets/callback-handoff.json"
+  ],
+  "verifier": "Independent review of the unsupported-version blueprint HTTP test body update",
+  "operations": [
+    "Approve the existing v040-r51-team-http-blueprint-errors test body change that moves the unsupported-version probe from schemaVersion 8 to 9 after v8 became supported, preserving code/path/message assertions."
+  ],
+  "upstream": {
+    "shared-skills-callback": "47a5cd2e39f128b3248d59a1c8093e921bdbbd40"
+  },
+  "actor": "codex",
+  "start": "ae05833264c4cb16d7124e21eb3f3a8f185e2b79",
+  "branch": "codex/v040-skills-callback2-20261225",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "100 support selfchecks passed with the independently reviewed unsupported-version blueprint HTTP test callback recorded; no product runtime files, test bodies, tags or prior receipts changed in this handoff."
+  }
+}

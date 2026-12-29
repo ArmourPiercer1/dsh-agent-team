@@ -1,0 +1,13 @@
+{
+  "node": "R4.0首",
+  "actor": "storage",
+  "base": "b16e3a18c8473f31ce26f6877a607017f8d0005c",
+  "paths": [
+    "packages/storage/",
+    "tests/v040/storage/identity.test.ts",
+    "packages/runtime/src/composition/start-storage.ts"
+  ],
+  "upstream": {
+    "R1.1": "cf0db5be91a481ec9529bbe306ffa16f3878ffd9"
+  }
+}

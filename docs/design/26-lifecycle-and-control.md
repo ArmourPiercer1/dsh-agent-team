@@ -479,19 +479,19 @@ acknowledgement 不是「永久忽略所有 warning」的 flag：它必须对应
 
 ### 10.2 重启后 pending 问题卡重建（【未裁决】）
 
-现象是待回答的问题卡只活在进程内，宿主重启即消失，对话侧显示"任务已停止"（`docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:30`）。同族 #862(B)（成员徽标不再自称运行中）已落地并发货，但 (B) 的落地不构成 (A) 的裁决；重建还要求插件先把 pending 落盘并需要宿主配合一半，因此该主题仍无裁决（`docs/design/04-decision-register.md:445`，§3 第 19 项）。本卷不选边，只登记「卡片会丢」这一运营事实。
+现象是待回答的问题卡只活在进程内，宿主重启即消失，对话侧显示"任务已停止"（`docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:30`）。同族 #862(B)（成员徽标不再自称运行中）已落地并发货，但 (B) 的落地不构成 (A) 的裁决；重建还要求插件先把 pending 落盘并需要宿主配合一半，因此该主题仍无裁决（`docs/design/04-decision-register.md:474`，§3 第 19 项）。本卷不选边，只登记「卡片会丢」这一运营事实。
 
 ### 10.3 `wait_agent` 在工具面变化时被卸载（【未裁决】）
 
-现象是工具面一变就拆 fiber，正好拔掉 Leader 的等待；headless 里没有人能对 Leader 说话，是同一族缺陷的另一半（`docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:33`）。是否给 `wait_agent` 卸载豁免、headless 是否单独立项，均无裁决（`docs/design/04-decision-register.md:446`，§3 第 20 项）。设计集此前没有该主题的条目，本节登记的是缺口本身，不是解法。
+现象是工具面一变就拆 fiber，正好拔掉 Leader 的等待；headless 里没有人能对 Leader 说话，是同一族缺陷的另一半（`docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:33`）。是否给 `wait_agent` 卸载豁免、headless 是否单独立项，均无裁决（`docs/design/04-decision-register.md:475`，§3 第 20 项）。设计集此前没有该主题的条目，本节登记的是缺口本身，不是解法。
 
 ### 10.4 工作区改动归因（【未裁决】）
 
-宿主在每个顶层 turn 对整个 git 工作树拍快照，不区分谁写的，因此外部进程写的文件会被列成 Leader 的改动（`docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:31`）。收窄已判为 `CORE_SEAM_BLOCKER`（要动宿主快照逻辑），不动宿主的路只剩「披露 + 换 cwd」这一条，而是否接受「披露而非修正」仍无裁决（`docs/design/04-decision-register.md:443`，§3 第 16 项）。
+宿主在每个顶层 turn 对整个 git 工作树拍快照，不区分谁写的，因此外部进程写的文件会被列成 Leader 的改动（`docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:31`）。收窄已判为 `CORE_SEAM_BLOCKER`（要动宿主快照逻辑），不动宿主的路只剩「披露 + 换 cwd」这一条，而是否接受「披露而非修正」仍无裁决（`docs/design/04-decision-register.md:472`，§3 第 16 项）。
 
 ### 10.5 MCP 调用超时：默认值与调整法
 
-已发货事实是 MCP 调用默认 15 秒，且可按服务器配置覆盖：`toolCallTimeoutMs` 与 `server.toolCallTimeoutMs ?? 15_000`（`docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:36`），单服务器超时透传已随 `.49` 发货。比上游 60 秒更严是当前状态，不是设计缺省值的裁决：是否抬到 60 秒仍未回答，落地不等于裁决（`docs/design/04-decision-register.md:440`，§3 第 13 项）。因此本卷只写两件事——默认 15 秒、可配；以及「更严是否合适」属未裁项。
+已发货事实是 MCP 调用默认 15 秒，且可按服务器配置覆盖：`toolCallTimeoutMs` 与 `server.toolCallTimeoutMs ?? 15_000`（`docs/plans/issue-fix/OWNER-DECISIONS-20261207.md:36`），单服务器超时透传已随 `.49` 发货。比上游 60 秒更严是当前状态，不是设计缺省值的裁决：是否抬到 60 秒仍未回答，落地不等于裁决（`docs/design/04-decision-register.md:469`，§3 第 13 项）。因此本卷只写两件事——默认 15 秒、可配；以及「更严是否合适」属未裁项。
 
 
 ## 11. 中心自身的生命周期

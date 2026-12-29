@@ -1,0 +1,14 @@
+{
+  "node": "R5.4",
+  "actor": "dual",
+  "base": "d7c008d43ba62e13a006b06ddf52879a9e120dd1",
+  "paths": [
+    "tests/v040/packaging/coinstall.test.mjs"
+  ],
+  "upstream": {
+    "R3.2": "e1d2acdd71ed173015ad5144950dea7b66c42b58",
+    "R5.1": "bae268c2cefcab9fdfe40bbcc77eaf51e7b99ab2",
+    "R5.2": "9863d4c415db064443aa01a117d3fd2b45f9d8de",
+    "R5.3": "33fd69d835adf5d0f580a3ec96c801b4fcb713b9"
+  }
+}

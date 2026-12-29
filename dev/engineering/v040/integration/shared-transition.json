@@ -1,0 +1,16 @@
+{
+  "node": "shared-transition",
+  "actor": "reviewpath",
+  "previous": "shared-models",
+  "paths": [
+    "scripts/v040/check.mjs",
+    "tests/v040/support/transition.mjs",
+    "tests/v040/support/workflow-review.mjs",
+    "tests/v040/support/transition.selfcheck.mjs",
+    "dev/engineering/v040/targets/registration-handoff.json"
+  ],
+  "base": "132c568a167e99df7954887a52195c36a898633d",
+  "upstream": {
+    "shared-models": "566a45cad0fe2e876d6aa31f5bb8aca74ed826cd"
+  }
+}

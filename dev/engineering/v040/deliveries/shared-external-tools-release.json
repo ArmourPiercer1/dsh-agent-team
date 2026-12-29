@@ -1,0 +1,41 @@
+{
+  "node": "shared-external-tools-release",
+  "base": "1ce10da1041c160589fb1e2541b175a81da1c4a6",
+  "commit": "1c9e21d92cca47db2b18a1ec9174a5741bfeb017",
+  "paths": [
+    "dev/engineering/v040/targets/release-evidence.json",
+    "scripts/v040/distribution.mjs",
+    "scripts/v040/mainline.mjs",
+    "scripts/v040/release-version.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/fixtures/external-extra-tool.mjs",
+    "tests/v040/fixtures/external-fs-tool.mjs",
+    "tests/v040/fixtures/external-fs-write-tool.mjs",
+    "tests/v040/fixtures/external-web-tool.mjs",
+    "tests/v040/support/distribution.selfcheck.mjs",
+    "tests/v040/support/exports.selfcheck.mjs",
+    "tests/v040/support/mainline.selfcheck.mjs",
+    "tests/v040/support/release-version.selfcheck.mjs"
+  ],
+  "verifier": "Independent plan review and release-contract selfchecks for alpha.12",
+  "operations": [
+    "Recognize alpha.12 as the current trial version, require the R7.11 independent judgment, and add the external-tool release-evidence mapping.",
+    "Keep alpha.11 release-audit and publication support available while the R7.11 delivery is not yet complete, and add the shared external-tool fixture modules and updated release-contract selfchecks.",
+    "Preserve alpha.3-alpha.11 evidence and tags."
+  ],
+  "upstream": {
+    "shared-external-tools-grant": "f4341ff1046dc8b2aab700a2bd3efcd44941c3c7"
+  },
+  "actor": "lead",
+  "start": "b6cb9d76c8903d6536df00295de674060cc272d0",
+  "branch": "codex/v040-external-tools-shared-20261226",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.21.0, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/release-version.selfcheck.mjs tests/v040/support/exports.selfcheck.mjs tests/v040/support/distribution.selfcheck.mjs tests/v040/support/mainline.selfcheck.mjs",
+      "git diff --check"
+    ],
+    "observed": "All 35 release-contract selfchecks pass. Alpha.12 is recognized as the current trial, alpha.11 remains publishable from its R7.10 delivery before R7.11 is delivered, and the four external tool fixtures are shared inputs. Alpha.3-alpha.11 tags and receipts remain unchanged."
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "node": "shared-alpha5-release",
+  "actor": "alpha5lead",
+  "previous": "shared-alpha5-grant",
+  "paths": [
+    "scripts/v040/distribution.mjs",
+    "scripts/v040/release-version.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/distribution.selfcheck.mjs",
+    "tests/v040/support/exports.selfcheck.mjs",
+    "tests/v040/support/mainline.selfcheck.mjs",
+    "tests/v040/support/release-version.selfcheck.mjs",
+    "dev/engineering/v040/targets/callback-handoff.json"
+  ],
+  "base": "0f4ebb23a74e1246b7b74dabaa26378b5ed9e3a1",
+  "upstream": {
+    "shared-alpha5-grant": "aee1edaabb74f68dd853c56cd2f47dc930f9d68d"
+  }
+}

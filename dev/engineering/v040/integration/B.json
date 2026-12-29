@@ -1,0 +1,13 @@
+{
+  "node": "B",
+  "actor": "b",
+  "base": "b16e3a18c8473f31ce26f6877a607017f8d0005c",
+  "paths": [
+    "packages/execution/src/fs.ts",
+    "packages/execution/src/session.ts",
+    "tests/v040/execution/files.test.ts"
+  ],
+  "upstream": {
+    "R2.1": "290f836b04389fa3b4e3dcd8f95a4314f064ed97"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "node": "shared-ipc",
+  "actor": "short",
+  "previous": "shared-host",
+  "base": "c536a079d6d4610ff73afb74db7a7b0fe584d471",
+  "paths": [
+    "tests/v040/support/"
+  ],
+  "upstream": {
+    "shared-host": "e0d2ec50d0ec9e0b92038f0846855eb5a073ea0c"
+  }
+}

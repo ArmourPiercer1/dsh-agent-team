@@ -1,0 +1,12 @@
+{
+  "node": "R5.2首",
+  "actor": "teamask",
+  "base": "fea87fed3110f2e5510bb9e3b362802f0069bffc",
+  "paths": [
+    "packages/tools/src/tools.ts",
+    "tests/v040/team/action.test.mjs"
+  ],
+  "upstream": {
+    "H": "84e3ddb6af08fe311758c080d38037281f4cc53c"
+  }
+}

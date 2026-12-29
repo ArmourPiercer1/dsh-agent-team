@@ -1,0 +1,26 @@
+{
+  "node": "shared-skills-plan-grant",
+  "base": "6b0b2ddba87ecd01b6a838ca1064f81f6e9dc85a",
+  "commit": "df232e7544d2d784273174b869e96e0764445963",
+  "paths": [
+    "dev/engineering/v040/targets/operational-handoff.json"
+  ],
+  "verifier": "Independent plan review and operator handoff check for the skills governance plan",
+  "operations": [
+    "Record the independently reviewed skills library and member mount plan permit after assignment, preserving prior receipts and tags."
+  ],
+  "upstream": {
+    "shared-alpha8-archive": "32bcff0d696565881bcb6caefd44dd94d72ceb94"
+  },
+  "actor": "codex",
+  "start": "9ca652d5d1085d5b2b83e913a5bfdeaa75dca06d",
+  "branch": "codex/v040-skills-grant-20261224",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "99 support selfchecks passed with the skills plan permit recorded; only the reviewed proposal 7c70e79ad and prior first-parent receipt are referenced; no product paths or tags changed."
+  }
+}

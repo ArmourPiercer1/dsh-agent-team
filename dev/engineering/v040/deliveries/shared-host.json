@@ -1,0 +1,35 @@
+{
+  "node": "shared-host",
+  "base": "9cb2bb8ab5311f70404195c06671bebd4d3f70ff",
+  "commit": "e0d2ec50d0ec9e0b92038f0846855eb5a073ea0c",
+  "paths": [
+    "scripts/v040/check.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/prepare-host.mjs",
+    "tests/v040/support/prepare-host.selfcheck.mjs",
+    "tests/v040/support/selection.selfcheck.mjs"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash independent review + integrator replay",
+  "operations": [
+    "verified-host-inputs",
+    "verified-delivery-selection",
+    "environment-recheck",
+    "fail-closed-group-selection"
+  ],
+  "upstream": {
+    "shared-layers": "6caacbb5cb6b95937462f4a38fdab40c3b3daa48"
+  },
+  "actor": "hostprep",
+  "start": "ade58bb560351de47304f09fc06b620af3a6e1bf",
+  "branch": "codex/v040-hostprep",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs",
+      "pnpm v040 check integration",
+      "rc31 preflight and CLI fingerprint"
+    ],
+    "observed": "20 runner self-checks, 43 cases passed, isolated pinned local rc31 CLI verified. No GitHub cold activation, browser or release claim."
+  }
+}

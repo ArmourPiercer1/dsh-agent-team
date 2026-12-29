@@ -1,0 +1,26 @@
+{
+  "node": "shared-alpha7-grant",
+  "base": "eaf13ef6898ab067a0743b6fc9fc967e34aa1255",
+  "commit": "cf8253f3c5773416f841da54e0adf09434964fab",
+  "paths": [
+    "dev/engineering/v040/targets/operational-handoff.json"
+  ],
+  "verifier": "Independent operator handoff check with reviewed alpha.7 plan transition",
+  "operations": [
+    "Record the independently reviewed alpha.7/R7.6 plan transition permit, preserving alpha.3-alpha.6 receipts and tags."
+  ],
+  "upstream": {
+    "shared-alpha6-release": "3bbbe357df2ef48e9704e086d929e50ad7e0338d"
+  },
+  "actor": "alpha7lead",
+  "start": "3b5f4da8642b9fce11baad011a67958d0f56f49a",
+  "branch": "codex/v040-a7-grant",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "The permit records the independently reviewed proposal 045f713f16d9dd463f3121ec2fbb61305f969e6c, its review digest and previous approval; no product paths or old tags changed."
+  }
+}

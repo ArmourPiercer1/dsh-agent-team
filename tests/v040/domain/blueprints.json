@@ -1,0 +1,67 @@
+{
+  "legacyRevision": "6280d6762b8ba4d96e1cb57d7e0bc3cf73e0589f",
+  "samples": [
+    {
+      "file": "blueprints/v1.yaml",
+      "version": 1,
+      "sha256": "b90b9d95265c1a48e93709e659fc62db7a48468a7c2482e3a2183473f2ce2d2f",
+      "refusal": "SCHEMA_VERSION_MISMATCH"
+    },
+    {
+      "file": "blueprints/v2.yaml",
+      "version": 2,
+      "sha256": "8c4962dc8973c745ba28f4901acf2aaae893231ed1074538f879c6737d4c39fb",
+      "refusal": "SCHEMA_VERSION_MISMATCH"
+    },
+    {
+      "file": "blueprints/v3.yaml",
+      "version": 3,
+      "sha256": "e511bd2a00610b6bc80bf9907e74331d00352e16a540031fa9c40329c21039cc",
+      "contentHash": "sha256:8fdd1c66982416254c5169c2249540a54048a6802960d1a161ba239e2c813124"
+    },
+    {
+      "file": "blueprints/v4.yaml",
+      "version": 4,
+      "sha256": "8d3654536ef378bd56e657b87a88f5913a5c78e6edac568dedfb45f91f108ff5",
+      "contentHash": "sha256:f1af56cbca940e60b3d14fa7478b246df5b78074410f3bd0e3db33655b456f2e"
+    },
+    {
+      "file": "blueprints/v5.yaml",
+      "version": 5,
+      "sha256": "ffc6c0267ab177d2d7b79c1a7bc511e23c64af95fd242abd7baefca7fe00405c",
+      "contentHash": "sha256:1fcd5c6d5438c92d4fabb2475857f796b9ac0bbee16ae106c91a4c3f68bd7cc5"
+    },
+    {
+      "file": "blueprints/v5-routing.yaml",
+      "version": 5,
+      "sha256": "bcd270d2185d963b82fb7ac182ce2350d1a595071eaed1eecaa0b56df9667ac9",
+      "contentHash": "sha256:64cefe2a643eb011fbbdb234a31be2703290885d30ba8ebdccedb18c21f72f8c"
+    },
+    {
+      "file": "blueprints/v6.yaml",
+      "version": 6,
+      "sha256": "7d319cb3b34eef125076a48abb244a1db5df3c8002b32fdc88adde9522410c01",
+      "contentHash": "sha256:9defeea212f7eba457abb015d5d9425d2a2e5e2c153e9de63bac28ba77bd3580",
+      "effectiveBackend": "landlock"
+    },
+    {
+      "file": "blueprints/v6-landlock.yaml",
+      "version": 6,
+      "sha256": "2ef45d59c33836f2aff37e807b414535f48683768397a01508dc29befc6f2b29",
+      "contentHash": "sha256:d49701c92df63fa03c5aca9e527e226c36738f6223aa4caceedcb6aafccd1502",
+      "effectiveBackend": "landlock"
+    },
+    {
+      "file": "blueprints/v6-bwrap.yaml",
+      "version": 6,
+      "sha256": "d9eda4384b4817eaeb37cb129b216bee51b883004c4d86be269902c6bde2ad05",
+      "contentHash": "sha256:b2f1f389b229026ebe09fae16d7ed5de671e52b9a402a4c6d37b49534711ea56",
+      "effectiveBackend": "bwrap"
+    },
+    {
+      "file": "../cases/two-members.v7.yaml",
+      "version": 7,
+      "sha256": "74ac0a0b065a7ebd9ef2a576144228e52a62f4bdaec31fe00ff4b79944449dc3"
+    }
+  ]
+}

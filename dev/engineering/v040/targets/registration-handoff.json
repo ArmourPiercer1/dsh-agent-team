@@ -1,0 +1,22 @@
+{
+  "basis": "132c568a167e99df7954887a52195c36a898633d",
+  "proposal": "d1be206e104b7386b7b6b6f51d18e55d84f579b1",
+  "from": "0b02eb23482448c2f7800103eb9c195b6058830e",
+  "priorReceipt": "727e0e601966b6943a05464b642f339c8a17b450",
+  "reviewSha256": "2b4a68a98ae5ba5ec515a28567e8d7ebb2510a6cb3dde37472a0870b613387ad",
+  "workflow": {
+    "reviewer": "opencode-go/deepseek-v4.1-flash",
+    "commit": "39872f637f3fc78f0f5186c8c54c3c61f02faff3",
+    "files": {
+      ".github/workflows/v040-check.yml": [
+        "c06ffa32bf4c8a676007a084266e3a1f917975ad",
+        "4e2e59dc2e60c629ac6b24d5a85c083c9889328f"
+      ],
+      ".github/workflows/v040-release.yml": [
+        "5dc967f1b25085a1d5006012ced572fcac2bcd1e",
+        "aa7ccab4175382dc3c539c6d5ffdf3c65755a09d"
+      ]
+    },
+    "review": "未发现阻断实施的问题。`transition.mjs:15-48` 把规划变更限定为三份规划文件及关联记录，核对旧批准、提案提交、合并时第一父提交等于基线、第二父提交等于提案、记录中的父提交，以及 `planCommit`；只要混入其他路径或父序不对就会被拒绝。`check.mjs:47-62,124-176` 在规划变更和工作流变更时都强制触发全量复跑，并要求接入队列暂停。`workflow-review.mjs:17-44` 要求工作流变更只包含两份工作流文件（及回执），逐文件核对清单中的新旧精确 blob 和独立审查结论，同时固定测试、脚本与身份清单树。`verifyLine` 将 CI 事件提交与可信基线绑定，工作流权限仍为只读。\n\nReviewed 39872f637f3fc78f0f5186c8c54c3c61f02faff3\nVerdict: APPROVE"
+  }
+}

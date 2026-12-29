@@ -1,0 +1,13 @@
+{
+  "node": "shared-kernel",
+  "actor": "kernel",
+  "previous": "shared-entries",
+  "paths": [
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/selection.selfcheck.mjs"
+  ],
+  "base": "3835a1b9df39b535a882886291c6d2c32753c38a",
+  "upstream": {
+    "shared-entries": "1ed99860bcd86483d31147852766eec46e69ad1d"
+  }
+}

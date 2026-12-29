@@ -2,21 +2,15 @@
 # section, a hash of its Chinese and English blocks outside code blocks and generated regions.
 # After editing either side, bring the other along and re-record with:
 #   node scripts/verify-translation-pairing.mjs --write docs/user/index.md
-/team-mode-user-documentation:
-  en: 3c2b642071bf4cf5
-  zh: f0655ce5537abddc
-/team-mode-user-documentation/1-start-here:
-  en: 8c5c15899ba2b434
-  zh: aa2c3292c920c1bf
-/team-mode-user-documentation/2-concepts:
-  en: d7272da72879394c
-  zh: d1b9ef8fe671446b
-/team-mode-user-documentation/3-guides:
-  en: d4ca01cb5656ca88
-  zh: 94a98bf52f651ce1
-/team-mode-user-documentation/4-current-status:
-  en: dbc5d43e6bfb69a5
-  zh: bfe83e43dc387b74
-/team-mode-user-documentation/5-what-this-layer-becomes:
-  en: a025d2970679b861
-  zh: 7205b28a976a4680
+/start-a-restricted-session:
+  en: b262139b3732888b
+  zh: f0ea722b1d96fbb4
+/start-a-restricted-session/prepare-a-workspace:
+  en: db06ddc6d73892a5
+  zh: 7e1840e98b14551a
+/start-a-restricted-session/confirm-access:
+  en: 9418d83182aea4b0
+  zh: 3eb67c4bd273448a
+/start-a-restricted-session/exit-and-upgrade:
+  en: b21bdaba1401644c
+  zh: 0a6e885f01f88e73

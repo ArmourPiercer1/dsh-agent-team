@@ -1,0 +1,61 @@
+{
+  "name": "dsh-session-guard",
+  "version": "0.4.0",
+  "private": true,
+  "description": "Workspace access controls for restricted DSH sessions.",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0",
+    "dsh": "0.3.0-rc.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./dist/cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  },
+  "exports": {
+    ".": "./dist/index.mjs",
+    "./package.json": "./package.json",
+    "./client": "./dist/client.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "devDependencies": {
+    "@dsh-agent-team/policy": "workspace:*",
+    "@dsh-agent-team/execution": "workspace:*",
+    "@dsh-agent-team/dsh-adapter": "workspace:*",
+    "yaml": "2.9.0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-home-paths": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-tool-fs-search": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-scope": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-skill": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-tool-skill": "0.3.0-rc.1"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-home-paths": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-tool-fs-search": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-scope": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-skill": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-tool-skill": {
+      "optional": true
+    }
+  }
+}

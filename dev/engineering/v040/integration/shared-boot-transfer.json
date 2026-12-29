@@ -1,0 +1,12 @@
+{
+  "node": "shared-boot-transfer",
+  "actor": "passfix",
+  "previous": "shared-standalone",
+  "paths": [
+    "dev/engineering/v040/targets/operational-handoff.json"
+  ],
+  "base": "394d64efc967ca206809f168575ed77d4fb0a874",
+  "upstream": {
+    "shared-standalone": "54d294e58039918afa9a7296d2721f9ebaae619d"
+  }
+}

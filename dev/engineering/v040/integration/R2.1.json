@@ -1,0 +1,14 @@
+{
+  "node": "R2.1",
+  "actor": "policy",
+  "base": "184d877e0cee95440d2a4aa7b4f4d9a909d606f6",
+  "paths": [
+    "packages/policy/",
+    "packages/domain/blueprint/src/path-rules.ts",
+    "packages/runtime/member-io-policy/src/path-rules.ts",
+    "tests/v040/policy/"
+  ],
+  "upstream": {
+    "R1.1": "cf0db5be91a481ec9529bbe306ffa16f3878ffd9"
+  }
+}

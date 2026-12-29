@@ -1,0 +1,69 @@
+{
+  "node": "R5.4",
+  "base": "d7c008d43ba62e13a006b06ddf52879a9e120dd1",
+  "commit": "b91bdf4cbffec8151d004bdd5b5139207e3a2589",
+  "paths": [
+    "tests/v040/packaging/coinstall.test.mjs"
+  ],
+  "verifier": "codex /root/dual_judge · fresh rc31 Linux checkout",
+  "operations": [
+    "Load separately built products in both activation orders on DSH 0.3.0-rc.1.",
+    "Exercise the four session roles and owner-specific filesystem and Web calls. Unload and reapply each product, then check stale routes and the remaining live product."
+  ],
+  "upstream": {
+    "R3.2": "e1d2acdd71ed173015ad5144950dea7b66c42b58",
+    "R5.1": "bae268c2cefcab9fdfe40bbcc77eaf51e7b99ab2",
+    "R5.2": "9863d4c415db064443aa01a117d3fd2b45f9d8de",
+    "R5.3": "33fd69d835adf5d0f580a3ec96c801b4fcb713b9"
+  },
+  "actor": "dual",
+  "start": "7e30b8d989dd6da189dd82d4141f1e8254d526fe",
+  "branch": "codex/v040-dual",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm v040 check coinstall --host rc31",
+      "pnpm v040 check integration",
+      "node --test tests/v040/support/*.selfcheck.mjs",
+      "TEAM_TEST_HOST=rc31 node --test --test-concurrency=1 --test-timeout=150000 --test-reporter=tap tests/v040/packaging/coinstall.test.mjs"
+    ],
+    "observed": "A single combined test, 354 integration scenarios and 47 verifier checks passed on 8efc77da77f815d9d788834bee377cdedf275edf. Separate clean rc31 replay by /root/dual_judge on b91bdf4cbffec8151d004bdd5b5139207e3a2589 returned the same two hashes as the earlier rehearsal. This receipt does not authorize a release. Additional isolated witness scripts in .artifacts/v040/log passed (2 CLI and 6 route tests including parents), using the same TAP invocation and local-only manifests. They do not cover browser approvals."
+  },
+  "authors": [
+    "codex:/root",
+    "opencode-go:goout-coinst209",
+    "opencode-go:goout-dualreal260"
+  ],
+  "judgment": {
+    "role": "independent",
+    "reviewer": "codex:/root/dual_judge",
+    "commit": "b91bdf4cbffec8151d004bdd5b5139207e3a2589",
+    "digests": {
+      "guard": "342baa709a229e3e9bd59637298538f1b824fb244a2e17ffffb6e98aef4615f5",
+      "team": "8e997811f74f6568d82673cab6bebb8a5f7e300e266a600ea539df77e08580c5"
+    },
+    "rerun": "TEAM_TEST_HOST=rc31 node --test --test-concurrency=1 --test-timeout=150000 --test-reporter=tap tests/v040/packaging/coinstall.test.mjs",
+    "evidence": {
+      "host": "bb6cdc38265d7e445b9ae6e18ff025cc918a9b87",
+      "tapSha256": "ea9e3ea307228af14062f36e733a67381f0f64a8b39a66613eb6bd4b5fbce44f",
+      "tap": "TAP version 13\n# Subtest: both formal packages coexist in either activation order and one-sided unload leaves the other usable\nok 1 - both formal packages coexist in either activation order and one-sided unload leaves the other usable\n  ---\n  duration_ms: 2827.308106\n  type: 'test'\n  ...\n# guard SHA-256 342baa709a229e3e9bd59637298538f1b824fb244a2e17ffffb6e98aef4615f5\n# team SHA-256 8e997811f74f6568d82673cab6bebb8a5f7e300e266a600ea539df77e08580c5\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 3142.678527\n",
+      "supplementary": [
+        {
+          "test": "CLI offline install, compare five files and reboot the survivor in both orders",
+          "script": "judge-cli.mjs",
+          "pass": 2,
+          "tapSha256": "c3630e7e9c705ed8619dcf0ccaf5b6683102bc17dd3e211b2a7846144c5c37fd"
+        },
+        {
+          "test": "Two activation orders and four unload/reload combinations with installed .apply, real rc31 Cordis services, local routes and simulated model and user",
+          "script": "judge-routes.mjs",
+          "pass": 6,
+          "tapSha256": "80c43028b512b6a4ee355c1784864e9f43dd8a1f099df945a8316c86cef20bba"
+        }
+      ],
+      "localManifestSha256": "7948a0b9eac0ce4916cdf967d3d26ef0879d797fbed1ba0c3b84f395e3ff0de2"
+    },
+    "verdict": "pass"
+  }
+}

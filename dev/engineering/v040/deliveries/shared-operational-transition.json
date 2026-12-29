@@ -1,0 +1,32 @@
+{
+  "node": "shared-operational-transition",
+  "base": "fa378acd0fbd08821f1a53dea4457173c7d3d073",
+  "commit": "09a3c2ce0805329cc6e3c2e2edb2650bdc67d81f",
+  "paths": [
+    "dev/engineering/v040/targets/operational-handoff.json",
+    "scripts/v040/check.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/transition.mjs",
+    "tests/v040/support/transition.selfcheck.mjs"
+  ],
+  "verifier": "Independent activation and negative topology proof from the prior tree, followed by full Linux rc31 replay",
+  "operations": [
+    "把下一次规划交接限定在已独立审查的六个文件，关联既有审批与审查摘要",
+    "准备真实双装场景注册与浏览器资源，保留后续分组关闭状态"
+  ],
+  "upstream": {
+    "shared-client-build": "09bb3c92fc04993c11101d11c215db66e8992783"
+  },
+  "actor": "opstransfer",
+  "start": "f3476617a4352c1a3fec1904d8713aa23693f893",
+  "branch": "codex/v040-opstransfer",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs",
+      "pnpm v040 check integration"
+    ],
+    "observed": "All 42 runner self-checks and 293 integration cases passed in an isolated Linux rc31 checkout. The unchanged selection test first rejected early activation of journeys. Only coinstall is now eligible for future real cases."
+  }
+}

@@ -1,0 +1,80 @@
+[
+  {
+    "group": "policy",
+    "product": "shared",
+    "host": "none",
+    "backend": "none",
+    "owner": "policy",
+    "variant": "default",
+    "evidence": [
+      "test:pass"
+    ],
+    "tests": [
+      [
+        "policy.identity",
+        "compilation binds a detached immutable snapshot to its context and execution inputs",
+        "mutation cannot alter existing checks, and changed binding, backend, runtime or revision changes the digest"
+      ],
+      [
+        "policy.capabilities",
+        "unregistered executors, duplicate bindings and incomplete identity fail closed",
+        "reject malformed subjects, unknown effects and unregistered or ambiguous binding data"
+      ],
+      [
+        "policy.resources",
+        "resources reject ambiguous paths, inherited rules and invalid text",
+        "absolute POSIX roots, segment boundaries and well formed scalar values are required"
+      ],
+      [
+        "policy.guard",
+        "ordinary sessions accept static rules only and isolate their tools",
+        "reject approval fields and targeted Web filters, missing tool and omitted effect grant nothing"
+      ],
+      [
+        "policy.envelope",
+        "overrides cannot exceed any hard boundary even below an allowed ancestor",
+        "reject nested denial, approval, omitted action and outside-workspace default escalation without clipping"
+      ],
+      [
+        "policy.override",
+        "persistent replacement affects one action and deletion restores the template",
+        "full read replacement preserves write and delete shows the inherited source"
+      ],
+      [
+        "policy.cases",
+        "two members retain all independent file, shell and Web decisions",
+        "both R0.1 fixtures produce all eighteen expected verdicts"
+      ],
+      [
+        "policy.launch",
+        "launch requirements keep search, terminal and runtime scopes separate",
+        "compare independent per-tool regions with the handwritten startup expectations"
+      ],
+      [
+        "policy.crossing",
+        "foreign subjects, revisions, tools and unrecognized operations cannot borrow a decision",
+        "deny context, key, target and operation mismatches before execution"
+      ],
+      [
+        "policy.intersection",
+        "every effect must pass and the strictest applicable rule wins",
+        "same-layer priority, independent hard layers and multi-effect denial have consistent explanations"
+      ],
+      [
+        "policy.pending",
+        "approval regions and one-shot inputs never enter a normal launch",
+        "exclude nested asks, one-shot grants, denied regions and unapproved execution"
+      ],
+      [
+        "policy.monotonic",
+        "rule order and adding hard limits cannot widen access",
+        "compare generated paths against independent allow sets and exact startup exclusions"
+      ],
+      [
+        "policy.compatibility",
+        "legacy path entry points forward to shared segment rules",
+        "old callers agree on segment boundaries, nested restrictions and approval-only reads"
+      ]
+    ]
+  }
+]

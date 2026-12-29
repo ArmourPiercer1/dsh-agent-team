@@ -1,0 +1,16 @@
+{
+  "node": "C",
+  "actor": "native",
+  "base": "78e14da466f17dcdb6b19f75faa0886e53d47178",
+  "paths": [
+    "packages/execution/src/sandbox/",
+    "packages/execution/src/process.ts",
+    "packages/execution/src/terminal.ts",
+    "tests/v040/linux/",
+    "packages/runtime/sandbox-provider/launcher/"
+  ],
+  "upstream": {
+    "R0.3": "7445460aecca98b4cdb1b48ae3187bd95f662c1d",
+    "B": "de300eac19fa8a0665ad67c660e03aba19004eda"
+  }
+}

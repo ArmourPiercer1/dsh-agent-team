@@ -1,0 +1,37 @@
+{
+  "node": "shared-public",
+  "base": "ee62d9975ee947deaa4c9e6394a73810e5ff4a22",
+  "commit": "379b1b8908d00ef32d59974304ad292c2e378000",
+  "paths": [
+    "packages/runtime/package.json",
+    "scripts/v040/boundaries.mjs",
+    "scripts/v040/build.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/exports.selfcheck.mjs",
+    "tests/v040/support/launcher.selfcheck.mjs",
+    "tests/v040/support/selection.selfcheck.mjs"
+  ],
+  "verifier": "independent fresh deepseek-v4.1-flash review of 379b1b890 + integrator Linux x64 rc31 Chromium installation",
+  "operations": [
+    "独立原生构建、安装包内摘要与执行位检查，实际安装的 grep 和 bash 完成换代",
+    "应用层与适配器的精确入口和导出清单校验，收紧未移交与越层输入",
+    "团队接入分组只按 rc31 已登记用例启用，未交付的其他组保持关闭"
+  ],
+  "upstream": {
+    "shared-bundle": "a3862dee633a4ccbf796ddcec00c390ca768b0f9"
+  },
+  "actor": "public",
+  "start": "bca3063ab2ee58220b402dcc31777e5dc237745a",
+  "branch": "codex/v040-public",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs",
+      "node --test tests/v040/packaging/install.test.mjs",
+      "node tests/v040/ordinary/programs.mjs --host rc31",
+      "pnpm v040 check integration"
+    ],
+    "observed": "38 项自检、4 项打包验收以及真实安装后的原生搜索与终端替换通过。启动器损坏、缺失、不可执行的副本均被拒绝，原始封存副本可再次复制。 集成检查 140 项通过。"
+  }
+}

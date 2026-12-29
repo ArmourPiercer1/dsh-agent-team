@@ -1,0 +1,34 @@
+{
+  "node": "R0.3",
+  "base": "3de2e38cd25cc22c2ffb940ecdff7ad7db93b9a6",
+  "commit": "7445460aecca98b4cdb1b48ae3187bd95f662c1d",
+  "paths": [
+    "tests/v040/probes/config-root.mjs",
+    "tests/v040/probes/model-route.mjs",
+    "tests/v040/probes/web.mjs"
+  ],
+  "verifier": "independent/acceptance",
+  "operations": [
+    "rc31 model selection through local receivers, retries and resumed session history",
+    "Native web_search and web_fetch delegation with separate per-session wrapper checks",
+    "Prototype policy and private file integrity on probed Linux sandbox combinations"
+  ],
+  "upstream": {
+    "R0.1": "a3b73c2a88c20a948ed98338f9265ee68d7aefb3"
+  },
+  "actor": "services",
+  "start": "c911de384a3a35a79e7113689b0f6ada01f9254e",
+  "pull": 921,
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node scripts/provision-next-host.mjs --host rc31 --verify",
+      "node tests/v040/probes/config-root.mjs --host rc31",
+      "node tests/v040/probes/model-route.mjs --host rc31",
+      "node tests/v040/probes/web.mjs --host rc31"
+    ],
+    "observed": "Three clean rc31 runs. Configuration 13 combinations: 3 positive runs, 9 preflight refusals, 1 raw Landlock metadata limitation. Model receivers 6/2/0 including retry and restored session, four refused. Web 7 delegates, 5 HTTP requests, 4 hidden calls and 7 binding refusals. All three independent fault controls failed as intended. Ports returned and host checkout clean.",
+    "scope": "The model grant and owner checks are fixtures. Landlock alone does not prevent metadata changes. The prototype's additional seccomp filter also restricts ordinary output metadata. Production behavior requires C, G and product assembly."
+  }
+}

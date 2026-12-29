@@ -1,0 +1,51 @@
+{
+  "node": "shared-lease",
+  "base": "7ececc32806fe448b820f54746ec55bd466bb091",
+  "commit": "1d2b44a1230bf974997536b72babd76ae4297a00",
+  "paths": [
+    "packages/dsh-adapter/src/preset-binding.ts",
+    "packages/dsh-adapter/src/session-lease.ts",
+    "packages/dsh-adapter/src/tools.ts"
+  ],
+  "verifier": "Linux rc31 replay in a clean sibling checkout with the independent R5.4 CLI and routing probes",
+  "operations": [
+    "Check preset ownership, transfer to a new binding and rejection of obsolete calls.",
+    "Revoke synchronously, await all cleanup work and retain failed releases for the caller."
+  ],
+  "upstream": {
+    "shared-trial-transfer": "a1e15329616755823066111e220332e2f7f3f883"
+  },
+  "actor": "lease",
+  "start": "dc3f8ad18fe4682e7e86296ccace8f11f33d0a45",
+  "branch": "codex/v040-lease",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm v040 check host --host rc31",
+      "pnpm v040 check ordinary --host rc31",
+      "pnpm v040 check coinstall --host rc31",
+      "pnpm v040 check integration",
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "Host 119, ordinary 15, coinstall 1, integration 354 and support 47 passed. R5.4 probes passed 1 coinstall, 2 CLI and 6 routing checks against the recorded packages."
+  },
+  "coinstallReplay": {
+    "commit": "1d2b44a1230bf974997536b72babd76ae4297a00",
+    "digests": {
+      "guard": "d3c4e4ac29008cc489d8c7d87e3ceb237414c37e93e362ea1531d4aaa0f13f62",
+      "team": "776648b9c3d269db41169a65d735d89fcfc4c1cafe5f44483fb2b4a4f92e3ac8"
+    },
+    "rawTap": {
+      "cli": "4b077356cf66fd93b2734cf736b8781c9ff199223ff75a3ab105f4251777dcc4",
+      "coinstall": "e932af938b20238e24f6cca6cba6f08c0ef8bb466b0512405ef0eaafc791f883",
+      "routes": "6185e30baf4252f8e9b23e885da550cc0c6ce6fa05d9ddcb59a2094e59532866"
+    },
+    "tests": [
+      1,
+      2,
+      6
+    ],
+    "origin": "R5.4 independent CLI and routing probes, replayed with current commit and package digests in separate Linux clone"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "node": "shared-headless-seam",
+  "actor": "lead",
+  "previous": "shared-headless-grant",
+  "paths": [
+    "packages/dsh-adapter/src/preset.ts",
+    "scripts/v040/build.mjs",
+    "tests/v040/fixtures/headless-profile.mjs"
+  ],
+  "base": "b1bc37a583e95875e3dde7bca7d6bff2910c2876",
+  "upstream": {
+    "shared-headless-grant": "95ac67ac888a447be4d1a60becf58f47f9f1180b"
+  }
+}

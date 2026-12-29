@@ -1,0 +1,38 @@
+{
+  "node": "shared-trial-recheck",
+  "base": "fae95148fe4ff9e7b9184fe98a029cf572eb238e",
+  "commit": "dfa426b5312bd817dcd8e7024db0014c365fb1ef",
+  "paths": [
+    "scripts/v040/architecture.mjs",
+    "scripts/v040/build.mjs",
+    "scripts/v040/distribution.mjs",
+    "scripts/v040/release-content.mjs",
+    "scripts/v040/release-version.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/distribution.selfcheck.mjs",
+    "tests/v040/support/exports.selfcheck.mjs",
+    "tests/v040/support/mainline.selfcheck.mjs",
+    "tests/v040/support/release-version.selfcheck.mjs"
+  ],
+  "verifier": "Release contract and package closure checks with independent PR replay",
+  "operations": [
+    "Check that the new version cannot reuse an older trial or replace a formal delivery.",
+    "Reconcile the sole cached root with the exact forwarder, manifest, source graph and Git delivery."
+  ],
+  "upstream": {
+    "shared-boot-transfer": "b973b7ba88d67bcbd960f76d2c91d85649eba8b7"
+  },
+  "actor": "reloadgate",
+  "start": "0f23fa8a56b48069cbbb419b4cd49e78b6dc17c3",
+  "branch": "codex/v040-reloadgate",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm peers check",
+      "pnpm v040 check integration",
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "419 cases and 96 selfchecks passed. The new trial requires separate approval, the previous build remains testable."
+  }
+}

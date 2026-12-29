@@ -1,0 +1,31 @@
+{
+  "node": "H",
+  "base": "6ac556a4ff66debb8638b98c53d69b3463f2829f",
+  "commit": "84e3ddb6af08fe311758c080d38037281f4cc53c",
+  "paths": [
+    "packages/tools/src/tools.ts",
+    "tests/v040/team/wait.test.mjs"
+  ],
+  "verifier": "Linux rc31 Team inbox and delivery replay",
+  "operations": [
+    "按当前会话和游标读取有序消息",
+    "在 Leader 会话等待新消息或超时",
+    "按逐条回执区分失败、未确认和已送达，重启不重发已送达项"
+  ],
+  "upstream": {
+    "R5.1": "bae268c2cefcab9fdfe40bbcc77eaf51e7b99ab2"
+  },
+  "actor": "teamwait",
+  "start": "11c19e4acb4ea461ac08b0ce8c350f3a1df287a8",
+  "branch": "codex/v040-teamwait",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm v040 check team --host rc31",
+      "pnpm v040 check integration",
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "真实宿主通过 1 项 Team、287 项集成与 42 项自检。24 条消息投递后重挂同一成员，逐一核对历史与顺序，已投递记录未再次发出。空回执与重复释放不复用旧结果。"
+  }
+}

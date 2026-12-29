@@ -1,37 +1,29 @@
-# Team mode 用户文档
+# 从受限会话开始
 
 [English](index.en.md) | 中文
 
-Team mode 是 DSH 的团队工作模式：一个 Leader 智能体按保存的 blueprint 组建团队，把任务委派给成员智能体，并在每次工具调用前经过准入与审批。这一层文档面向使用它的人——安装、组队、授权、排障；不面向改代码的人（那是 [architecture.md](../architecture.md) 的读者）。
+假设你希望助手读项目里的 `src`，并把目录之外的文件留给自己。[安装](../INSTALL.md) Session Guard 后，可以在新建会话时选择“受限会话”。需要成员协作时，请改看[第一次创建团队](team.md)。
 
-## 1. 从这里开始
+## 准备工作区
 
-1. 安装与冷启动：[INSTALL.md](../INSTALL.md)、[INSTALL-COLD-START.md](../INSTALL-COLD-START.md)。
-2. 走一遍试用流程：[TRIAL-GUIDE.md](../TRIAL-GUIDE.md)。
-3. 写第一个 blueprint：[blueprint-authoring.md](../blueprint-authoring.md)。
+选一个新工作区，在 `src` 内放入一份可以试读的文件。用外部编辑器或不受限的会话在工作区根下创建 `.dsh-guard/policy.yaml`。受限会话本身无法读写这个配置目录。
 
-## 2. 概念
+```yaml
+version: 1
+tools:
+  read:
+    read:
+      allow: [src]
+```
 
-| 概念 | 一句话 | 详见 |
-| --- | --- | --- |
-| Team mode | 在 DSH 之上以团队为单位工作的模式 | 本文 |
-| blueprint | 保存的团队源码（YAML），创建 team 时编译 | [blueprint-authoring.md](../blueprint-authoring.md) |
-| Leader / Member | 组队与委派的两个角色；成员是 MemberInstance | [TEAM-PRESETS.md](../TEAM-PRESETS.md) |
-| preset | 可复用的角色与工具配置模板 | [TEAM-PRESETS.md](../TEAM-PRESETS.md) |
-| 权限 | 每次调用按 scope 计算，allow 只对那个 scope 生效一次 | [TRIAL-GUIDE.md](../TRIAL-GUIDE.md) |
-| 审批 | 运行时治理决定，与代码评审是两件事 | [TRIAL-GUIDE.md](../TRIAL-GUIDE.md) |
+这份配置只让读文件工具读取 `src`。同一工具未声明的操作、其他工具和 Web 访问均未授权。普通受限会话使用静态允许和拒绝规则。若要临时扩大范围，须由你在受限会话外修改配置并确认。
 
-## 3. 操作指南
+## 确认启用
 
-- 组队与预置：[TEAM-PRESETS.md](../TEAM-PRESETS.md)。
-- 预览与停止的语义：[PREVIEW-STOP-SEMANTICS.md](../PREVIEW-STOP-SEMANTICS.md)。
-- 恢复与排障：[RECOVERY.md](../RECOVERY.md)。
-- 实时运行实例的操作：[DEV-LIVE-OPERATOR-GUIDE.md](../DEV-LIVE-OPERATOR-GUIDE.md)。
+在会话权限区点“查看权限”。核对工作区、配置来源、工具和路径，确认无误后点“确认启用”。请助手读取刚准备的文件，再试读工作区根目录另一份文件。第一次应返回内容，第二次应被拒绝。
 
-## 4. 当前状态
+权限文件缺失或有误时，会话保持暂停。按页面提示在外部修正文件。工作区已经信任的配置可以供后续会话使用。变更配置后点“更改权限”，重新核对预览，再点“重新加载更改”。同一工作区的其他受限会话也要重新加载后才能继续。取消、过期或确认前又有更改时，新权限不会生效。
 
-试用版本号、当前阶段与已知阻塞不在本文维护：以 [STATUS.md](../STATUS.md) 的最新 dated 快照与 `dev/agent-workflow/SESSION_ROUTER_LOG.md` 最新条目为准。发布流程与裁决见 [RELEASE.md](../RELEASE.md)。
+## 退出与升级
 
-## 5. 这个层以后长什么样
-
-本目录是文档分层里的「产品文档」层：只放使用者需要的内容，双语维护，按主题成篇。上面第 1–3 节现在指向根 `docs/` 的既有文件，它们是迁移来源；迁移按 [AGENTS.md](../AGENTS.md) §10 的台账逐篇进行，迁移时正文不改写，只改路径与引用。
+**新版不支持迁移旧版团队和会话。** 保留原环境，停止原实例，使用独立空目录启动新版。切回时先停新版，再用原版本打开原环境。不要把任一版本的数据目录交给另一版接管。

@@ -1,0 +1,15 @@
+---
+schemaVersion: 5
+blueprintId: team.alpha6
+revision: "1"
+leader: { templateId: leader, persona: Lead. }
+members:
+  - templateId: officer
+    persona: Review asks.
+requirements: []
+memberEnvelopes: []
+policyStates: []
+permissionMutationEnvelope: { rules: [] }
+teamHardEnvelope: { rules: [] }
+metadata: {}
+---

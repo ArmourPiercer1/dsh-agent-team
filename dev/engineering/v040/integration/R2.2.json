@@ -1,0 +1,19 @@
+{
+  "node": "R2.2",
+  "actor": "invocations",
+  "base": "2d88e2bc9d6fb46490a873640775d66b2922ccd5",
+  "paths": [
+    "packages/execution/src/fs.ts",
+    "packages/execution/src/web.ts",
+    "packages/execution/src/session.ts",
+    "packages/execution/src/invocation.ts",
+    "tests/v040/execution/",
+    "packages/runtime/team-services/src/web.ts",
+    "packages/runtime/team-services/src/tool-execution.ts",
+    "packages/runtime/lifecycle/quiesce.ts"
+  ],
+  "upstream": {
+    "B": "de300eac19fa8a0665ad67c660e03aba19004eda",
+    "G": "2b899c49f48df6cea157e2ec2766521aed3c6baf"
+  }
+}

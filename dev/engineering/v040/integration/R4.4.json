@@ -1,0 +1,18 @@
+{
+  "node": "R4.4",
+  "actor": "collab",
+  "base": "73cd2a98d234dff35e3364976eb7fe134db6973f",
+  "paths": [
+    "packages/runtime/src/application/work.ts",
+    "packages/runtime/src/application/messages.ts",
+    "packages/runtime/src/application/work-queries.ts",
+    "packages/runtime/src/application/work-recovery.ts",
+    "packages/runtime/src/plugin/vnext/agent-bindings.mjs",
+    "packages/runtime/src/plugin/vnext/root.ts",
+    "tests/v040/collaboration/"
+  ],
+  "upstream": {
+    "R4.0": "5a9709d50748a607c7ebb4d49a4f1c3bc69de9c3",
+    "R4.1": "ef9b3d948a211ca472b99a22c083864fa06cf5c2"
+  }
+}

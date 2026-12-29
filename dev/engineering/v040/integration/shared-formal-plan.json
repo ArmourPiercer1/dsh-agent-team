@@ -1,0 +1,12 @@
+{
+  "node": "shared-formal-plan",
+  "previous": "shared-external-tools-callback",
+  "actor": "lead",
+  "paths": [
+    "dev/engineering/v040/targets/operational-handoff.json"
+  ],
+  "base": "ddd7d6dbe706e4d8739fd5e52df148eee7db53d6",
+  "upstream": {
+    "shared-external-tools-callback": "140e1cd207384c05be0e15e04e1f2d2e020c5b22"
+  }
+}

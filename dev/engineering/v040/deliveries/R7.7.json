@@ -1,0 +1,71 @@
+{
+  "node": "R7.7",
+  "base": "effda9755d30d80b685598f3dad4d40fee24dfb3",
+  "start": "314b6ed18f1a0e344ce181c90e129eaf2cee7542",
+  "commit": "49fe91f8634562157e6e51af9caafa830c8ec96e",
+  "paths": [
+    "README.md",
+    "docs/INSTALL.en.md",
+    "docs/INSTALL.md",
+    "docs/STATUS.md",
+    "docs/developer/v040-issues.md",
+    "docs/developer/v040-trial.md",
+    "package.json",
+    "packages/session-guard/package.json",
+    "tests/v040/maintainability/sources.test.mjs"
+  ],
+  "version": "0.4.0-alpha.8",
+  "authors": [
+    "codex:/root",
+    "alpha8lead"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash:independent-alpha8",
+  "operations": [
+    "Reduce GitHub source archives to runtime and package source files while keeping development, tests, docs, scripts and evidence in the full repository and CI checkout.",
+    "Update alpha.8 install, status, trial and issues documentation; bump both package manifests; adjust the maintainability citation test to export the current tree without archive filtering.",
+    "Independently verify the built tarballs, filtered GitHub archive, actual Team and Guard github: installs, docs and CLI boot on rc31."
+  ],
+  "upstream": {
+    "R7.6": "a52c029e47375428914a38567e1f5a35c70aed9d"
+  },
+  "actor": "alpha8lead",
+  "branch": "codex/v040-alpha8-delivery",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.21.0, pnpm 11.7.0, DSH 0.3.0-rc.1 (rc31)",
+    "commands": [
+      "pnpm build --verify-git",
+      "node --test tests/v040/support/*.selfcheck.mjs",
+      "node --test tests/v040/maintainability/*.test.mjs",
+      "node scripts/verify-md-wrap.mjs",
+      "node scripts/verify-translation-pairing.mjs",
+      "node scripts/verify-doc-refs.mjs",
+      "curl -fsSL https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/49fe91f8634562157e6e51af9caafa830c8ec96e",
+      "node tests/deepseek-harness-rc31/apps/cli/lib/bin.js plugin --profile web add --ignore-scripts github:ArmourPiercer1/dsh-agent-team#49fe91f8634562157e6e51af9caafa830c8ec96e"
+    ],
+    "observed": "The candidate commit updates docs and both alpha.8 manifests, keeps product runtime source unchanged, and includes the approved callback update. Build digests match; support selfchecks 99/99 and maintainability 24/24 pass; changed docs pass wrap/pairing/refs checks. The filtered GitHub archive is 1,609,375 bytes; independent fresh rc31 installs from it produce Team and Guard 0.4.0-alpha.8 with dist bytes equal to the built tarballs and working Web boot."
+  },
+  "judgment": {
+    "role": "independent",
+    "reviewer": "opencode-go/deepseek-v4.1-flash:independent-alpha8",
+    "commit": "49fe91f8634562157e6e51af9caafa830c8ec96e",
+    "verdict": "pass",
+    "digests": {
+      "team": "2f05146c89b2ff928fc124b22a146482e7fe8d64e5b7c82f1712e4c865781824",
+      "guard": "b5039d58eee1e71fc8dbe9a11d77504f76ca07b7d41c11219ab5e4803d778b1d"
+    },
+    "evidence": {
+      "attempt": "alpha8-independent-verify",
+      "host": "DSH 0.3.0-rc.1 (rc31)",
+      "commands": [
+        "pnpm build --verify-git",
+        "node --test tests/v040/support/*.selfcheck.mjs",
+        "node --test tests/v040/maintainability/*.test.mjs",
+        "curl -fsSL https://codeload.github.com/ArmourPiercer1/dsh-agent-team/tar.gz/49fe91f8634562157e6e51af9caafa830c8ec96e",
+        "node tests/deepseek-harness-rc31/apps/cli/lib/bin.js plugin --profile web add --ignore-scripts github:ArmourPiercer1/dsh-agent-team#49fe91f8634562157e6e51af9caafa830c8ec96e"
+      ],
+      "observed": "Candidate 49fe91f8634562157e6e51af9caafa830c8ec96e independently verified in a separate worktree: pnpm build --verify-git passed with team tarball digest 2f05146c89b2ff928fc124b22a146482e7fe8d64e5b7c82f1712e4c865781824, guard tarball digest b5039d58eee1e71fc8dbe9a11d77504f76ca07b7d41c11219ab5e4803d778b1d and release-tree digest 1ba4becc30947151e8856c737e0b5fe5cf2c7bdadad96adbc3355002ba92d9e4. Support selfchecks 99/0 and maintainability tests 24/0 passed. The GitHub source archive for this commit is 1,609,375 bytes, SHA-256 adf00c583ceee12bde94e0058888bcd588b2f541467c4882dd6a55377e9503c7, and excludes dev/tests/docs/scripts/.github/.agents/opshome/census scratch. Isolated rc31 installs from that archive succeeded for Team (github:...#49fe91f) and Guard (same spec with &path:/packages/session-guard); installed versions are 0.4.0-alpha.8, dist and composition-shim bytes match the freshly built release tarballs, and both Web profiles answered HTTP 303 on port 0. Full-repo markdown link check still reports the same 8 pre-existing failures in unchanged docs/plans files; changed docs pass."
+    },
+    "rerun": "node scripts/v040/build.mjs --verify-git && node --test tests/v040/support/*.selfcheck.mjs && node --test tests/v040/maintainability/*.test.mjs"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "node": "shared-bundle",
+  "actor": "bundler",
+  "previous": "shared-kernel",
+  "paths": [
+    "scripts/v040/build.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/bundle.selfcheck.mjs",
+    "packages/session-guard/package.json",
+    "pnpm-lock.yaml"
+  ],
+  "base": "a3ec55e5b17524b932a3776b93f99b29bf551bf1",
+  "upstream": {
+    "shared-kernel": "c1d49d60c44b7b11fdac0a4849700ef3a4fc3b0a"
+  }
+}

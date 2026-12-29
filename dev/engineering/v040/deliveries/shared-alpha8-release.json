@@ -1,0 +1,35 @@
+{
+  "node": "shared-alpha8-release",
+  "base": "a874dcb709235832363259dace48a35f8f730016",
+  "commit": "3b84ccb5063c05ee8e62ffdccb58ac8c5c0ab43f",
+  "paths": [
+    "dev/engineering/v040/targets/callback-handoff.json",
+    "dev/engineering/v040/targets/release-evidence.json",
+    "scripts/v040/distribution.mjs",
+    "scripts/v040/release-version.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/distribution.selfcheck.mjs",
+    "tests/v040/support/exports.selfcheck.mjs",
+    "tests/v040/support/mainline.selfcheck.mjs",
+    "tests/v040/support/release-version.selfcheck.mjs"
+  ],
+  "verifier": "Independent plan/callback reviews and release contract selfchecks for alpha.8",
+  "operations": [
+    "Recognize alpha.8 as the current trial version while preserving prior trial deliveries and requiring R7.7 independent judgment for alpha.8.",
+    "Preapprove the independently reviewed maintainability test callback update needed before the archive rules are introduced."
+  ],
+  "upstream": {
+    "shared-alpha8-grant": "9ea296457951aacbb679227a3124d1ef6c60b98e"
+  },
+  "actor": "alpha8lead",
+  "start": "f7d158909c34593d5e82d2a28bf6f34ad3ba6d9d",
+  "branch": "codex/v040-alpha8-release2",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.21.0, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "99 support selfchecks passed with alpha.8 version recognition, R7.7 release-evidence mapping and the approved callback preapproval; no archive rules or product runtime files changed in this delivery."
+  }
+}

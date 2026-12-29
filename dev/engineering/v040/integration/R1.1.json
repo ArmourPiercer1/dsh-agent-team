@@ -1,0 +1,22 @@
+{
+  "node": "R1.1",
+  "actor": "ci",
+  "base": "3de2e38cd25cc22c2ffb940ecdff7ad7db93b9a6",
+  "paths": [
+    "scripts/v040/",
+    "tests/v040/infra/",
+    "package.json",
+    "pnpm-workspace.yaml",
+    "pnpm-lock.yaml",
+    ".github/workflows/v040-check.yml",
+    "dev/engineering/v040/required-identity.json",
+    "packages/execution/package.json",
+    "packages/policy/package.json",
+    "packages/dsh-adapter/package.json",
+    ".github/workflows/v040-release.yml",
+    ".github/workflows/candidate-acceptance.yml"
+  ],
+  "upstream": {
+    "R0.1": "a3b73c2a88c20a948ed98338f9265ee68d7aefb3"
+  }
+}

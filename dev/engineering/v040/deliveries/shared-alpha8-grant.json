@@ -1,0 +1,26 @@
+{
+  "node": "shared-alpha8-grant",
+  "base": "7386b3bdb0207ec09d738f2b1ec29969463beb19",
+  "commit": "9ea296457951aacbb679227a3124d1ef6c60b98e",
+  "paths": [
+    "dev/engineering/v040/targets/operational-handoff.json"
+  ],
+  "verifier": "Independent plan review and operator handoff check for alpha.8",
+  "operations": [
+    "Record the independently reviewed alpha.8/R7.7 GitHub archive-filter plan permit, preserving prior receipts and tags."
+  ],
+  "upstream": {
+    "shared-alpha7-release": "88fc4d2e239d6fc8bd26e57567fc8d5a8d7803b0"
+  },
+  "actor": "alpha8lead",
+  "start": "2d9180d1b89a04f7b17f0bcaf6d21f16298f64f5",
+  "branch": "codex/v040-alpha8-grant",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.21.0, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "98 support selfchecks passed with the alpha.8 plan permit recorded; only the reviewed proposal 90d2145 and prior first-parent receipt are referenced; no product paths or tags changed."
+  }
+}

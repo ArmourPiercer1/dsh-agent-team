@@ -1,0 +1,34 @@
+{
+  "node": "shared-product-checks",
+  "actor": "prereq",
+  "previous": "shared-view-transfer",
+  "paths": [
+    "tests/v040/support/selection.selfcheck.mjs",
+    "scripts/v040/targets.mjs",
+    "scripts/v040/build.mjs",
+    "package.json",
+    "pnpm-workspace.yaml",
+    "packages/runtime/package.json",
+    "packages/client/package.json",
+    "packages/contracts/package.json",
+    "packages/domain/package.json",
+    "packages/storage/package.json",
+    "packages/tools/package.json",
+    "packages/remote/package.json",
+    "pnpm-lock.yaml",
+    "packages/contracts/src/index.ts",
+    "packages/storage/src/location.ts",
+    "packages/storage/src/database.ts",
+    "packages/storage/src/index.ts",
+    "tests/v040/browser/team.spec.ts",
+    "packages/execution/src/fs.ts",
+    "packages/client/src/ui/TeamInterventions.tsx",
+    "packages/execution/src/invocation.ts",
+    "packages/execution/src/process.ts",
+    "tests/v040/execution/results.test.ts"
+  ],
+  "base": "4308f77b3ece85caa0e5a27d316f185ff446e667",
+  "upstream": {
+    "shared-view-transfer": "1c814b0730fadc5d067a90db3ee808b01535376a"
+  }
+}

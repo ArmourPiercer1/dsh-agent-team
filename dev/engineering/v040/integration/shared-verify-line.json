@@ -1,0 +1,13 @@
+{
+  "node": "shared-verify-line",
+  "actor": "verifyline",
+  "previous": "shared-transition",
+  "paths": [
+    ".github/workflows/v040-release.yml",
+    ".github/workflows/v040-check.yml"
+  ],
+  "base": "0413b1380a1e2b6faee2715abb10778d4707ea3d",
+  "upstream": {
+    "shared-transition": "aac3778da3b4309eed02ab36203927e756d3a6e5"
+  }
+}

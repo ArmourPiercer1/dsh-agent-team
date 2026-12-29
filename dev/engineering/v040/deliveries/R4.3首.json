@@ -1,0 +1,35 @@
+{
+  "node": "R4.3首",
+  "base": "3fc8f702d4284d7ccf74236acdffd19ac0b4b323",
+  "commit": "e1162e5ad10633fc6d77e79b63628b18b3856943",
+  "paths": [
+    "packages/runtime/src/application/approval.ts",
+    "packages/runtime/src/application/execution-result.ts",
+    "tests/v040/control/crash.test.ts"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash (fresh independent source review) + integrator Linux replay",
+  "operations": [
+    "同一事务核对权限、消费与执行意图",
+    "以绑定回执结算，对无法确认的执行阻止重放",
+    "冲突、过期、重启与旧代重试对照"
+  ],
+  "upstream": {
+    "R4.0": "5a9709d50748a607c7ebb4d49a4f1c3bc69de9c3",
+    "R4.1": "ef9b3d948a211ca472b99a22c083864fa06cf5c2",
+    "R2.2": "cd404aad55892b6c15c19add463915083cb33573",
+    "R2.3": "47a6b95f94bed3752ce46e8d7cc55b97fb7bf4da"
+  },
+  "actor": "claim",
+  "start": "5a69313fb9e006a47cd68fea9fdfac4ecadc9931",
+  "branch": "codex/v040-claim",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm exec tsc --strict --noEmit (approval, execution-result and crash tests)",
+      "pnpm v040 check control",
+      "pnpm v040 check integration"
+    ],
+    "observed": "Linux 上 9 项 SQLite 审批与恢复测试通过。三项回归覆盖团队身份、恢复前重新核验及撤权后重试。独立静态复审通过，真实命令接线另由 E 验收。"
+  }
+}

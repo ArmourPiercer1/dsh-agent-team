@@ -1,0 +1,85 @@
+{
+  "absent": {
+    "entries": [],
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "empty": {
+    "entries": [
+      "d dsh-team-v040"
+    ],
+    "sha256": "ac9a6ba9fff4c7756b19448bb58cc0122b20872326dcb4b28adae15e61636437"
+  },
+  "legacy-directory": {
+    "entries": [
+      "d storages",
+      "d storages/team_domain",
+      "f storages/team_domain/schema_meta.json"
+    ],
+    "sha256": "f4b5a4e2a6992c15ad953046b392c81cac842d0f3eaaf1fd4254b5524853fb97"
+  },
+  "legacy-file": {
+    "entries": [
+      "d storages",
+      "f storages/team_domain.json"
+    ],
+    "sha256": "7dc835ea64640475524a1c5486fae4dd7b35c753dadf3f1619ed57f9865c7b8e"
+  },
+  "legacy-state": {
+    "entries": [
+      "f team-state"
+    ],
+    "sha256": "f9d78c3570c52681ad95e60a3039df10db18bcd37c97bbc11f68f2ebb4dd8f11"
+  },
+  "unknown": {
+    "entries": [
+      "d dsh-team-v040",
+      "f dsh-team-v040/format.json",
+      "f dsh-team-v040/team.sqlite"
+    ],
+    "sha256": "681e912507d3df98dd34affc9420401c9e1534ea428811ade09224eb200582bb"
+  },
+  "mixed": {
+    "entries": [
+      "d dsh-team-v040",
+      "f dsh-team-v040/format.json",
+      "d storages",
+      "d storages/team_domain",
+      "f storages/team_domain.json",
+      "f storages/team_domain/schema_meta.json",
+      "f team-state"
+    ],
+    "sha256": "a8e4717f2804b4e9ca7ffdb1dfba56c19773fa918847705d96388561fb23131d"
+  },
+  "partial-marker": {
+    "entries": [
+      "d dsh-team-v040",
+      "f dsh-team-v040/format.json"
+    ],
+    "sha256": "e6009dbe75e198379818315f0132acdf7e0d509f958fb52c681039b5051f8575"
+  },
+  "partial-db": {
+    "entries": [
+      "d dsh-team-v040",
+      "f dsh-team-v040/team.sqlite"
+    ],
+    "sha256": "6a6a1bae0be999d3b7fa3e8783a2d8393de0f42705b2d9186993ccc529a6cf57"
+  },
+  "symlink": {
+    "entries": [
+      "l dsh-team-v040",
+      "d storages",
+      "d storages/team_domain",
+      "f storages/team_domain/schema_meta.json"
+    ],
+    "sha256": "fb7df2bd21b36075d536895ebc444d5b058f93f1818b75755caa3ac26e1b5f37"
+  },
+  "interrupted": {
+    "entries": [
+      "d dsh-team-v040",
+      "f dsh-team-v040/.initializing",
+      "f dsh-team-v040/format.json.tmp",
+      "f dsh-team-v040/team.sqlite"
+    ],
+    "sha256": "499a76e6f7f42f6ec24a91afc837d6e07cf0e8701a1453a363309dc3773f6cd9"
+  }
+}

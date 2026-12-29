@@ -1,0 +1,22 @@
+{
+  "node": "shared-layers",
+  "actor": "layers",
+  "previous": "R1.1",
+  "paths": [
+    "scripts/v040/identity.mjs",
+    "scripts/v040/targets.mjs",
+    "scripts/v040/check.mjs",
+    "scripts/v040/boundaries.mjs",
+    "tests/v040/support/",
+    "packages/storage/package.json",
+    "packages/domain/package.json",
+    "packages/runtime/package.json",
+    "packages/session-guard/package.json",
+    "package.json",
+    "pnpm-lock.yaml"
+  ],
+  "base": "c83e90d588ece42ec692fd3dc03c34073966c416",
+  "upstream": {
+    "R1.1": "cf0db5be91a481ec9529bbe306ffa16f3878ffd9"
+  }
+}

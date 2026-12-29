@@ -1,0 +1,33 @@
+{
+  "node": "R0.2",
+  "base": "3de2e38cd25cc22c2ffb940ecdff7ad7db93b9a6",
+  "commit": "055326c4412e0cee1d248d675d0ec275d3b31270",
+  "paths": [
+    "tests/v040/probes/confirmation.mjs",
+    "tests/v040/probes/preset.mjs",
+    "tests/v040/probes/surfaces.mjs"
+  ],
+  "verifier": "independent/acceptance",
+  "operations": [
+    "Shared preset, scoped native reader, distinct PTY owners and persisted session restoration",
+    "Blocked startup and waiting without a Web server, Chromium dock card and return",
+    "rc31 authenticated interactive confirmation for synthetic read grants, cancellation and reload"
+  ],
+  "upstream": {
+    "R0.1": "a3b73c2a88c20a948ed98338f9265ee68d7aefb3"
+  },
+  "actor": "preset",
+  "start": "c911de384a3a35a79e7113689b0f6ada01f9254e",
+  "pull": 923,
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node tests/v040/probes/preset.mjs --host rc31",
+      "node tests/v040/probes/surfaces.mjs --host rc31",
+      "node tests/v040/probes/confirmation.mjs --host rc31"
+    ],
+    "observed": "Two workspaces read A, B, restored A. An ordinary session remained available. One provider mount and disposal, two independent PTY PIDs reaped. Chromium returned from details with zero model requests. Seventeen inactive observations had no tools. Two cancellations, one expiry and three configuration identity changes were refused. Exactly one activation followed by one reload. Two browser host PIDs exited and all four temporary ports were released.",
+    "scope": "Probes use synthetic files, an in-memory grant and a test card. Native terminal confinement, durable trust, real approvals and the production panel are separate. The authenticated login and its device credentials are part of the trusted environment. Browser navigation metadata alone does not prove human identity, nor does this test cover control of an already authenticated browser."
+  }
+}

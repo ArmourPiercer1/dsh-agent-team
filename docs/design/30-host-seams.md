@@ -215,7 +215,7 @@ A 档的清单就是 `host.ts:1219` 的五个服务，加上 §1.3 的四个事�
 18. **任务管理** — 依赖 `jobs`（`host.ts:2796`）；退化：桥按调用返回有类型拒绝，不是启动失败（`:2791-2795`）。
 19. **目标收回** — 依赖 `goals`（`host.ts:2804`）；退化：没有该服务即保持 pre-PD-29 行为（`:2797-2803`）。
 20. **成员 RPC** — 依赖 `connection.rpc.handle`（`s6-remote.ts:5294`）；退化：`connection` 未出现时轮询等待，出现畸形时记 `failed`（`host.ts:1907-1924`）。
-21. **web 面** — 依赖组成行提供的 `teamA5sfWebTransport`（`cordis.patch.yml:58-62`）；退化：不挂该行即回到 pre-PD-30 的"有沙箱、无 web 面"（`:67-68`）。
+21. **web 面** — 依赖组成行提供的 `teamA5sfWebTransport`（`cordis.patch.yml:58-62`）；退化：不挂该行即回到 pre-PD-30 的"有沙箱、无 web 面"（`:67-68`）。该组合仅属维护线。重构线的原生工具按 T15 #6 核实调用所属会话的公开服务，不能以共享传输实例替代工具身份。
 22. **持久终端** — 依赖祖先作用域的 `terminals`（`cordis.patch.yml:230-233`）；退化：预设注册被拒 `agent-preset/invalid … 'waiting for terminals'`（`:233-234`）。
 
 这 22 行里，除第 16、17（缺面）与第 22（部署前提）外，其余十九行缺的都是**可选性**：要么放进硬 inject 让行停车，要么按调用降级。第 22 行是第三种：面在、但部署没提供，于是预设注册在绑定期就被拒。
@@ -328,7 +328,7 @@ R2 与 R3 各自多一条判据，二者都不是"更严"，而是把两种"安�
 
 冻结的任务分包给的是字段表正文：它的 `CORE_SEAM_BLOCKER:<SEAM>` 块写八项字段（块首 `<SEAM>` 是占位，不算字段），与上面的七项不是同一组名字：`Observed`、`Expected public behavior`、`Minimal reproduction`、`Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Affected frozen invariant`、`Possible already-approved fallback, if any`（`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:493-504`），并规定主 Agent 的四步动作：冻结全部依赖任务、允许无关任务继续、指派独立的复现审查者、复现成立且无冻结回退时升级到 Human Owner（`:506-513`）。
 
-这份取舍已经裁决，不是 OPEN：`04` §3.1 第 26 项判**八项为举证字段表**、`ROUTER_RULES.md:206` 的七项为**并列的定位模板**——`:206` 末句只声明委派（「按开发计划 §32 / 任务分包 §26 处理」），没说七项是摘要，四类重叠也不足以支撑派生关系。因此下面的并排表是两张并列清单的对照，不是正文与摘要的差集；被取代的读法是"七项是八项的摘要、照摘要漏项不算缺"（`04-decision-register.md:423` 记了逐条理由）。
+这份取舍已经裁决，不是 OPEN：`04` §3.1 第 26 项判**八项为举证字段表**、`ROUTER_RULES.md:206` 的七项为**并列的定位模板**——`:206` 末句只声明委派（「按开发计划 §32 / 任务分包 §26 处理」），没说七项是摘要，四类重叠也不足以支撑派生关系。因此下面的并排表是两张并列清单的对照，不是正文与摘要的差集；被取代的读法是"七项是八项的摘要、照摘要漏项不算缺"（`04-decision-register.md:452` 记了逐条理由）。
 
 对照两份清单：ROUTER_RULES 七项里的 `seam 名`、`Host SHA`、`可能的 upstream generic seam proposal` 在冻结块里没有同名字段；冻结块的 `Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Possible already-approved fallback` 四项在 ROUTER_RULES 的括号枚举里也没有。两边共有的只有"观察到的行为 / 期望行为 / 最小复现 / 受影响不变量"这四类。这份取舍的裁决见本节末，不在别处；本表只读差集。
 
@@ -352,7 +352,7 @@ R2 与 R3 各自多一条判据，二者都不是"更严"，而是把两种"安�
 
 缺必需 public seam 时的输出形态已定：结构化 `CORE_SEAM_BLOCKER:<SEAM>` 并阻塞该行为，不得降级成「执行后拒绝」。**每个 seam 的证明义务是逐项特征化，不是一次跑通**：先写探针、再按失败码登记，矩阵是 19 行——18 个阻塞码 `AGENT_CREATE_SETUP`、`AGENT_RESUME_SETUP`、`ROOT_COLD_BINDING`、`ADMISSION_PRESTEP`、`MODEL_SELECTION`、`PERSONA_SCOPE`、`PRESET_COMPOSITION`、`TOOLS_SCOPE`、`TOOL_GUARD`、`SKILL_SCOPE`、`MCP_SCOPE`、`STORAGE_DOMAIN`、`FORK_LINEAGE_VISIBILITY`、`DESCENDANT_DRAIN`、`TEAM_REMOTE`、`CLIENT_MODULE`、`TEAM_VIEW_SLOT`、`NEW_TEAM_ENTRY`，加 input dock 一行非关键 UI 回退项（有等价公开席位即不阻塞）；顺序是探针先行、矩阵在后，「先写产品代码再补证据」不接受（开发计划 §14.1 `:1995-2004` 与 §15 `:2010-2030`）。
 **字段清单的裁决**：必填字段 = 冻结任务分包的八项（`docs/plans/finished/DSH_Agent_Team_vNext_Task_Decomposition_and_Review_Method_20260829.md:493-504`；精确字段名与四步处置动作见本节上方）。`docs/ROUTER_RULES.md:206` 的七项是开发计划 §32 的另一张模板（`docs/plans/finished/DSH_Agent_Team_vNext_Detailed_Development_Plan_20260829.md:3461-3469`），两表并列都必填：`seam 名`、`Host SHA`、`可能的 upstream generic seam proposal` 属定位与提案辅助项；而 `Public APIs tested`、`Why private/source patch would be required`、`Affected tasks`、`Possible already-approved fallback` 四项七项里没有对应，只照七项提交即缺四项不合格。
-- 依据：`04-decision-register.md:423`（`04` §3.1 第 26 项，T6 主题结案行：两表并列、非派生）。
+- 依据：`04-decision-register.md:452`（`04` §3.1 第 26 项，T6 主题结案行：两表并列、非派生）。
 - 被取代：本节此前「字段清单本身不裁 … 两套格式并存」「本卷不裁该取舍」两句作废，以及"七项是八项的摘要"这一读法作废（两表只有四类重叠，`ROUTER_RULES.md:206` 末句只作委派指向）。
 
 ### 4.3 写在哪
@@ -379,7 +379,7 @@ R2 与 R3 各自多一条判据，二者都不是"更严"，而是把两种"安�
 | PD-24 deliverables | 受限 `fs` 不能被交给预设级行 | 先移除 `present`，PD-26 再以路由读恢复 | `cordis.patch.yml:265-278` |
 | PD-30 web 面 | 无（用宿主 provider 包名组成） | 组成解决，不构成 blocker | `cordis.patch.yml:58-70` |
 
-三个案例的对比正是判据的用法：PD-23/24 是"缺公开面"，PD-30 是"缺的只是组成选择"。PD-30 的解法是加载宿主自己的 `dsh-web-fetch-http` / `dsh-web-search-exa` 并以可选服务 `teamA5sfWebTransport` 提供给产品行（`cordis.patch.yml:60-66`、`:84-85`）。
+三个案例的对比正是判据的用法：PD-23/24 是"缺公开面"，PD-30 是"缺的只是组成选择"。PD-30 的解法是加载宿主自己的 `dsh-web-fetch-http` / `dsh-web-search-exa` 并以可选服务 `teamA5sfWebTransport` 提供给产品行（`cordis.patch.yml:60-66`、`:84-85`）。此处是维护线的组成证据。重构线的开关与服务验收见 31 §3。
 
 逐案回读判据：PD-23 缺的不是方法名，而是"预设级行拿不到 Member 的 `fs` provider"——预设行挂在 registry generation 作用域，任何交给预设的 ctx 都换不掉 body 的 `fs`（`cordis.patch.yml:300-304`），因此删除面是 skills loader 与 `tool-skill`（`:305-308`）；PD-24 的缺面是同一形状，删除面是 `present`（`:261-273`），恢复方式是路由改挂 confined 工具（`:275-282`）；PD-30 的"缺"只是没有一条传输行，用宿主自己的 provider 包名组成即解（`:58-62`、`:84-90`）。三案都没有动宿主源码，这正是判据第 3 条的反面。
 

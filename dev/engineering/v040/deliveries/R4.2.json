@@ -1,0 +1,35 @@
+{
+  "node": "R4.2",
+  "base": "f47708aa07664588f2b9854f6494082c40364fa5",
+  "commit": "2643c97aa5e49167558722724fb4d14526747402",
+  "paths": [
+    "packages/runtime/governance/permission-mutation.ts",
+    "packages/runtime/src/plugin/vnext/overlay-decision.mjs",
+    "packages/runtime/team-services/src/product-assembly.ts",
+    "tests/v040/governance/commands.test.ts",
+    "tests/v040/governance/edges.test.ts",
+    "tests/v040/governance/mutation.test.ts"
+  ],
+  "verifier": "Independent fresh deepseek-v4.1-flash reviews for 47fed49d6, 1b0a94e72, 2643c97aa + integrator Linux verification",
+  "operations": [
+    "根据完整工具身份、持久覆盖、能力、用户上限和 Leader 授权边界重新计算",
+    "同修订并发、陈旧身份与归档后不自动恢复、失败保持暂停",
+    "单入口处理覆盖与继承，退役 v0.3 旧覆盖决策和产品装配"
+  ],
+  "upstream": {
+    "D": "6638d45a8bb031fe62317db5edef00146b908c2f"
+  },
+  "actor": "actions",
+  "start": "14f5cabbfef84c31b3d9a2f417bb188c148a00bd",
+  "branch": "codex/v040-actions-tickets",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/governance/*.test.ts tests/v040/control/*.test.ts",
+      "pnpm v040 check governance",
+      "pnpm v040 check integration"
+    ],
+    "observed": "新增与改名用例已逐条补录。独立复审指出两处测试证据不足，随后增加签发和复核断言。修正前后已核对，任务基线 56 项通过。最终的 Team 实际宿主与运行环境接线归 R5.1。 合并当前基线后 governance 和 control 合计通过 65 项。"
+  }
+}

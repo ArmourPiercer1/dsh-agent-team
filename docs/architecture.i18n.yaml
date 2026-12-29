@@ -2,24 +2,21 @@
 # section, a hash of its Chinese and English blocks outside code blocks and generated regions.
 # After editing either side, bring the other along and re-record with:
 #   node scripts/verify-translation-pairing.mjs --write docs/architecture.md
-/architecture-ordered-map:
-  en: 7cd1c703bc797dc3
-  zh: 93d2a1019cd263c2
-/architecture-ordered-map/1-composition:
-  en: e8ef17dd14756957
-  zh: 1e44b9f4a118c7e9
-/architecture-ordered-map/2-one-run-s-lifecycle:
-  en: bff5374f8c5ee407
-  zh: 330631e20148cd69
-/architecture-ordered-map/3-host-seams:
-  en: 312c962a1249848a
-  zh: a74f522130e3fed1
-/architecture-ordered-map/4-extension-points:
-  en: fcd7e7412e4bee96
-  zh: fc426090629c48d5
-/architecture-ordered-map/5-what-to-read-next:
-  en: 4401600e23deeed1
-  zh: 92534280c24d64c8
-/architecture-ordered-map/6-status-and-authority:
-  en: d7d1de734b756aeb
-  zh: 54d2af570dc0ccbe
+/architecture-guide:
+  en: a705c961fdf21de5
+  zh: 020a3d7f43c113ed
+/architecture-guide/two-products-on-public-host-apis:
+  en: 2aca1d1c6e0f0204
+  zh: 9f9963286231915c
+/architecture-guide/three-shared-layers:
+  en: f5058af1554617b8
+  zh: ac55f202da11f781
+/architecture-guide/team-application-and-composition:
+  en: 28fa043c150c3fd6
+  zh: 8d8b4a950041caca
+/architecture-guide/persistent-revocation-and-one-time-approval:
+  en: f9a1b3624b8d5d91
+  zh: cb80f066e2902c56
+/architecture-guide/extending-and-testing:
+  en: 78af3704f41fb761
+  zh: 3e8d5454d5de704e

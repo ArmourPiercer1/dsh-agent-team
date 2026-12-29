@@ -1,0 +1,12 @@
+{
+  "node": "shared-skills-plan-grant",
+  "actor": "codex",
+  "previous": "shared-alpha8-archive",
+  "paths": [
+    "dev/engineering/v040/targets/operational-handoff.json"
+  ],
+  "base": "6b0b2ddba87ecd01b6a838ca1064f81f6e9dc85a",
+  "upstream": {
+    "shared-alpha8-archive": "32bcff0d696565881bcb6caefd44dd94d72ceb94"
+  }
+}

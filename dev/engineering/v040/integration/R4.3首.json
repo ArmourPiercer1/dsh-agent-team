@@ -1,0 +1,16 @@
+{
+  "node": "R4.3首",
+  "actor": "claim",
+  "base": "3fc8f702d4284d7ccf74236acdffd19ac0b4b323",
+  "paths": [
+    "packages/runtime/src/application/approval.ts",
+    "packages/runtime/src/application/execution-result.ts",
+    "tests/v040/control/crash.test.ts"
+  ],
+  "upstream": {
+    "R4.0": "5a9709d50748a607c7ebb4d49a4f1c3bc69de9c3",
+    "R4.1": "ef9b3d948a211ca472b99a22c083864fa06cf5c2",
+    "R2.2": "cd404aad55892b6c15c19add463915083cb33573",
+    "R2.3": "47a6b95f94bed3752ce46e8d7cc55b97fb7bf4da"
+  }
+}

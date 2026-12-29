@@ -1,0 +1,30 @@
+{
+  "node": "shared-bundle",
+  "base": "a3ec55e5b17524b932a3776b93f99b29bf551bf1",
+  "commit": "a3862dee633a4ccbf796ddcec00c390ca768b0f9",
+  "paths": [
+    "scripts/v040/build.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/bundle.selfcheck.mjs"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash fresh independent review + integrator Linux replay",
+  "operations": [
+    "核验固定版本 YAML 的公开 ESM 入口和输入归属",
+    "独立检查客户端依赖、导出和宿主 Home 对等依赖"
+  ],
+  "upstream": {
+    "shared-kernel": "c1d49d60c44b7b11fdac0a4849700ef3a4fc3b0a"
+  },
+  "actor": "bundler",
+  "start": "43fc5c7d4fb14c091534b9e5cfedc282639cdb43",
+  "branch": "codex/v040-bundler",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs",
+      "pnpm v040 check integration"
+    ],
+    "observed": "29 项自检通过，捕获服务端助手、Node 全局或类型名称的错误已得到回归覆盖。已独立使用隔离安装包验证预设客户端可加载。该试装不替代后继正式入口验收。"
+  }
+}

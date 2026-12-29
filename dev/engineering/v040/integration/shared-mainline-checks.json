@@ -1,0 +1,34 @@
+{
+  "node": "shared-mainline-checks",
+  "actor": "mainchecks",
+  "previous": "shared-lease",
+  "paths": [
+    "scripts/v040/mainline.mjs",
+    "tests/v040/support/mainline.selfcheck.mjs",
+    "scripts/v040/entrypoints.mjs",
+    "tests/v040/support/entrypoints.selfcheck.mjs",
+    "tests/v040/support/audit-coinstall.selfcheck.mjs",
+    "tests/v040/support/audit-coinstall.mjs",
+    "tests/v040/support/release-judgment.selfcheck.mjs",
+    "scripts/v040/release-judgment.mjs",
+    "tests/v040/support/mainline-review.mjs",
+    "tests/v040/support/mainline-review.selfcheck.mjs",
+    "scripts/v040/distribution.mjs",
+    "tests/v040/support/workflow-review.mjs",
+    "scripts/v040/check.mjs",
+    "tests/v040/support/distribution.selfcheck.mjs",
+    "scripts/v040/maintenance.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/exports.selfcheck.mjs",
+    "scripts/v040/architecture.mjs",
+    "scripts/v040/release-version.mjs",
+    "tests/v040/support/release-version.selfcheck.mjs",
+    "tests/v040/support/selection.selfcheck.mjs",
+    "tests/v040/support/team-web.mjs",
+    "tests/v040/browser/team.spec.ts"
+  ],
+  "base": "a0255e6ea39f92c04fd1d70f079c38dede9a6135",
+  "upstream": {
+    "shared-lease": "1d2b44a1230bf974997536b72babd76ae4297a00"
+  }
+}

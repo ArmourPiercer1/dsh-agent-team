@@ -1,0 +1,20 @@
+{
+  "node": "shared-alpha6-release",
+  "actor": "alpha6lead",
+  "previous": "shared-alpha6-grant",
+  "paths": [
+    "scripts/v040/distribution.mjs",
+    "scripts/v040/release-version.mjs",
+    "scripts/v040/targets.mjs",
+    "tests/v040/support/distribution.selfcheck.mjs",
+    "tests/v040/support/exports.selfcheck.mjs",
+    "tests/v040/support/mainline.selfcheck.mjs",
+    "tests/v040/support/release-version.selfcheck.mjs",
+    "dev/engineering/v040/targets/release-evidence.json",
+    "dev/engineering/v040/targets/callback-handoff.json"
+  ],
+  "base": "1b783eb52becf8cc485cd5b4707c58a687cccf2a",
+  "upstream": {
+    "shared-alpha6-grant": "1844287d52756fcf20c88ae01d647f1b61d9eaf2"
+  }
+}

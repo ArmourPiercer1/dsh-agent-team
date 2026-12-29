@@ -1,0 +1,46 @@
+{
+  "node": "R2.1",
+  "base": "184d877e0cee95440d2a4aa7b4f4d9a909d606f6",
+  "commit": "290f836b04389fa3b4e3dcd8f95a4314f064ed97",
+  "paths": [
+    "packages/domain/blueprint/src/path-rules.ts",
+    "packages/policy/src/compile.ts",
+    "packages/policy/src/data.ts",
+    "packages/policy/src/decide.ts",
+    "packages/policy/src/index.ts",
+    "packages/policy/src/layers.ts",
+    "packages/policy/src/locators.ts",
+    "packages/policy/src/resources.ts",
+    "packages/policy/src/types.ts",
+    "packages/runtime/member-io-policy/src/path-rules.ts",
+    "tests/v040/policy/compile.test.ts",
+    "tests/v040/policy/decision.test.ts",
+    "tests/v040/policy/examples.ts",
+    "tests/v040/policy/fixture.ts",
+    "tests/v040/policy/rules.scenarios.json"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash + independent integration replay",
+  "operations": [
+    "compile-policy",
+    "compare-effective-scopes",
+    "per-tool-decisions",
+    "launch-requirements",
+    "handoff-examples"
+  ],
+  "upstream": {
+    "R1.1": "cf0db5be91a481ec9529bbe306ffa16f3878ffd9"
+  },
+  "actor": "policy",
+  "start": "76f73dc4631513117f6e77f7d43f2ef902e5619c",
+  "branch": "codex/v040-policy",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node scripts/v040/identity.mjs --emit",
+      "pnpm v040 check policy",
+      "node --test tests/v040/policy/*.test.ts"
+    ],
+    "observed": "13 cases passed. Independent replay matched all 18 hand-written outcomes. Injecting a union of search/shell read rules broke both contrasting fixtures. Pure lexical requirements only, no host or OS execution yet. First independent audit failed on traversal via legacy locator. Regression red on prior implementation, fixed in 290f836b0 with invalid list handling. New cases, 13/13, and fresh review passed."
+  }
+}

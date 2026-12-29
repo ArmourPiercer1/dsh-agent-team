@@ -1,0 +1,60 @@
+{
+  "node": "R5.4首",
+  "base": "e05a0c8ecd678031b47b4643f36c7398294d92d4",
+  "commit": "e2f9b570ac9b9c0668da9ebea6c80471b87b63e3",
+  "paths": [
+    "packages/dsh-adapter/src/calls.ts",
+    "packages/dsh-adapter/src/dispose.ts",
+    "packages/dsh-adapter/src/file-changes.ts",
+    "packages/dsh-adapter/src/identity.ts",
+    "packages/dsh-adapter/src/preset.ts",
+    "packages/dsh-adapter/src/results.ts",
+    "packages/dsh-adapter/src/services.ts",
+    "packages/dsh-adapter/src/team-tools.ts",
+    "packages/dsh-adapter/src/tools.ts",
+    "packages/dsh-adapter/src/visibility.ts",
+    "packages/execution/src/fs.ts",
+    "packages/execution/src/invocation.ts",
+    "packages/execution/src/sandbox/bwrap.ts",
+    "packages/execution/src/sandbox/command.ts",
+    "packages/execution/src/sandbox/plan.ts",
+    "packages/execution/src/session.ts",
+    "packages/session-guard/src/config.ts",
+    "packages/session-guard/src/index.ts",
+    "tests/v040/execution/file-version.test.ts",
+    "tests/v040/execution/ownership.test.ts",
+    "tests/v040/host/adapters.test.mjs",
+    "tests/v040/host/external.test.mjs",
+    "tests/v040/ordinary/files.test.mjs",
+    "tests/v040/ordinary/glob.test.mjs",
+    "tests/v040/ordinary/host.mjs",
+    "tests/v040/ordinary/results.test.mjs",
+    "tests/v040/ordinary/services.test.mjs",
+    "tests/v040/support/external.mjs",
+    "tests/v040/support/team-web.mjs"
+  ],
+  "verifier": "Clean Linux checkout, shared adapter contracts, ordinary and host groups with real DSH rc31, integration and infrastructure checks",
+  "operations": [
+    "按会话及工具绑定原生能力，校验文件操作版本和调用归属",
+    "受控终端正常退出时将最后一段输出交给原调用方",
+    "同名外部工具、问答服务按各自会话独立装配和释放"
+  ],
+  "upstream": {
+    "R3.2": "e1d2acdd71ed173015ad5144950dea7b66c42b58",
+    "R5.3": "33fd69d835adf5d0f580a3ec96c801b4fcb713b9",
+    "G": "2b899c49f48df6cea157e2ec2766521aed3c6baf"
+  },
+  "actor": "adapters",
+  "start": "2e63f3fa80b5d11768be9b10334af2a550ff7664",
+  "branch": "codex/v040-adapters",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "pnpm v040 check host --host rc31",
+      "pnpm v040 check integration",
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "119 host cases, 314 integration cases and 42 infrastructure checks passed with DSH 0.3.0-rc.1. The new grep and glob cancellation test failed before the correction. Cancelled spawns do not start work and a cancelled wait returns false, while invalid signals remain invalid."
+  }
+}

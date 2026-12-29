@@ -1,0 +1,36 @@
+{
+  "node": "R0.1",
+  "base": "727e0e601966b6943a05464b642f339c8a17b450",
+  "commit": "a3b73c2a88c20a948ed98338f9265ee68d7aefb3",
+  "paths": [
+    "tests/v040/baseline/domain-snapshots.json",
+    "tests/v040/baseline/foundation.test.mjs",
+    "tests/v040/baseline/measure.mjs",
+    "tests/v040/baseline/v0.3.6-linux-x64.json",
+    "tests/v040/cases/policy.mjs",
+    "tests/v040/cases/two-members.v7.yaml",
+    "tests/v040/fixtures/domains.mjs",
+    "tests/v040/support/home.mjs"
+  ],
+  "verifier": "independent/acceptance",
+  "operations": [
+    "Trusted PR target and push source, fallback for maintenance, default and unknown refs",
+    "Synthetic v7 input, 18 hand-written decisions, 11 directory manifests and byte digests",
+    "v0.3.6 tracked FS guard, warm read through real disk and release provenance",
+    "Issued test homes, no adoption of a foreign directory or invocation outside the checkout"
+  ],
+  "upstream": {},
+  "pull": 920,
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "node scripts/v040/scope.mjs --integration",
+      "node --test tests/v040/baseline/foundation.test.mjs",
+      "node tests/v040/baseline/measure.mjs"
+    ],
+    "observed": "7/7, 4 mutations rejected; independent p50 0.295 ms, p95 0.525 ms (50 reads)",
+    "firstFailure": "f44c8ca5b91827547e11879cf0899a02b2748fe9",
+    "scope": "Synthetic fixtures and historical performance only. Live domain activation is verified by I."
+  }
+}

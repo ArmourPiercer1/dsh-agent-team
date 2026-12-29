@@ -1,0 +1,96 @@
+{
+  "node": "R7.8",
+  "base": "7d424ae86c8eee305b9e85bf979846d51cb7a263",
+  "start": "21d2f4d1652a17c037fd6da79ae6aeadab7ac452",
+  "commit": "2e38c2e3e6e5d354dccee875861eecd5510bb613",
+  "paths": [
+    "dev/engineering/v040/required-identity.json",
+    "dist/client.js",
+    "dist/index.mjs",
+    "docs/BLUEPRINT-VERSIONS.md",
+    "docs/INSTALL.en.md",
+    "docs/INSTALL.md",
+    "docs/STATUS.md",
+    "docs/developer/v040-issues.md",
+    "docs/developer/v040-trial.md",
+    "package.json",
+    "packages/client/src/ui/Board.tsx",
+    "packages/client/src/ui/SkillsPanel.tsx",
+    "packages/client/src/ui/gateway.ts",
+    "packages/contracts/src/index.ts",
+    "packages/domain/blueprint/src/blueprint-v8.ts",
+    "packages/domain/blueprint/src/decode.ts",
+    "packages/runtime/src/application/skills.ts",
+    "packages/runtime/src/application/work.ts",
+    "packages/runtime/src/composition/config.ts",
+    "packages/runtime/src/composition/installation.ts",
+    "packages/runtime/src/composition/lifecycle.ts",
+    "packages/runtime/src/composition/operations.ts",
+    "packages/runtime/src/composition/skill-binding.ts",
+    "packages/runtime/src/composition/team-commands.ts",
+    "packages/runtime/src/composition/team-http.ts",
+    "packages/runtime/src/composition/team-policy.ts",
+    "packages/runtime/src/composition/team-record.ts",
+    "packages/runtime/src/composition/team-roles.ts",
+    "packages/runtime/src/composition/team-space.ts",
+    "packages/session-guard/package.json",
+    "packages/tools/src/operations.ts",
+    "packages/tools/src/skills.ts",
+    "packages/tools/src/tools.ts",
+    "tests/v040/domain/blueprint.test.ts",
+    "tests/v040/domain/skills.test.ts",
+    "tests/v040/host/skills.test.mjs"
+  ],
+  "version": "0.4.0-alpha.9",
+  "authors": [
+    "codex:/root"
+  ],
+  "verifier": "opencode-go/deepseek-v4.1-flash:independent-alpha9",
+  "operations": [
+    "Add v8 skill libraries and structured template skill policy with closed validation, preserved v3-v7 parsing/hashing, and writeBlueprint default v8.",
+    "Add team-scoped skill records with single revision, stale mounts, explicit update, in-use removal refusal, conflict checks, audit append, archive retention and terminate clearing.",
+    "Expose leader skill management tools under manage-skills, owner HTTP and UI controls with template policy, disabled-entry and conflict guidance.",
+    "Wire the isolated per-agent host skill seam with invalidation, builtinToolDeny, host refusal diagnostics, optional host peers and rebuilt alpha.9 bundles.",
+    "Preserve the legacy bare schemaVersion-8 refusal shape while normal v8 documents parse and the approved blueprint test callback is active."
+  ],
+  "upstream": {
+    "R7.7": "49fe91f8634562157e6e51af9caafa830c8ec96e"
+  },
+  "actor": "codex",
+  "branch": "codex/v040-skills-impl-final4-20261225",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0, DSH 0.3.0-rc.1 (rc31)",
+    "commands": [
+      "node --test tests/v040/support/*.selfcheck.mjs",
+      "node --test tests/v040/domain/*.test.ts tests/v040/host/skills.test.mjs",
+      "node scripts/v040/build.mjs",
+      "node --input-type=module -e \"import {inspect} from './scripts/v040/architecture.mjs'; inspect(null)\"",
+      "git diff --check"
+    ],
+    "observed": "Support selfchecks 100/100 and domain/host skill tests pass; architecture ok; owner UI displays template policies and typed SKILL errors. Independent review approved implementation 2e38c2e3 and all target callbacks."
+  },
+  "judgment": {
+    "role": "independent",
+    "reviewer": "opencode-go/deepseek-v4.1-flash:independent-alpha9",
+    "commit": "2e38c2e3e6e5d354dccee875861eecd5510bb613",
+    "verdict": "pass",
+    "digests": {
+      "team": "9c1d487db3113dc14736fac41ba2c447f7bdb685ecf4214e19ec12323e25ea22",
+      "guard": "576f22b146f462a92464ffc3b03e96b926e8fe8398c1bb25dee440a6b9508ee0"
+    },
+    "evidence": {
+      "attempt": "alpha9-independent-verify",
+      "host": "DSH 0.3.0-rc.1 (rc31)",
+      "commands": [
+        "node --test tests/v040/support/*.selfcheck.mjs",
+        "node --test tests/v040/domain/*.test.ts tests/v040/host/skills.test.mjs",
+        "node scripts/v040/build.mjs",
+        "node --input-type=module -e \"import {inspect} from './scripts/v040/architecture.mjs'; inspect(null)\"",
+        "git diff --check"
+      ],
+      "observed": "Independent review approved 2e38c2e3e6e5d354dccee875861eecd5510bb613: support selfchecks 100/0, domain and host skill tests pass, architecture ok, the rebuilt team artifact 9c1d487db3113dc14736fac41ba2c447f7bdb685ecf4214e19ec12323e25ea22 matches candidate team dist, and guard artifact remains 576f22b146f462a92464ffc3b03e96b926e8fe8398c1bb25dee440a6b9508ee0. The reviewer confirmed team-http-blueprint-errors is byte-identical to base, the bare schemaVersion-8 refusal compatibility is present, both approved callbacks and the owner UI are on target, and remaining test-matrix items are non-blocking follow-up."
+    },
+    "rerun": "node scripts/v040/build.mjs && node --test tests/v040/support/*.selfcheck.mjs && node --test tests/v040/domain/*.test.ts tests/v040/host/skills.test.mjs"
+  }
+}

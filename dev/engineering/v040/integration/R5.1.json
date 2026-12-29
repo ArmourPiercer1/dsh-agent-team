@@ -1,0 +1,22 @@
+{
+  "node": "R5.1",
+  "actor": "teamroot",
+  "base": "d4295d1d3c1be1976297658b0f938308b6f1028c",
+  "paths": [
+    "packages/runtime/src/plugin/host.ts",
+    "packages/runtime/src/plugin/vnext/agent-bindings.mjs",
+    "packages/runtime/src/plugin/vnext/root.ts",
+    "packages/runtime/src/composition/",
+    "packages/dsh-adapter/src/models.ts",
+    "tests/v040/host/",
+    "packages/tools/src/tools.ts",
+    "packages/remote/src/handlers/dispatch.ts"
+  ],
+  "upstream": {
+    "A": "890287408936929f32c6d625f10fa3a76637759d",
+    "R0.3": "7445460aecca98b4cdb1b48ae3187bd95f662c1d",
+    "R4.4": "f1d3a5f432c114feaaf8b1946f64832fe483ed78",
+    "R4.2": "2643c97aa5e49167558722724fb4d14526747402",
+    "R4.3": "4d61ce018115b8a405a966b7e1e28d09f4e67d07"
+  }
+}

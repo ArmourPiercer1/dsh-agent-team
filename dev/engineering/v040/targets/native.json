@@ -1,0 +1,23 @@
+[
+  {
+    "url": "https://snapshot.ubuntu.com/ubuntu/20261213T000000Z/pool/main/g/glibc/libc6-dev_2.43-2ubuntu2.8_amd64.deb",
+    "sha256": "91b9e1cc0010be3f9cadad3369dbf3631d88f9cdfddf288e1abc8981614e4e97",
+    "files": {
+      "usr/lib/x86_64-linux-gnu/crt1.o": "7b5004088b875754a5cd83f92fa7149c95f807c6d4663330828970c4c84e660e",
+      "usr/lib/x86_64-linux-gnu/crti.o": "077ccb6c68db1794da3ee262c4a16a3c6f8e902845dd0829110ad4b7065e5aa3",
+      "usr/lib/x86_64-linux-gnu/crtn.o": "a2266079f95b84ccc2162ebbf279bcd78858a748aa1882e0bdb912316c76a58f",
+      "usr/lib/x86_64-linux-gnu/libc.a": "bd001ad97ed0c0794e360a40bc080e261ae04ba8a2ffcbce7af30481e56476ea",
+      "usr/lib/x86_64-linux-gnu/libutil.a": "f0a17a43c74d2fe5474fa2fd29c8f14799e777d7d75a2cc4d11c20a6e7b161c5"
+    }
+  },
+  {
+    "url": "https://snapshot.ubuntu.com/ubuntu/20261213T000000Z/pool/main/g/gcc-15/libgcc-15-dev_15.2.0-16ubuntu1_amd64.deb",
+    "sha256": "32fa5bde1891f46fd4f422e466c863fb78e834b634e1aa08211c8eea68870af5",
+    "files": {
+      "usr/lib/gcc/x86_64-linux-gnu/15/crtbeginT.o": "089358d91a597f00c262502678b0c15fcd0784880f9c90f1c5a06086ea9ce1ac",
+      "usr/lib/gcc/x86_64-linux-gnu/15/crtend.o": "b4b7d9001893f0baf4ebfbe12df8d5cf0dd7f69643a5caae04d956d1a443b246",
+      "usr/lib/gcc/x86_64-linux-gnu/15/libgcc.a": "d9c2e7a0c0f3dbfc0ff2dec153b0d044cf49d66d64d736b5d1db8ae25ca9c75e",
+      "usr/lib/gcc/x86_64-linux-gnu/15/libgcc_eh.a": "050160c9613ecf99b449bb34743fb8b2f4aafb3ae03a38a63e69a6926f956140"
+    }
+  }
+]

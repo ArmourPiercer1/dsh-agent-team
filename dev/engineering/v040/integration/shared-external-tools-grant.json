@@ -1,0 +1,12 @@
+{
+  "node": "shared-external-tools-grant",
+  "actor": "lead",
+  "previous": "shared-headless-release",
+  "paths": [
+    "dev/engineering/v040/targets/operational-handoff.json"
+  ],
+  "base": "27c727f05f64d9320b53c55573e24b539e86576d",
+  "upstream": {
+    "shared-headless-release": "1f5007a0dfb50ea27a00f6e8774f053fef5cc861"
+  }
+}

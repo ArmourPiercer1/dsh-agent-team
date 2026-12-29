@@ -1,0 +1,27 @@
+{
+  "node": "shared-alpha10-grant",
+  "base": "2a175354b1fcd5c1e4b675b266402b212064896d",
+  "commit": "2c5c5350411b625ad5470eef5bacdbdae889eb50",
+  "paths": [
+    "dev/engineering/v040/targets/operational-handoff.json"
+  ],
+  "verifier": "Independent plan review and operator handoff check for alpha.10",
+  "operations": [
+    "Record the independently reviewed alpha.10/R7.9 plan permit, preserving prior receipts and tags."
+  ],
+  "upstream": {
+    "shared-skills-callback3": "7d6ed9c1202e9944a2256a58613f9fe813c67725"
+  },
+  "actor": "alpha10lead",
+  "start": "7c5809ec5fb1982a26898378a8bfc13d2bae86b0",
+  "branch": "codex/v040-alpha10-grant",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.21.0, pnpm 11.7.0",
+    "commands": [
+      "node --input-type=module -e \"import {schedule} from './scripts/v040/schedule.mjs'; schedule()\"",
+      "git diff --check"
+    ],
+    "observed": "The schedule confirms R7.9 and its R7.2 dependency; the permit records the reviewed proposal ca51007 and prior first-parent receipt 7dc2a023; no product files or tags changed."
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "node": "shared-skills-seam",
+  "actor": "codex",
+  "previous": "shared-skills-plan-grant",
+  "paths": [
+    "scripts/v040/targets.mjs"
+  ],
+  "base": "7dc2a0235d4ac5e29e0beb07c73019de1ff8bfd6",
+  "upstream": {
+    "shared-skills-plan-grant": "df232e7544d2d784273174b869e96e0764445963"
+  }
+}
