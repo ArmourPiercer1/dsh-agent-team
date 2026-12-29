@@ -3449,6 +3449,134 @@
     "product": "team",
     "host": "rc31",
     "backend": "none",
+    "owner": "R7.11",
+    "variant": "issue-1059",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-issue-1059-live-access-hire",
+    "name": "Hiring a member through a real repository succeeds when the live leader access is checked",
+    "assertions": [
+      "A real rc31 host and its storage repository hire a member with a permission-aware confirmation callback; no nested storage transaction error occurs and the member has a durable binding"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.11",
+    "variant": "issue-1059",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-issue-1059-tool-hire",
+    "name": "The team_create_member tool creates a member through the real host permission path",
+    "assertions": [
+      "The leader team_create_member tool succeeds on a real rc31 host without a nested storage transaction error and adds the member to the team"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.11",
+    "variant": "issue-1062",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-issue-1062-diagnostic",
+    "name": "An undeclared Team MCP tool produces a named registration diagnostic",
+    "assertions": [
+      "An incomplete Team MCP tool declaration fails with the unexpected tool name instead of only the generic registration message"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.11",
+    "variant": "issue-1062",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-issue-1062-root-mcp",
+    "name": "Root-scoped MCP tools do not prevent a Team MCP mount",
+    "assertions": [
+      "With a host-scoped MCP server already active, a Team with its own allowed MCP server still creates and mounts the Team server tools"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R7.11",
+    "variant": "issue-1064",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-issue-1064-shell-description",
+    "name": "The team_shell_ask tool description states the minimal member shell runtime",
+    "assertions": [
+      "The Leader- and member-visible tool description names the minimal Bash runtime and the absence of coreutils/Python/other system programs"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.11",
+    "variant": "issue-1066",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-issue-1066-create-parents",
+    "name": "Member write creates absent parent directories inside its allowed write tree",
+    "assertions": [
+      "A real Team member writes a file under a not-yet-existing directory inside its granted write tree; writes outside the granted tree and through a symlinked parent remain refused"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.11",
+    "variant": "issue-1074",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-issue-1074-missing-write-root",
+    "name": "A member can be hired when its allowed write root is absent",
+    "assertions": [
+      "A real v8 Team member with an authorized write root that does not yet exist activates successfully while host and Team MCP servers are active"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.11",
+    "variant": "issue-1074",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-issue-1074-root-safety",
+    "name": "Write-root creation refuses symlinks and files without replacing them",
+    "assertions": [
+      "ensureDirectory follows no symlink or file at an authorized root and leaves its target unchanged"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
     "owner": "R5.1",
     "variant": "leader-ceiling-exact",
     "evidence": [
@@ -4130,6 +4258,118 @@
     "name": "A late answer after a restart reaches the restored Leader once, separate from approvals",
     "assertions": [
       "After one pending receipt a fresh CLI reopens the Leader. A real answer resumes the conversation once without repeating a decision and leaves a complete, empty approval history."
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.12",
+    "variant": "issue-1075",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r1075-context-classifier",
+    "name": "Context-window failures are recognized from provider text without classifying unrelated errors",
+    "assertions": [
+      "Provider maximum-context and structured context-window errors are recognized; ordinary provider failures remain unchanged"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.12",
+    "variant": "issue-1075",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r1075-context-error",
+    "name": "A context-window provider rejection settles active member work and notifies the Leader",
+    "assertions": [
+      "A real Team member whose model rejects the context limit leaves RUNNING/SETTLED with an error work result and a Leader notice instead of remaining busy forever"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.12",
+    "variant": "issue-1076",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r1076-skill-diagnostics",
+    "name": "Skill content failures carry library, skill, kind and reason through create, HTTP and the UI",
+    "assertions": [
+      "A real v8 Team create with bad skills across two libraries returns all structured failures with bounded reasons and no host paths; the client shows every failure"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.12",
+    "variant": "issue-1076",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r1076-skill-diagnostics-safe",
+    "name": "Malformed or foreign errors do not leak paths and stay bounded",
+    "assertions": [
+      "Skill error details are emitted only for this runtime's explicit SkillContentError, bounded in HTTP and client text; forged errors fall back to the generic code message"
+    ]
+  },
+  {
+    "group": "host",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "R7.12",
+    "variant": "issue-1079",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r1079-autonomous-context-stop",
+    "name": "An autonomous member that exhausts its context notifies the Leader even without assigned work",
+    "assertions": [
+      "A real Team member that runs with no assigned work and hits the provider context limit leaves a durable Leader notice naming the member instead of failing silently"
+    ]
+  },
+  {
+    "group": "collaboration",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.4",
+    "variant": "messages-compaction",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r1081-mailbox-compaction",
+    "name": "A large mailbox compacts settled history instead of failing every send",
+    "assertions": [
+      "A real storage mailbox that reaches the record size limit through delivered history keeps accepting messages while pruning old settled entries, preserving queued work and sequence continuity"
+    ]
+  },
+  {
+    "group": "collaboration",
+    "product": "team",
+    "host": "none",
+    "backend": "none",
+    "owner": "R4.4",
+    "variant": "messages-compaction",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "v040-r1081-mailbox-overflow",
+    "name": "A mailbox whose queued backlog cannot be compacted reports the record size limit",
+    "assertions": [
+      "A mailbox filled with queued messages beyond the storage record limit fails with the Team LIMIT_REACHED code naming the record instead of the generic Invalid record data, and writes nothing"
     ]
   },
   {
