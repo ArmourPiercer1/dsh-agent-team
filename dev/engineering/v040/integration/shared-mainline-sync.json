@@ -1,0 +1,13 @@
+{
+  "node": "shared-mainline-sync",
+  "previous": "shared-mainline-event",
+  "actor": "lead",
+  "paths": [
+    "scripts/v040/entrypoints.mjs",
+    "tests/v040/support/entrypoints.selfcheck.mjs"
+  ],
+  "base": "160ddb669f0caf22e531c95f94bd6b275b5ef31f",
+  "upstream": {
+    "shared-mainline-event": "010c3f3648c8408081c7a68728a2dac09b143c9f"
+  }
+}
