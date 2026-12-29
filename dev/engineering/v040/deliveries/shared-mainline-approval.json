@@ -1,0 +1,30 @@
+{
+  "node": "shared-mainline-approval",
+  "actor": "lead",
+  "paths": [
+    "dev/engineering/v040/targets/mainline-review.json",
+    "scripts/v040/entrypoints.mjs"
+  ],
+  "base": "1fbecc2dd147960c395a4d541ea420f4d28c8495",
+  "upstream": {
+    "shared-formal-plan": "31d83d3d7fcf7927f3f4de1cd2ccf670f96da5e3"
+  },
+  "commit": "f79ff681b4d1acc98af4b46045060cdaa0b91c35",
+  "start": "f022432e59fcca5d9192a70e3c03efba0b5d6d03",
+  "branch": "codex/v040-formal-verifier",
+  "verifier": "opencode-go/deepseek-v4.1-flash",
+  "operations": [
+    "Load verifier self-checks from the trusted checkout and record prior review of the exact three workflow blobs."
+  ],
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.22.3, pnpm 11.7.0",
+    "commands": [
+      "git diff --check",
+      "node --test scripts/pr-settlement-gate.test.mjs",
+      "pnpm v040 check integration",
+      "node --test tests/v040/support/*.selfcheck.mjs"
+    ],
+    "observed": "Independent review d304ed8a7a13afe76075249c8a9a349ad9f84480 approved after isolating candidate dependencies. Linux integration passed all 501 cases, 103 verifier selfchecks and 18 settlement tests. The historical audit on v0.3.6 passed 145 checks."
+  }
+}
