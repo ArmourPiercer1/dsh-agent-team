@@ -21,7 +21,7 @@ const commit = sha => {
 }
 const repo = name => assert.equal(name?.toLowerCase(), repository.toLowerCase(), 'unexpected repository')
 
-export function confirmMainline({ cwd, trusted, event, type, merge }) {
+export function confirmMainline({ cwd, trusted, event, type, merge, ref }) {
   assert(['pull_request', 'push'].includes(type), 'wrong mainline event')
   repo(event.repository?.full_name)
   assert.equal(git(cwd, 'rev-parse', 'HEAD'), commit(merge), 'subject changed')
@@ -36,7 +36,14 @@ export function confirmMainline({ cwd, trusted, event, type, merge }) {
     head = commit(source.sha)
     // GitHub may still be calculating merge_commit_sha when it emits the event.
     // HEAD, both parents and the recomputed merge tree are checked regardless.
-    if (event.pull_request.merge_commit_sha !== null) {
+    if (event.action === 'synchronize') {
+      // A synchronize payload may still name the previous merge. Bind this
+      // run to the updated head and GitHub's PR merge ref, then verifyMerge.
+      assert(Number.isSafeInteger(event.number) && event.number > 0, 'missing PR number')
+      assert.equal(ref, 'refs/pull/' + event.number + '/merge', 'wrong PR ref')
+      assert.equal(commit(event.after), head, 'wrong synchronized head')
+      if (event.pull_request.merge_commit_sha !== null) commit(event.pull_request.merge_commit_sha)
+    } else if (event.pull_request.merge_commit_sha !== null) {
       assert.equal(event.pull_request.merge_commit_sha, merge, 'stale PR merge')
     }
     if (cutover) {
@@ -83,6 +90,7 @@ export async function runMainline(step, env = process.env) {
     event: JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, 'utf8')),
     type: env.GITHUB_EVENT_NAME,
     merge: env.GITHUB_SHA,
+    ref: env.GITHUB_REF,
   })
   console.log(JSON.stringify(info))
   if (step === 'verify') return
