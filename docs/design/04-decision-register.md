@@ -641,3 +641,7 @@ Team Tab 一次人工裁决要翻页约半分钟的成因已定位，但默认�
 被取代：T1-A「客户端先取宿主事实、组装 `environmentFacts` 再调 `intent.probe`，`environmentFacts` 必填且宿主不替客户端合并」（docs/plans/third-party/dsh-agent-team_F3_F11_F9_T1.4_repair_recommendation.md:1134-1200）→ 被 T1-B 取代，理由：rc.1 上 T1-A 被判不可行而非仅仅不优——没有公开 seam 能让客户端取得能力事实，自建该 seam 属禁止的上游改动。
 
 覆盖：217#429
+
+## 2026-12-29　正式版的主线切换
+
+按本轮发布要求，沿用 12 月 21 日的三项主线检查和独立审查。补登审查记录的写入范围，取代原共享清单遗漏该文件的状态。验收要求与试用线保持分开，见 [32](32-v040-experience.md)。
