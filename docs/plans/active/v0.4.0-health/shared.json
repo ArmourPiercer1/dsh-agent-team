@@ -22,6 +22,7 @@
     "dev/engineering/v040/targets/operational-handoff.json",
     "dev/engineering/v040/targets/callback-handoff.json",
     "dev/engineering/v040/targets/release-evidence.json",
+    "dev/engineering/v040/targets/issue-fixes-handoff.json",
     "tests/v040/support/",
     "tests/v040/fixtures/legacy-large.mjs",
     "tests/v040/fixtures/headless-profile.mjs",

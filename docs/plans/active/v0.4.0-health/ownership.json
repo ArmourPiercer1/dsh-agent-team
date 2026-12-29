@@ -917,6 +917,24 @@
     "judge": "independent"
   },
   {
+    "node": "R7.12",
+    "asOf": "2026-12-29",
+    "paths": [
+      ".agents/skills/",
+      "docs/",
+      "dist/",
+      "packages/client/src/",
+      "packages/execution/src/",
+      "packages/runtime/src/",
+      "packages/storage/src/",
+      "packages/tools/src/",
+      "tests/v040/",
+      "dev/engineering/v040/"
+    ],
+    "receipt": "dev/engineering/v040/deliveries/R7.12.json",
+    "judge": "independent"
+  },
+  {
     "node": "R7.2",
     "asOf": "2026-12-21",
     "paths": [
