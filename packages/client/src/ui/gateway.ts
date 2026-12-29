@@ -18,7 +18,7 @@ const errors: Record<string, string> = {
   SKILL_MOUNT_STALE: '该挂载已过期；请先更新挂载，再加载技能。',
   SKILL_ENTRY_IN_USE: '仍有成员挂载这个库或条目（含过期挂载和已归档成员）；请先卸载所有挂载。',
   SKILL_REVISION_CONFLICT: '技能库修订已变化；请刷新后重试。',
-  SKILL_CONTENT_INVALID: '技能内容不可用；文件缺失、哈希不符或 frontmatter 无效。',
+  SKILL_CONTENT_INVALID: '技能内容不可用；请核对 library/技能名、文件缺失、sha256 哈希或 frontmatter（name 须等于目录名，description 须为非空字符串，含冒号的 YAML 值需加引号）。',
   SKILL_BLUEPRINT_VERSION_REQUIRED: '只有蓝图 v8 团队支持运行时技能库与挂载。',
   SKILL_HOST_UNSUPPORTED: '当前宿主无法保证技能隔离或缺少公开技能接口；Team 已拒绝启用技能面。',
   SKILL_FORBIDDEN: '当前角色不能修改技能库或成员挂载。',
@@ -27,6 +27,9 @@ const BLUEPRINT_CODE = /^[A-Z][A-Z0-9_]{0,63}$/
 const BLUEPRINT_PATH_LIMIT = 200
 const BLUEPRINT_MESSAGE_LIMIT = 400
 const REASON_LIMIT = 600
+const SKILL_REASON_LIMIT = 2000
+const SKILL_FAILURE_LIMIT = 256
+const SKILL_KINDS = new Set(['missing_file', 'hash_mismatch', 'frontmatter_invalid'])
 
 function bounded(value: unknown, max: number): string | undefined {
   if (typeof value !== 'string') return undefined
@@ -40,17 +43,20 @@ function bounded(value: unknown, max: number): string | undefined {
 }
 
 type BlueprintDetail = Readonly<{ code: string; path: string; message: string }>
+type SkillFailure = Readonly<{ library: string; skill: string; kind: string; reason: string }>
 
 class RequestError extends Error {
   readonly code: string | undefined
   readonly path: string | undefined
   readonly detail: string | undefined
-  constructor(error: string, blueprint?: BlueprintDetail) {
+  readonly failures: readonly SkillFailure[] | undefined
+  constructor(error: string, blueprint?: BlueprintDetail, failures?: readonly SkillFailure[]) {
     super(error)
     this.name = 'RequestError'
     this.code = blueprint?.code
     this.path = blueprint?.path
     this.detail = blueprint?.message
+    this.failures = failures
   }
 }
 
@@ -71,7 +77,36 @@ function blueprintDetail(reply: unknown): BlueprintDetail | undefined {
   }
 }
 
+function skillDetail(reply: unknown): readonly SkillFailure[] | undefined {
+  try {
+    if (typeof reply !== 'object' || reply === null || Array.isArray(reply)) return undefined
+    const fields = reply as Record<string, unknown>
+    if (fields['error'] !== 'SKILL_CONTENT_INVALID') return undefined
+    const raw = Array.isArray(fields['failures']) ? fields['failures'] : [fields]
+    if (raw.length === 0 || raw.length > SKILL_FAILURE_LIMIT) return undefined
+    const failures: SkillFailure[] = []
+    for (const item of raw) {
+      if (typeof item !== 'object' || item === null || Array.isArray(item)) return undefined
+      const entry = item as Record<string, unknown>
+      const library = bounded(entry['library'], 128)
+      const skill = bounded(entry['skill'], 128)
+      const kind = typeof entry['kind'] === 'string' && SKILL_KINDS.has(entry['kind']) ? entry['kind'] : undefined
+      const reason = bounded(entry['reason'], 600)
+      if (library === undefined || skill === undefined || kind === undefined || reason === undefined) return undefined
+      failures.push({ library, skill, kind, reason })
+    }
+    return failures
+  } catch {
+    return undefined
+  }
+}
+
 export const reason = (e: unknown) => {
+  if (e instanceof RequestError && e.failures && e.failures.length > 0) {
+    const detail = e.failures.map(item => `${item.library}/${item.skill}（${item.kind}：${item.reason}）`).join('；')
+    return bounded(`技能内容不可用（${e.failures.length} 项）：${detail}`, SKILL_REASON_LIMIT) ??
+      '暂时无法完成操作，请刷新后重试。'
+  }
   if (e instanceof RequestError && e.code && e.path && e.detail) {
     const detail = e.detail.includes(e.path) ? e.detail : `${e.path}: ${e.detail}`
     return bounded(`蓝图核对失败（${e.code}）：${detail}`, REASON_LIMIT) ??
@@ -94,6 +129,8 @@ export async function rpc<K extends keyof Requests>(
   if (res.status === 401 || res.status === 403) throw new Error('TEAM_OWNER_REQUIRED')
   const reply = await res.json()
   if (!res.ok || !Object.hasOwn(reply, 'value')) {
+    const skill = skillDetail(reply)
+    if (skill) throw new RequestError('SKILL_CONTENT_INVALID', undefined, skill)
     const blueprint = blueprintDetail(reply)
     if (blueprint) throw new RequestError('TEAM_BLUEPRINT_INVALID', blueprint)
     throw new Error(reply.error)

@@ -1,0 +1,107 @@
+{
+  "node": "R7.12",
+  "base": "c29ccf50c695f65ee54be9da12a86edb9086f90d",
+  "start": "9e722bc1e58bcc23fc5feb02907c97afb52b46f1",
+  "commit": "83eaab0472ab0832a74d754b814d46c94b08fd37",
+  "paths": [
+    ".agents/skills/team-blueprint-authoring/SKILL.md",
+    ".agents/skills/team-leader-operations/SKILL.md",
+    "dev/engineering/v040/required-identity.json",
+    "dev/engineering/v040/targets/issue-fixes-handoff.json",
+    "dev/engineering/v040/targets/issue-fixes-review.json",
+    "dist/client.js",
+    "dist/index.mjs",
+    "docs/developer/host-support.md",
+    "docs/developer/v040-issues.md",
+    "docs/developer/v040-trial.md",
+    "docs/user/team.en.md",
+    "docs/user/team.i18n.yaml",
+    "docs/user/team.md",
+    "packages/client/src/ui/gateway.ts",
+    "packages/execution/src/fs.ts",
+    "packages/execution/src/session.ts",
+    "packages/runtime/src/application/messages.ts",
+    "packages/runtime/src/application/skills.ts",
+    "packages/runtime/src/composition/agent-errors.ts",
+    "packages/runtime/src/composition/mcp.ts",
+    "packages/runtime/src/composition/session-access.ts",
+    "packages/runtime/src/composition/skill-binding.ts",
+    "packages/runtime/src/composition/team-http.ts",
+    "packages/runtime/src/composition/team-space.ts",
+    "packages/session-guard/dist/index.mjs",
+    "packages/storage/src/state.ts",
+    "packages/storage/src/values.ts",
+    "packages/tools/src/tools.ts",
+    "tests/v040/collaboration/messages-compaction.test.ts",
+    "tests/v040/host/issue-1059.test.mjs",
+    "tests/v040/host/issue-1075.test.mjs",
+    "tests/v040/host/issue-1076.test.mjs",
+    "tests/v040/host/issue-1079.test.mjs",
+    "tests/v040/team/issue-1062.test.mjs",
+    "tests/v040/team/issue-1064.test.mjs",
+    "tests/v040/team/issue-1066.test.mjs",
+    "tests/v040/team/issue-1074.test.mjs"
+  ],
+  "operations": [
+    "Fix #1059: remove the nested SQLite transaction from the member hire path so a real repository commit can activate a member and the Leader keeps access after creating a new member agent.",
+    "Fix #1062: register Team MCP servers only for mounted servers, so root profile MCP tool names outside the Team owners can no longer break the MCP session registration; the unexpected-tool diagnostic names the offenders.",
+    "Fix #1064: document the minimal member shell runtime (bash, libc and tinfo only) in the Team user docs and skill texts, and make the member shell tool description state what is actually mounted.",
+    "Fix #1066: create allowed parent directories inside managed write roots before a member write, mirroring edit, and keep the write fail-closed outside the authorized roots.",
+    "Fix #1074: provision authorized write roots before the native Team session starts and expose the ask-lane shell rule, so a member can create files under an authorized root without bypassing the permission layers.",
+    "Fix #1075: settle member work with a final failure when the model context is exhausted instead of leaving the member running with unreachable work, and classify the provider error text.",
+    "Fix #1076: report skill content failures with the skill location and reason, and carry that reason through the create, HTTP and UI surfaces.",
+    "Fix #1079: notify the Leader when an autonomous member exhausts its context, and keep the settled state on the no-work path.",
+    "Fix #1081: compact the mailbox settled history against the mailbox budget before a record reaches the storage size limit, translate the storage oversize error into the Team LIMIT_REACHED error naming the record, and keep queued work and sequence continuity.",
+    "Rebuild both alpha.12 packages from the current sources, regenerate the required scenario identities, record the issue-fix handoff and bind the delivery to the independent review record."
+  ],
+  "upstream": {
+    "R7.11": "1a52a9fcdba112d1e90a095836bf6a4d488bfd72"
+  },
+  "actor": "lead",
+  "authors": [
+    "armourpiercer1",
+    "lead"
+  ],
+  "branch": "codex/v040-issue-fixes-integrated2-20261229",
+  "verifier": "opencode-go/deepseek-v4.1-flash:independent-r712",
+  "version": "0.4.0-alpha.12",
+  "evidence": {
+    "verdict": "pass",
+    "environment": "Linux x64, Node 24.21.0, pnpm 11.7.0, DSH 0.3.0-rc.1 (rc31)",
+    "commands": [
+      "node --test tests/v040/collaboration/messages-compaction.test.ts tests/v040/host/issue-1059.test.mjs tests/v040/host/issue-1075.test.mjs tests/v040/host/issue-1076.test.mjs tests/v040/host/issue-1079.test.mjs tests/v040/team/issue-1062.test.mjs tests/v040/team/issue-1064.test.mjs tests/v040/team/issue-1066.test.mjs tests/v040/team/issue-1074.test.mjs",
+      "node --test tests/v040/team/*.test.mjs",
+      "node --test tests/v040/host/*.test.mjs",
+      "node --test tests/v040/storage/*.test.mjs tests/v040/storage/*.test.ts",
+      "node --test tests/v040/collaboration/*.test.mjs tests/v040/collaboration/*.test.ts",
+      "node --input-type=module -e \"import {inspect} from './scripts/v040/architecture.mjs'; inspect(null)\"",
+      "node scripts/v040/build.mjs --verify-git"
+    ],
+    "observed": "Independent review passed code commit b38245a220af072896adcaa541b3d9d96afa67d4. Focused 15/15, team 55/55, host 159/159, storage 10/10 and collaboration 6/6 all passed; the architecture and strict TypeScript gate exited 0 after the two corrections it forced (messages.ts no longer imports the storage layer and translates its oversize error instead; skill-binding.ts checks the first YAML error explicitly). Identity declarations are 501/501 deep-equal and identity.mjs --emit is stable. The reproducible build verified the committed dist: team a0964a7e01ba00ab36c0f3bc3f6a04b0d24a2506dfba3f7884ccae3b75a8541f, guard e7583d4f34203ee8c1338e033f24eb2f1b92384e0859dcaff0d55b36dcd64a05, release tree 9c3dd900e111b3f0ddee03a0202f6c74b863209be586716bdb55c90572d4531b. Both manifests declare 0.4.0-alpha.12, no tag points at the candidate. All 37 changed paths at the verified commit and the review record at the delivery commit are within R7.12 ownership; unowned paths are []."
+  },
+  "judgment": {
+    "role": "independent",
+    "reviewer": "opencode-go/deepseek-v4.1-flash:independent-r712",
+    "commit": "b38245a220af072896adcaa541b3d9d96afa67d4",
+    "verdict": "pass",
+    "digests": {
+      "team": "a0964a7e01ba00ab36c0f3bc3f6a04b0d24a2506dfba3f7884ccae3b75a8541f",
+      "guard": "e7583d4f34203ee8c1338e033f24eb2f1b92384e0859dcaff0d55b36dcd64a05"
+    },
+    "evidence": {
+      "attempt": "alpha12-r712-independent-verify-v4",
+      "host": "DSH 0.3.0-rc.1 (rc31)",
+      "commands": [
+        "node --test tests/v040/collaboration/messages-compaction.test.ts tests/v040/host/issue-1059.test.mjs tests/v040/host/issue-1075.test.mjs tests/v040/host/issue-1076.test.mjs tests/v040/host/issue-1079.test.mjs tests/v040/team/issue-1062.test.mjs tests/v040/team/issue-1064.test.mjs tests/v040/team/issue-1066.test.mjs tests/v040/team/issue-1074.test.mjs",
+        "node --test tests/v040/team/*.test.mjs",
+        "node --test tests/v040/host/*.test.mjs",
+        "node --test tests/v040/storage/*.test.mjs tests/v040/storage/*.test.ts",
+        "node --test tests/v040/collaboration/*.test.mjs tests/v040/collaboration/*.test.ts",
+        "node --input-type=module -e \"import {inspect} from './scripts/v040/architecture.mjs'; inspect(null)\"",
+        "node scripts/v040/build.mjs --verify-git"
+      ],
+      "observed": "Independent review passed code commit b38245a220af072896adcaa541b3d9d96afa67d4. Focused 15/15, team 55/55, host 159/159, storage 10/10 and collaboration 6/6 all passed; the architecture and strict TypeScript gate exited 0 after the two corrections it forced (messages.ts no longer imports the storage layer and translates its oversize error instead; skill-binding.ts checks the first YAML error explicitly). Identity declarations are 501/501 deep-equal and identity.mjs --emit is stable. The reproducible build verified the committed dist: team a0964a7e01ba00ab36c0f3bc3f6a04b0d24a2506dfba3f7884ccae3b75a8541f, guard e7583d4f34203ee8c1338e033f24eb2f1b92384e0859dcaff0d55b36dcd64a05, release tree 9c3dd900e111b3f0ddee03a0202f6c74b863209be586716bdb55c90572d4531b. Both manifests declare 0.4.0-alpha.12, no tag points at the candidate. All 37 changed paths at the verified commit and the review record at the delivery commit are within R7.12 ownership; unowned paths are []."
+    },
+    "rerun": "node --test tests/v040/collaboration/messages-compaction.test.ts tests/v040/host/issue-1059.test.mjs tests/v040/host/issue-1075.test.mjs tests/v040/host/issue-1076.test.mjs tests/v040/host/issue-1079.test.mjs tests/v040/team/issue-1062.test.mjs tests/v040/team/issue-1064.test.mjs tests/v040/team/issue-1066.test.mjs tests/v040/team/issue-1074.test.mjs && node --test tests/v040/team/*.test.mjs && node --test tests/v040/host/*.test.mjs && node scripts/v040/build.mjs --verify-git"
+  }
+}

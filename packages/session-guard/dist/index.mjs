@@ -1134,6 +1134,44 @@ function openChain(names) {
 		throw error;
 	}
 }
+function openPublishParents(names, validate, validateParent) {
+	let current = checkedOpen("/", true);
+	const identities = [current.stat];
+	let prefix = "";
+	try {
+		for (const name of names) {
+			const parent = current.fd;
+			prefix += "/" + name;
+			let missing = false;
+			try {
+				inspectPath(at(parent, name));
+			} catch (error) {
+				if (errno(error) === "ENOENT") missing = true;
+				else fail$2();
+			}
+			if (missing) {
+				guard(validate);
+				if (validateParent?.(prefix) !== true) fail$2();
+				try {
+					mkdirSync(at(parent, name), { mode: 493 });
+				} catch (error) {
+					if (errno(error) !== "EEXIST") fail$2();
+				}
+				guard(validate);
+			}
+			current = checkedOpen(at(parent, name), true);
+			closeSync(parent);
+			identities.push(current.stat);
+		}
+		return {
+			fd: current.fd,
+			identities
+		};
+	} catch (error) {
+		closeSafe(current.fd);
+		throw error;
+	}
+}
 function sameIdentities(expected, actual) {
 	return expected.length === actual.length && expected.every((item, index) => {
 		const other = actual[index];
@@ -1242,13 +1280,13 @@ function verifyStaged(fd, path, identity, data, observed) {
 		closeSync(reader);
 	}
 }
-function publishNewFile(path, data, validate) {
+function publishNewFile(path, data, validate, validateParent) {
 	let parentFd, tempFd, temp, published = false, confirmed = false;
 	let finalVersion;
 	try {
 		const parts = parse(path), name = parts[parts.length - 1];
 		if (!name) fail$2();
-		const parents = parts.slice(0, -1), chain = openChain(parents), parent = chain.fd;
+		const parents = parts.slice(0, -1), chain = openPublishParents(parents, validate, validateParent), parent = chain.fd;
 		parentFd = parent;
 		guard(validate);
 		absent(parent, name);
@@ -1375,21 +1413,21 @@ function publishExistingFile(path, data, validate, expectedVersion) {
 	if (failed || closeFailed || finalVersion === void 0) throw new PublishFailure(effect);
 	return finalVersion;
 }
-function publishBound(path, content, mode, validate, expectedVersion) {
+function publishBound(path, content, mode, validate, expectedVersion, validateParent) {
 	if (typeof path !== "string" || typeof content !== "string" || typeof validate !== "function" || content.length > MAX_BYTES) throw new PublishFailure();
 	if (expectedVersion !== void 0 && (typeof expectedVersion !== "string" || mode !== "overwrite")) throw new PublishFailure();
 	const data = Buffer.from(content, "utf8");
 	if (data.length > MAX_BYTES) throw new PublishFailure();
 	if (mode === "overwrite") return publishExistingFile(path, data, validate, expectedVersion);
 	if (mode !== "create") throw new PublishFailure();
-	return publishNewFile(path, data, validate);
+	return publishNewFile(path, data, validate, validateParent);
 }
-function publishBoundFile(path, content, mode, validate) {
-	publishBound(path, content, mode, validate);
+function publishBoundFile(path, content, mode, validate, validateParent) {
+	publishBound(path, content, mode, validate, void 0, validateParent);
 }
-function publishBoundFileVersioned(path, content, mode, validate, expectedVersion) {
+function publishBoundFileVersioned(path, content, mode, validate, expectedVersion, validateParent) {
 	if (mode !== "create" && mode !== "overwrite") throw new PublishFailure();
-	return publishBound(path, content, mode, validate, expectedVersion);
+	return publishBound(path, content, mode, validate, expectedVersion, validateParent);
 }
 function readText(fd) {
 	const before = inspectFd(fd);
@@ -3635,17 +3673,19 @@ function openSession(binding, snapshot, services) {
 		const admission = authorizeFile(fields, "write", REASON.publishDenied, REASON.publishAsk, REASON.publishFailed);
 		if (!("path" in admission)) return admission;
 		if (mode === "replace") return refuse$1(REASON.publishFailed);
-		const validate = () => !closed && !halted && admission.deadline > Date.now() && decide(snapshot, {
+		const validateParent = (candidate) => !closed && !halted && admission.deadline > Date.now() && decide(snapshot, {
 			context,
 			key: admission.key,
 			effects: [{
 				effect: "write",
-				target: admission.path
+				target: candidate
 			}]
 		}).verdict === "allow";
+		const validate = () => validateParent(admission.path);
 		return {
 			path: admission.path,
 			validate,
+			validateParent,
 			content,
 			mode
 		};
@@ -3660,7 +3700,7 @@ function openSession(binding, snapshot, services) {
 			if (typeof content !== "string" || mode !== "create" && mode !== "replace" && mode !== "overwrite") return refuse$1(REASON.malformed);
 			const prepared = authorizePublish(fields, content, mode);
 			if ("ok" in prepared) return prepared;
-			publishBoundFile(prepared.path, prepared.content, prepared.mode, prepared.validate);
+			publishBoundFile(prepared.path, prepared.content, prepared.mode, prepared.validate, prepared.validateParent);
 			return {
 				ok: true,
 				value: ""
@@ -3684,7 +3724,7 @@ function openSession(binding, snapshot, services) {
 			return {
 				ok: true,
 				value: "",
-				version: publishBoundFileVersioned(prepared.path, prepared.content, prepared.mode, prepared.validate, expectedVersion)
+				version: publishBoundFileVersioned(prepared.path, prepared.content, prepared.mode, prepared.validate, expectedVersion, prepared.validateParent)
 			};
 		} catch (error) {
 			return publishFailure(error);

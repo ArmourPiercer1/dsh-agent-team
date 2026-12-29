@@ -6,12 +6,14 @@ import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { Link } from '@dsh-agent-team/storage'
+import type { Agent } from '@dsh-agent-team/dsh-adapter'
+import { createWorkService } from '@dsh-agent-team/runtime/application/work'
 import { prepareSession, templateOf, type ActiveSession, type Definitions } from './active-session.ts'
 import { readSkillStatus, setSkillLibrary, removeSkillLibrary, changeMemberSkill, initialMemberSkillEntries, skillTemplatePolicies, SkillError, type SkillActor } from '@dsh-agent-team/runtime/application/skills'
 import { decodeBlueprint } from '@dsh-agent-team/domain'
-import { verifySkillLibrary } from './skill-binding.ts'
+import { verifySkillLibrary, verifySkillLibraries } from './skill-binding.ts'
 import { createAgent, resumeAgent, type ManagedAgent, type ManagedHost } from './agents.ts'
-import type { TeamRuntime } from './config.ts'
+import { isRecord, type TeamRuntime } from './config.ts'
 import { createTeamDirectory } from './directory.ts'
 import { permissionSubject } from './membership.ts'
 import { createSignals, type Signals } from './signals.ts'
@@ -19,6 +21,7 @@ import { choiceOf, planTeam } from './team-plan.ts'
 import { closedBinding, teamBinding } from './team-policy.ts'
 import { preflightExternalToolSources, resolveExternalTools } from './declared-tools.ts'
 import { teamDashboard } from './team-dashboard.ts'
+import { contextWindowFailure } from './agent-errors.ts'
 import { rememberEvent } from './team-events.ts'
 import type { PulseSample } from './pulse.ts'
 import { shellAccess } from './shell-approval.ts'
@@ -58,6 +61,7 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
   const samples = new Map<string, readonly PulseSample[]>()
   const opening = new Map<string, { callers: Set<Confirmation>; task: Promise<ActiveSession> }>()
   const inFlight = new Set<Promise<unknown>>()
+  const observedAgents = new WeakSet<Agent>()
 
   function check(current: Confirmation): void {
     if (closed || !current()) throw new Error('Team operation cancelled')
@@ -66,6 +70,22 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     while (access.applying()) {
       await access.settled()
       check(current)
+    }
+  }
+  function observeAgent(agent: Agent): void {
+    if (observedAgents.has(agent)) return
+    observedAgents.add(agent)
+    let stop: unknown
+    try {
+      stop = agent.ctx.on('agent/error', (payload: unknown) => {
+        if (!isRecord(payload) || payload.agent !== agent || !Object.hasOwn(payload, 'error')) return
+        void track(() => agentError(agent, payload.error)).catch(() => undefined)
+      })
+    } catch {
+      return
+    }
+    if (typeof stop === 'function') {
+      agent.ctx.effect(() => () => { Reflect.apply(stop, undefined, []) })
     }
   }
   function track<T>(task: () => Promise<T>): Promise<T> {
@@ -157,12 +177,17 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
       await preflightExternalToolSources(host, record.blueprint, externalTools)
       check(current)
     }
+    observeAgent(managed.agent)
     const session = prepareSession(host, runtime, signals, record, link, managed, definitions, present)
     pool.retain(id, session.stop)
     if (!session.channel.team()) throw new Error('Team is not current')
     const result = await session.access.recover()
     if (result.status !== 'applied' || !session.access.ready())
-      throw new Error('Team session permissions unavailable')
+      throw new Error('Team session permissions unavailable' + (
+        'reason' in result && typeof result.reason === 'string' && result.reason.trim()
+          ? `: ${result.reason}`
+          : ''
+      ))
     if (!present() || !current()) throw new Error('Team activation cancelled')
     pool.publish(session)
     return session
@@ -235,7 +260,7 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     if (decoded.version >= 8) {
       const libraries = decoded.data.skillLibraries
       if (Array.isArray(libraries)) {
-        for (const library of libraries) await verifySkillLibrary(library as { id: string; path: string; skills: readonly { name: string; hash: string }[] }, skillPath)
+        await verifySkillLibraries(libraries as { id: string; path: string; skills: readonly { name: string; hash: string }[] }[], skillPath)
       }
     }
     const leader = plan.preview.templates.find(t => t.role === 'leader')
@@ -272,10 +297,10 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
 
   async function hire(leader: ActiveSession, template: string, current: Confirmation, revision?: number) {
     const { entry } = leader.record
-    const present = () =>
-      current() &&
+    const stable = () =>
       sessions.get(entry.leaderSessionId) === leader &&
       host.agents.get(entry.leaderSessionId) === leader.agent
+    const present = () => !closed && current() && stable()
     const valid = () => present() && leader.access.ready()
     check(valid)
     const { record, signals } = await locate(entry, valid)
@@ -285,10 +310,9 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     const plan = await planTeam(host, record.blueprint.source, record.plan)
     check(valid)
     if (record.blueprint.version >= 8) {
-      for (const requirement of initialMemberSkillEntries(record.blueprint, template, skillPath)) {
-        await verifySkillLibrary({ id: requirement.library, path: requirement.path, skills: [{ name: requirement.name, hash: requirement.hash }] }, skillPath)
-        check(valid)
-      }
+      await verifySkillLibraries(initialMemberSkillEntries(record.blueprint, template, skillPath)
+        .map(requirement => ({ id: requirement.library, path: requirement.path, skills: [{ name: requirement.name, hash: requirement.hash }] })), skillPath)
+      check(valid)
     }
     const sessionId = randomUUID()
     const managed = await createAgent(host, runtime.registration, () => undefined, {
@@ -303,7 +327,11 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
       check(valid)
       runtime.startTask(sessionId, 'new-team')
       const link = recordMember(signals.repository, record, sessionId, template, {
-        current: () => !closed && present() && host.agents.get(sessionId) === managed.agent,
+        // recordMember holds a storage transaction. Its confirmation must not
+        // re-enter permissions.admit(), which opens another transaction; the
+        // transaction's own admit(tx) and membership permission row still gate
+        // the write. Only verify the host/session identity captured before it.
+        current: () => !closed && stable() && host.agents.get(sessionId) === managed.agent,
         admit: tx => leader.access.permissions.admitIn(tx) !== null,
         wasJustCreated: id => id === sessionId,
       })
@@ -425,6 +453,76 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     const result = changeMemberSkill(signals.repository, target.team, record.blueprint, input.member, template, input, expectedRevision, actor)
     runtime.skillBinding?.notify()
     return result
+  }
+
+  function failureCode(error: unknown): string | undefined {
+    if (typeof error !== 'object' || error === null) return undefined
+    try {
+      const code: unknown = Reflect.get(error, 'code')
+      return typeof code === 'string' ? code : undefined
+    } catch {
+      return undefined
+    }
+  }
+
+  // A provider context rejection ends the member's model turn. When a work is
+  // still RUNNING in Team state, close it with a durable error result. An
+  // autonomous member may have no assigned work at all, so tell the Leader
+  // about that stop as well instead of leaving the member silently unusable.
+  async function agentError(agent: Agent, error: unknown) {
+    const failure = contextWindowFailure(error)
+    if (!failure) return
+    const active = [...sessions.values()].find(session => session.agent === agent)
+    if (!active || active.channel.binding.role !== 'member') return
+    const binding = active.channel.binding
+    const leader = active.record.leader
+    const work = createWorkService(active.signals.repository, leader, { current: () => !closed })
+    let settled: { work: string } | undefined
+    let idle = false
+    for (let attempt = 0; attempt < 3 && !closed; attempt++) {
+      const state = work.get()
+      if (!state) return
+      const member = state.members.find(item => item.id === binding.member)
+      if (!member) return
+      if (member.status !== 'RUNNING' || member.active === undefined) {
+        idle = true
+        break
+      }
+      try {
+        work.evolve({
+          kind: 'finish', id: binding.member, work: member.active,
+          commandId: 'context-exhausted:' + randomUUID(),
+          expectedRevision: state.revision,
+          result: {
+            failed: true,
+            code: failure.code,
+            message: failure.message,
+            member: binding.member,
+            work: member.active,
+          },
+        })
+        settled = { work: member.active }
+        break
+      } catch (cause) {
+        const code = failureCode(cause)
+        if (code === 'STALE_REVISION') continue
+        if (code === 'WORK_NOT_ACTIVE' || code === 'INVALID_TRANSITION' || code === 'MEMBER_NOT_FOUND' || code === 'FORBIDDEN') return
+        throw cause
+      }
+    }
+    if (settled === undefined && !idle) return
+    const detail = settled === undefined
+      ? 'No assigned work was active.'
+      : `Active work ${settled.work} was closed with an error result.`
+    try {
+      active.channel.messages.submit({
+        id: 'context-exhausted:' + randomUUID(),
+        recipient: leader.member,
+        body: `Member ${binding.member} stopped: model context window exceeded. ${detail} Archive this member and use a replacement before retrying. ` + failure.message,
+      })
+    } catch {
+      // The work result is durable even if the member mailbox has already ended.
+    }
   }
 
   async function stop(): Promise<void> {

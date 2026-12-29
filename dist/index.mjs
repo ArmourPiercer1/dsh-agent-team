@@ -9,6 +9,7 @@ import { constants as constants$1, lstat, open, readFile, readdir, realpath } fr
 import { homedir } from "node:os";
 import { types } from "node:util";
 import { AsyncLocalStorage } from "node:async_hooks";
+import { isContextWindowExceededError } from "@deepseek-ai/dsh-llm";
 //#region \0rolldown/runtime.js
 var __defProp = Object.defineProperty;
 var __exportAll = (all, no_symbols) => {
@@ -22,8 +23,8 @@ var __exportAll = (all, no_symbols) => {
 };
 //#endregion
 //#region packages/storage/src/values.ts
-const MAX_BYTES$2 = 8388608;
-const MAX_DEPTH = 64;
+const RECORD_MAX_BYTES = 8388608;
+const MAX_DEPTH$1 = 64;
 const SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 function demand$1(ok, message) {
 	if (!ok) throw new Error(message);
@@ -56,11 +57,11 @@ function serialize(value) {
 	let bytes = 0;
 	const put = (part) => {
 		bytes += Buffer.byteLength(part, "utf8");
-		demand$1(bytes <= MAX_BYTES$2, "Data too large");
+		demand$1(bytes <= RECORD_MAX_BYTES, "Data too large");
 		parts.push(part);
 	};
 	const emit = (item, depth) => {
-		demand$1(depth <= MAX_DEPTH, "Data too deep");
+		demand$1(depth <= MAX_DEPTH$1, "Data too deep");
 		if (item === null) {
 			put("null");
 			return;
@@ -120,7 +121,8 @@ function encode(value) {
 	try {
 		demand$1(!Array.isArray(value), "Data must be an object");
 		return serialize(value);
-	} catch {
+	} catch (error) {
+		if (error instanceof Error && error.message === "Data too large") throw error;
 		throw new Error("Invalid record data");
 	}
 }
@@ -132,7 +134,7 @@ function freeze$1(value) {
 }
 function decode(value) {
 	demand$1(typeof value === "string", "Invalid JSON text");
-	demand$1(Buffer.byteLength(value, "utf8") <= MAX_BYTES$2, "Data too large");
+	demand$1(Buffer.byteLength(value, "utf8") <= RECORD_MAX_BYTES, "Data too large");
 	let parsed;
 	try {
 		parsed = JSON.parse(value);
@@ -440,6 +442,22 @@ function safe(value, min = 0) {
 function data$1(value) {
 	return decode(encode(value));
 }
+function encodeRecord(subject, value) {
+	try {
+		return encode(value);
+	} catch (error) {
+		if (error instanceof Error && error.message === "Data too large") throw new Error("Data too large for record " + subject);
+		throw error;
+	}
+}
+function decodeRecord(subject, value) {
+	try {
+		return decode(value);
+	} catch (error) {
+		if (error instanceof Error && error.message === "Data too large") throw new Error("Data too large for record " + subject);
+		throw error;
+	}
+}
 function instance(value) {
 	const result = text$16(value, 36);
 	demand$1(UUID$4.test(result), "invalid instance");
@@ -462,13 +480,14 @@ function subjectExpected(value) {
 	});
 }
 function subjectFrom(row) {
+	const subject = text$16(cell(row, "subject"));
 	const pending = cell(row, "pending_intent_json");
 	return Object.freeze({
-		subject: text$16(cell(row, "subject")),
+		subject,
 		revision: safe(cell(row, "revision")),
 		appliedRevision: safe(cell(row, "applied_revision")),
-		value: decode(cell(row, "value_json")),
-		pending: pending === null ? null : decode(pending)
+		value: decodeRecord(subject, cell(row, "value_json")),
+		pending: pending === null ? null : decodeRecord(subject, pending)
 	});
 }
 function matches$1(actual, expected) {
@@ -526,7 +545,7 @@ function stateOperations(db, instanceId) {
 			const stored = data$1(value);
 			identity();
 			demand$1(readSubject(key) === null, "subject already exists");
-			demand$1(run("INSERT INTO subjects (subject, revision, value_json, pending_intent_json, applied_revision) VALUES (?, 1, ?, NULL, 1)", key, encode(stored)) === 1, "subject create conflict");
+			demand$1(run("INSERT INTO subjects (subject, revision, value_json, pending_intent_json, applied_revision) VALUES (?, 1, ?, NULL, 1)", key, encodeRecord(key, stored)) === 1, "subject create conflict");
 			return Object.freeze({
 				subject: key,
 				revision: 1,
@@ -539,14 +558,14 @@ function stateOperations(db, instanceId) {
 			const wanted = subjectExpected(expected);
 			const target = data$1(value);
 			const pendingValue = intent === null ? null : data$1(intent);
-			const pendingJson = pendingValue === null ? null : encode(pendingValue);
+			const pendingJson = pendingValue === null ? null : encodeRecord(wanted.subject, pendingValue);
 			identity();
 			const current = readSubject(wanted.subject);
 			demand$1(current !== null && matches$1(current, wanted) && current.pending === null, "subject revision conflict");
 			demand$1(current.revision < MAX$7, "subject revision limit");
 			const revision = current.revision + 1;
 			const appliedRevision = pendingValue === null ? revision : current.appliedRevision;
-			demand$1(run("UPDATE subjects SET revision = ?, value_json = ?, pending_intent_json = ?, applied_revision = ? WHERE subject = ? AND revision = ? AND applied_revision = ? AND value_json = ? AND pending_intent_json IS NULL", revision, encode(target), pendingJson, appliedRevision, current.subject, current.revision, current.appliedRevision, encode(current.value)) === 1, "subject revision conflict");
+			demand$1(run("UPDATE subjects SET revision = ?, value_json = ?, pending_intent_json = ?, applied_revision = ? WHERE subject = ? AND revision = ? AND applied_revision = ? AND value_json = ? AND pending_intent_json IS NULL", revision, encodeRecord(current.subject, target), pendingJson, appliedRevision, current.subject, current.revision, current.appliedRevision, encodeRecord(current.subject, current.value)) === 1, "subject revision conflict");
 			return Object.freeze({
 				subject: current.subject,
 				revision,
@@ -560,7 +579,7 @@ function stateOperations(db, instanceId) {
 			identity();
 			const current = readSubject(wanted.subject);
 			demand$1(current !== null && matches$1(current, wanted) && current.pending !== null, "subject pending conflict");
-			demand$1(run("UPDATE subjects SET pending_intent_json = NULL, applied_revision = ? WHERE subject = ? AND revision = ? AND applied_revision = ? AND value_json = ? AND pending_intent_json = ?", current.revision, current.subject, current.revision, current.appliedRevision, encode(current.value), encode(current.pending)) === 1, "subject pending conflict");
+			demand$1(run("UPDATE subjects SET pending_intent_json = NULL, applied_revision = ? WHERE subject = ? AND revision = ? AND applied_revision = ? AND value_json = ? AND pending_intent_json = ?", current.revision, current.subject, current.revision, current.appliedRevision, encodeRecord(current.subject, current.value), encodeRecord(current.subject, current.pending)) === 1, "subject pending conflict");
 			return Object.freeze({
 				subject: current.subject,
 				revision: current.revision,
@@ -592,7 +611,7 @@ function stateOperations(db, instanceId) {
 			const eventId = text$16(id);
 			const eventType = text$16(type);
 			const target = data$1(body);
-			const encoded = encode({
+			const encoded = encodeRecord(key, {
 				id: eventId,
 				type: eventType,
 				body: target
@@ -2022,11 +2041,512 @@ function parseTeamStartOptions(options) {
 	};
 }
 //#endregion
+//#region packages/runtime/src/application/skills.ts
+var SkillError = class extends Error {
+	code;
+	constructor(code, message) {
+		super(`${code}: ${message}`);
+		this.name = "SkillError";
+		this.code = code;
+	}
+};
+var SkillContentError = class extends SkillError {
+	failures;
+	constructor(failures) {
+		if (!Array.isArray(failures) || failures.length === 0 || failures.length > 256) throw new TypeError("expected 1 through 256 skill content failures");
+		const shown = failures.slice(0, 3).map((item) => `${item.library}/${item.skill} (${item.kind}: ${item.reason})`).join("; ");
+		super("SKILL_CONTENT_INVALID", `skill content unavailable: ${shown}${failures.length > 3 ? `; +${failures.length - 3} more` : ""}`);
+		this.name = "SkillContentError";
+		this.failures = Object.freeze(failures.map((item) => Object.freeze({
+			library: item.library,
+			skill: item.skill,
+			kind: item.kind,
+			reason: item.reason
+		})));
+	}
+};
+const SUBJECT$1 = "dsh.skill.v1:";
+const ID = /^[a-z][a-z0-9-]{0,63}$/;
+const NAME$1 = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const HASH = /^sha256:[0-9a-f]{64}$/;
+const CONTROL$5 = /[\u0000-\u001f\u007f-\u009f]/;
+const MAX_PATH$2 = 1024;
+function skillSubject(team) {
+	return SUBJECT$1 + team;
+}
+function isRecord$7(value) {
+	if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+	const proto = Object.getPrototypeOf(value);
+	return proto === Object.prototype || proto === null;
+}
+function string$1(value, label, max = 4096) {
+	if (typeof value !== "string" || value.length === 0 || value.length > max || CONTROL$5.test(value)) throw new SkillError("SKILL_LIBRARY_INVALID", `invalid ${label}`);
+	return value;
+}
+function skillName(value, label) {
+	const name = string$1(value, label, 128);
+	if (!NAME$1.test(name)) throw new SkillError("SKILL_LIBRARY_INVALID", `invalid ${label}`);
+	return name;
+}
+function hash(value, label) {
+	if (typeof value !== "string" || !HASH.test(value)) throw new SkillError("SKILL_LIBRARY_INVALID", `invalid ${label}`);
+	return value;
+}
+function resolvedPath(value, resolvePath, label) {
+	const raw = string$1(value, label, MAX_PATH$2);
+	if (raw !== "~" && !raw.startsWith("/") && !raw.startsWith("~/")) throw new SkillError("SKILL_LIBRARY_INVALID", `invalid ${label}`);
+	if (raw.split("/").some((part) => part === "." || part === "..")) throw new SkillError("SKILL_LIBRARY_INVALID", `invalid ${label}`);
+	const resolved = resolvePath(raw);
+	if (typeof resolved !== "string" || !resolved.startsWith("/") || resolved.length > MAX_PATH$2 || CONTROL$5.test(resolved)) throw new SkillError("SKILL_LIBRARY_INVALID", `invalid ${label}`);
+	return resolved;
+}
+function digest$1(path, skills) {
+	const canonical = JSON.stringify({
+		path,
+		skills: [...skills].sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0).map((skill) => ({
+			name: skill.name,
+			hash: skill.hash,
+			revision: skill.revision
+		}))
+	});
+	return "sha256:" + createHash("sha256").update(canonical).digest("hex");
+}
+function blueprintVersion(blueprint) {
+	if (blueprint.version < 8) throw new SkillError("SKILL_BLUEPRINT_VERSION_REQUIRED", "skill runtime requires blueprint v8 or later");
+}
+function templateOf$1(blueprint, templateId) {
+	const leader = blueprint.data.leader;
+	if (isRecord$7(leader) && leader.templateId === templateId) return leader;
+	const members = blueprint.data.members;
+	if (!Array.isArray(members)) return void 0;
+	return members.find((member) => isRecord$7(member) && member.templateId === templateId);
+}
+function policyOf(blueprint, templateId) {
+	if (blueprint.version < 8) return void 0;
+	const template = templateOf$1(blueprint, templateId);
+	if (!isRecord$7(template)) return void 0;
+	const capabilities = template.capabilities;
+	if (!isRecord$7(capabilities)) return void 0;
+	const skills = capabilities.skills;
+	if (!isRecord$7(skills)) return void 0;
+	const fallback = skills.default;
+	if (fallback !== "disabled" && fallback !== "runtime-adjustable") throw new SkillError("SKILL_LIBRARY_INVALID", "invalid skills default");
+	const entriesRaw = skills.entries;
+	return {
+		default: fallback,
+		entries: (entriesRaw === void 0 ? [] : Array.isArray(entriesRaw) ? entriesRaw : (() => {
+			throw new SkillError("SKILL_LIBRARY_INVALID", "invalid skills entries");
+		})()).map((entry) => {
+			if (!isRecord$7(entry) || typeof entry.library !== "string" || typeof entry.name !== "string" || entry.availability !== "available" && entry.availability !== "disabled" || entry.mountOnStart !== void 0 && typeof entry.mountOnStart !== "boolean") throw new SkillError("SKILL_LIBRARY_INVALID", "invalid skills entry");
+			return {
+				library: entry.library,
+				name: entry.name,
+				availability: entry.availability,
+				mountOnStart: entry.mountOnStart === true
+			};
+		})
+	};
+}
+function policyEntry(policy, library, name) {
+	return policy?.entries.find((entry) => entry.library === library && entry.name === name);
+}
+function mountable(policy, library, name) {
+	if (policy === void 0) return false;
+	const entry = policyEntry(policy, library, name);
+	if (entry !== void 0) return entry.availability === "available";
+	return policy.default === "runtime-adjustable";
+}
+function initialMountable(policy, library, name) {
+	const entry = policyEntry(policy, library, name);
+	return entry !== void 0 && entry.availability === "available" && entry.mountOnStart;
+}
+function libraryOf(state, id) {
+	return state.libraries.find((library) => library.id === id);
+}
+function entryOf(library, name) {
+	return library?.skills.find((entry) => entry.name === name);
+}
+function emptyState$1(team) {
+	return Object.freeze({
+		version: 1,
+		team,
+		revision: 0,
+		libraries: [],
+		mounts: {}
+	});
+}
+function readStateRow(tx, team) {
+	return tx.get(skillSubject(team));
+}
+function decodeState(row, team) {
+	if (row === null) return emptyState$1(team);
+	const value = row.value;
+	if (!isRecord$7(value) || value.version !== 1 || value.team !== team || !Array.isArray(value.libraries) || !isRecord$7(value.mounts) || !Number.isSafeInteger(value.revision) || value.revision < 1) throw new SkillError("SKILL_LIBRARY_INVALID", "corrupt skill state");
+	return value;
+}
+function encodeState(team, revision, libraries, mounts) {
+	return {
+		version: 1,
+		team,
+		revision,
+		libraries,
+		mounts
+	};
+}
+function appendAudit(tx, subject, body) {
+	tx.append(subject, randomUUID(), "skill", body);
+}
+function stateFor(tx, team, blueprint, resolvePath) {
+	blueprintVersion(blueprint);
+	const row = readStateRow(tx, team);
+	if (row === null) {
+		const state = initialTeamState(team, blueprint, resolvePath);
+		return {
+			row: tx.create(skillSubject(team), encodeState(team, 1, state.libraries, state.mounts)),
+			state: {
+				...state,
+				revision: 1
+			}
+		};
+	}
+	return {
+		row,
+		state: decodeState(row, team)
+	};
+}
+function normalizeSkillLibraryInput(input, resolvePath) {
+	if (!isRecord$7(input)) throw new SkillError("SKILL_LIBRARY_INVALID", "invalid library");
+	const id = string$1(input.id, "library id", 64);
+	if (!ID.test(id)) throw new SkillError("SKILL_LIBRARY_INVALID", "invalid library id");
+	const path = resolvedPath(input.path, resolvePath, "library path");
+	if (!Array.isArray(input.skills) || input.skills.length === 0) throw new SkillError("SKILL_LIBRARY_INVALID", "library skills must be a non-empty array");
+	const names = /* @__PURE__ */ new Set();
+	return {
+		id,
+		path,
+		skills: input.skills.map((skill) => {
+			if (!isRecord$7(skill)) throw new SkillError("SKILL_LIBRARY_INVALID", "invalid skill entry");
+			const name = skillName(skill.name, "skill name");
+			if (names.has(name)) throw new SkillError("SKILL_LIBRARY_INVALID", "duplicate skill name");
+			names.add(name);
+			return {
+				name,
+				hash: hash(skill.hash, "skill hash"),
+				revision: 1
+			};
+		})
+	};
+}
+function initialTeamState(team, blueprint, resolvePath) {
+	const raw = blueprint.data.skillLibraries;
+	const libraries = (Array.isArray(raw) ? raw : []).map((item, index) => {
+		if (!isRecord$7(item)) throw new SkillError("SKILL_LIBRARY_INVALID", `invalid library ${index}`);
+		const normalized = normalizeSkillLibraryInput(item, resolvePath);
+		return {
+			id: normalized.id,
+			path: normalized.path,
+			digest: digest$1(normalized.path, normalized.skills),
+			skills: normalized.skills
+		};
+	});
+	const leader = blueprint.data.leader;
+	const leaderTemplate = isRecord$7(leader) && typeof leader.templateId === "string" ? leader.templateId : void 0;
+	const mounts = {};
+	if (leaderTemplate !== void 0) {
+		const policy = policyOf(blueprint, leaderTemplate);
+		if (policy !== void 0) {
+			const initial = policy.entries.filter((entry) => initialMountable(policy, entry.library, entry.name));
+			if (initial.length > 0) mounts[leaderTemplate] = initial.map((entry) => {
+				const library = libraries.find((item) => item.id === entry.library);
+				const skill = library?.skills.find((item) => item.name === entry.name);
+				if (library === void 0 || skill === void 0) throw new SkillError("SKILL_ENTRY_UNKNOWN", `initial skill unavailable: ${entry.library}/${entry.name}`);
+				return {
+					library: library.id,
+					name: skill.name,
+					hash: skill.hash,
+					path: library.path,
+					revision: skill.revision
+				};
+			});
+		}
+	}
+	return {
+		version: 1,
+		team,
+		revision: 0,
+		libraries,
+		mounts
+	};
+}
+function publicStatus(state, revision) {
+	const members = {};
+	for (const [member, mounts] of Object.entries(state.mounts)) members[member] = mounts.map((mount) => {
+		const library = libraryOf(state, mount.library);
+		const entry = entryOf(library, mount.name);
+		const effective = library !== void 0 && entry !== void 0 && entry.revision === mount.revision && entry.hash === mount.hash && library.path === mount.path;
+		return {
+			...mount,
+			stale: !effective,
+			effective
+		};
+	});
+	return {
+		revision,
+		libraries: state.libraries,
+		members
+	};
+}
+function effectiveMounts(state, member) {
+	return (state.mounts[member] ?? []).filter((mount) => {
+		const library = libraryOf(state, mount.library);
+		const entry = entryOf(library, mount.name);
+		return library !== void 0 && entry !== void 0 && entry.revision === mount.revision && entry.hash === mount.hash && library.path === mount.path;
+	});
+}
+function skillTemplatePolicies(blueprint) {
+	if (blueprint.version < 8) return {};
+	const result = {};
+	const templates = [];
+	const leader = blueprint.data.leader;
+	if (isRecord$7(leader) && typeof leader.templateId === "string") templates.push(leader.templateId);
+	const members = blueprint.data.members;
+	if (Array.isArray(members)) {
+		for (const member of members) if (isRecord$7(member) && typeof member.templateId === "string") templates.push(member.templateId);
+	}
+	for (const templateId of templates) {
+		const policy = policyOf(blueprint, templateId);
+		if (policy === void 0) continue;
+		result[templateId] = {
+			default: policy.default,
+			entries: policy.entries.map((entry) => ({
+				library: entry.library,
+				name: entry.name,
+				availability: entry.availability,
+				mountOnStart: entry.mountOnStart
+			}))
+		};
+	}
+	return result;
+}
+function initialMemberSkillEntries(blueprint, templateId, resolvePath = (path) => path) {
+	if (blueprint.version < 8) return [];
+	const policy = policyOf(blueprint, templateId);
+	if (policy === void 0) return [];
+	const raw = blueprint.data.skillLibraries;
+	const libraries = Array.isArray(raw) ? raw : [];
+	const result = [];
+	for (const entry of policy.entries) {
+		if (!initialMountable(policy, entry.library, entry.name)) continue;
+		const libraryRaw = libraries.find((item) => isRecord$7(item) && item.id === entry.library);
+		if (!isRecord$7(libraryRaw) || !Array.isArray(libraryRaw.skills)) throw new SkillError("SKILL_ENTRY_UNKNOWN", `initial skill unavailable: ${entry.library}/${entry.name}`);
+		const skillRaw = libraryRaw.skills.find((item) => isRecord$7(item) && item.name === entry.name);
+		if (!isRecord$7(skillRaw) || typeof skillRaw.hash !== "string") throw new SkillError("SKILL_ENTRY_UNKNOWN", `initial skill unavailable: ${entry.library}/${entry.name}`);
+		result.push({
+			library: entry.library,
+			path: resolvedPath(libraryRaw.path, resolvePath, "library path"),
+			name: entry.name,
+			hash: skillRaw.hash
+		});
+	}
+	return result;
+}
+function readSkillStatus(repository, team) {
+	return repository.transaction((tx) => {
+		const row = readStateRow(tx, team);
+		if (row === null) return publicStatus(emptyState$1(team), 0);
+		return publicStatus(decodeState(row, team), row.revision);
+	});
+}
+function effectiveSkillMounts(repository, team, member) {
+	return repository.transaction((tx) => {
+		const row = readStateRow(tx, team);
+		if (row === null) return [];
+		return effectiveMounts(decodeState(row, team), member);
+	});
+}
+function initializeTeamSkills(tx, team, blueprint, resolvePath = (path) => path) {
+	if (blueprint.version < 8) return;
+	if (readStateRow(tx, team) !== null) return;
+	const state = initialTeamState(team, blueprint, resolvePath);
+	tx.create(skillSubject(team), encodeState(team, 1, state.libraries, state.mounts));
+	appendAudit(tx, skillSubject(team), {
+		actor: { kind: "owner" },
+		action: "initialize",
+		revision: 1
+	});
+}
+function initializeMemberSkills(tx, team, blueprint, member, templateId, resolvePath = (path) => path) {
+	if (blueprint.version < 8) return;
+	const { row, state } = stateFor(tx, team, blueprint, resolvePath);
+	const policy = policyOf(blueprint, templateId);
+	if (policy === void 0) return;
+	const initial = policy.entries.filter((entry) => initialMountable(policy, entry.library, entry.name));
+	if (initial.length === 0) return;
+	const mounts = [...state.mounts[member] ?? []];
+	for (const entry of initial) {
+		const library = libraryOf(state, entry.library);
+		const skill = entryOf(library, entry.name);
+		if (library === void 0 || skill === void 0) throw new SkillError("SKILL_ENTRY_UNKNOWN", `initial skill unavailable: ${entry.library}/${entry.name}`);
+		if (mounts.some((mount) => mount.name === entry.name)) throw new SkillError("SKILL_MOUNT_CONFLICT", `initial skill name conflict: ${entry.name}`);
+		if (mounts.some((mount) => mount.library === entry.library && mount.name === entry.name)) throw new SkillError("SKILL_MOUNT_CONFLICT", `initial skill already mounted: ${entry.library}/${entry.name}`);
+		mounts.push({
+			library: library.id,
+			name: skill.name,
+			hash: skill.hash,
+			path: library.path,
+			revision: skill.revision
+		});
+	}
+	const nextRevision = (state.revision ?? 0) + 1;
+	const nextMounts = {
+		...state.mounts,
+		[member]: mounts
+	};
+	tx.change(row, encodeState(team, Math.max((row?.revision ?? 0) + 1, nextRevision), state.libraries, nextMounts), null);
+	appendAudit(tx, skillSubject(team), {
+		actor: { kind: "owner" },
+		action: "initial-mount",
+		member,
+		revision: Math.max((row?.revision ?? 0) + 1, nextRevision)
+	});
+}
+function requireRevision(row, expectedRevision) {
+	if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0 || row.revision !== expectedRevision) throw new SkillError("SKILL_REVISION_CONFLICT", "skill revision changed");
+}
+function setSkillLibrary(repository, team, blueprint, input, expectedRevision, actor, resolvePath = (path) => path) {
+	blueprintVersion(blueprint);
+	const normalized = normalizeSkillLibraryInput(input, resolvePath);
+	return repository.transaction((tx) => {
+		const { row, state } = stateFor(tx, team, blueprint, resolvePath);
+		requireRevision(row, expectedRevision);
+		const old = libraryOf(state, normalized.id);
+		const nextSkills = normalized.skills.map((skill) => {
+			const previous = old?.skills.find((item) => item.name === skill.name);
+			return {
+				...skill,
+				revision: previous === void 0 ? 1 : previous.revision + 1
+			};
+		});
+		if (old !== void 0) {
+			const kept = new Set(nextSkills.map((skill) => skill.name));
+			for (const entry of old.skills) {
+				if (kept.has(entry.name)) continue;
+				if (Object.values(state.mounts).some((mounts) => mounts.some((mount) => mount.library === old.id && mount.name === entry.name))) throw new SkillError("SKILL_ENTRY_IN_USE", `skill is mounted: ${old.id}/${entry.name}`);
+			}
+		}
+		const library = {
+			id: normalized.id,
+			path: normalized.path,
+			digest: digest$1(normalized.path, nextSkills),
+			skills: nextSkills
+		};
+		const libraries = old === void 0 ? [...state.libraries, library] : state.libraries.map((item) => item.id === old.id ? library : item);
+		const nextRevision = row.revision + 1;
+		tx.change(row, encodeState(team, nextRevision, libraries, state.mounts), null);
+		appendAudit(tx, skillSubject(team), {
+			actor,
+			action: old === void 0 ? "library-add" : "library-update",
+			library: library.id,
+			revision: nextRevision
+		});
+		return { revision: nextRevision };
+	});
+}
+function removeSkillLibrary(repository, team, blueprint, libraryId, expectedRevision, actor) {
+	blueprintVersion(blueprint);
+	return repository.transaction((tx) => {
+		const { row, state } = stateFor(tx, team, blueprint, (path) => path);
+		requireRevision(row, expectedRevision);
+		if (libraryOf(state, libraryId) === void 0) throw new SkillError("SKILL_LIBRARY_INVALID", "unknown library");
+		if (Object.values(state.mounts).some((mounts) => mounts.some((mount) => mount.library === libraryId))) throw new SkillError("SKILL_ENTRY_IN_USE", "library has mounted skills");
+		const nextRevision = row.revision + 1;
+		tx.change(row, encodeState(team, nextRevision, state.libraries.filter((item) => item.id !== libraryId), state.mounts), null);
+		appendAudit(tx, skillSubject(team), {
+			actor,
+			action: "library-remove",
+			library: libraryId,
+			revision: nextRevision
+		});
+		return { revision: nextRevision };
+	});
+}
+function changeMemberSkill(repository, team, blueprint, member, templateId, input, expectedRevision, actor) {
+	blueprintVersion(blueprint);
+	return repository.transaction((tx) => {
+		const { row, state } = stateFor(tx, team, blueprint, (path) => path);
+		requireRevision(row, expectedRevision);
+		if (member !== templateId && !blueprint.data.members?.some((item) => isRecord$7(item) && item.templateId === templateId)) throw new SkillError("SKILL_FORBIDDEN", "unverified member template");
+		const policy = policyOf(blueprint, templateId);
+		const mounts = [...state.mounts[member] ?? []];
+		const at = mounts.findIndex((mount) => mount.library === input.library && mount.name === input.name);
+		if (input.action === "unmount") {
+			if (at < 0) throw new SkillError("SKILL_MOUNT_MISSING", "mount not found");
+			mounts.splice(at, 1);
+		} else {
+			const library = libraryOf(state, input.library);
+			const entry = entryOf(library, input.name);
+			if (library === void 0 || entry === void 0) throw new SkillError("SKILL_ENTRY_UNKNOWN", "skill is not registered in the runtime library");
+			if (!mountable(policy, input.library, input.name)) throw new SkillError(policyEntry(policy, input.library, input.name)?.availability === "disabled" ? "SKILL_ENTRY_DISABLED" : "SKILL_ENTRY_NOT_MOUNTABLE", "skill is not mountable for this template");
+			if (input.action === "mount" && at >= 0) throw new SkillError("SKILL_MOUNT_CONFLICT", "skill is already mounted");
+			if (input.action === "update" && at < 0) throw new SkillError("SKILL_MOUNT_MISSING", "mount not found");
+			if (mounts.some((mount, index) => index !== at && mount.name === input.name)) throw new SkillError("SKILL_MOUNT_CONFLICT", "another skill with this name is mounted");
+			const next = {
+				library: library.id,
+				name: entry.name,
+				hash: entry.hash,
+				path: library.path,
+				revision: entry.revision
+			};
+			if (at >= 0) mounts[at] = next;
+			else mounts.push(next);
+		}
+		const nextRevision = row.revision + 1;
+		const nextMounts = {
+			...state.mounts,
+			[member]: mounts
+		};
+		tx.change(row, encodeState(team, nextRevision, state.libraries, nextMounts), null);
+		appendAudit(tx, skillSubject(team), {
+			actor,
+			action: "member-skill-" + input.action,
+			member,
+			library: input.library,
+			name: input.name,
+			revision: nextRevision
+		});
+		return { revision: nextRevision };
+	});
+}
+function clearMemberMounts(tx, team, member, actor = { kind: "owner" }) {
+	const row = readStateRow(tx, team);
+	if (row === null) return;
+	const state = decodeState(row, team);
+	if (state.mounts[member] === void 0) return;
+	const mounts = { ...state.mounts };
+	delete mounts[member];
+	const nextRevision = row.revision + 1;
+	tx.change(row, encodeState(team, nextRevision, state.libraries, mounts), null);
+	appendAudit(tx, skillSubject(team), {
+		actor,
+		action: "member-dispose",
+		member,
+		revision: nextRevision
+	});
+}
+//#endregion
 //#region packages/runtime/src/composition/team-http.ts
 const limit$1 = 1048576;
 const BLUEPRINT_CODE = /^[A-Z][A-Z0-9_]{0,63}$/;
 const BLUEPRINT_PATH_LIMIT = 200;
 const BLUEPRINT_MESSAGE_LIMIT = 400;
+const SKILL_KINDS = /* @__PURE__ */ new Set([
+	"missing_file",
+	"hash_mismatch",
+	"frontmatter_invalid"
+]);
+const SKILL_FAILURE_LIMIT = 256;
+const SKILL_LIBRARY_LIMIT = 128;
+const SKILL_REASON_LIMIT = 600;
 function boundedText(value, max) {
 	if (typeof value !== "string") return void 0;
 	const clean = value.replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
@@ -2049,6 +2569,28 @@ function blueprintFailure(error) {
 			path,
 			message
 		};
+	} catch {
+		return;
+	}
+}
+function skillFailure(error) {
+	try {
+		if (!(error instanceof SkillContentError) || !Array.isArray(error.failures) || error.failures.length === 0) return void 0;
+		const failures = [];
+		for (const item of error.failures.slice(0, SKILL_FAILURE_LIMIT)) {
+			const library = boundedText(item.library, SKILL_LIBRARY_LIMIT);
+			const skill = boundedText(item.skill, SKILL_LIBRARY_LIMIT);
+			const kind = item.kind;
+			const reason = boundedText(item.reason, SKILL_REASON_LIMIT);
+			if (library === void 0 || skill === void 0 || reason === void 0 || !SKILL_KINDS.has(kind)) return void 0;
+			failures.push({
+				library,
+				skill,
+				kind,
+				reason
+			});
+		}
+		return failures.length === 0 ? void 0 : failures;
 	} catch {
 		return;
 	}
@@ -2125,6 +2667,12 @@ function registerTeamHttp(host, dispatch, ready) {
 				send(200, { value });
 			} catch (error) {
 				if (!current()) return deny();
+				const skill = skillFailure(error);
+				if (skill) return send(409, {
+					error: "SKILL_CONTENT_INVALID",
+					...skill[0],
+					failures: skill
+				});
 				const blueprint = blueprintFailure(error);
 				if (blueprint) return send(409, {
 					error: "TEAM_BLUEPRINT_INVALID",
@@ -2364,10 +2912,10 @@ const MAX_TOOLS = 1024;
 const MAX_HEADERS = 64;
 const MAX_HEADER_VALUE = 8192;
 const MAX_TIMEOUT_MS = 2147483647;
-const CONTROL$5 = /[\u0000-\u001f\u007f]/;
+const CONTROL$4 = /[\u0000-\u001f\u007f]/;
 const WHITESPACE$2 = /\s/;
 const SERVER_NAME = /^[A-Za-z0-9_-]{1,32}$/;
-const NAME$1 = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/;
+const NAME = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/;
 const HEADER_NAME = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 function invalid$7() {
 	return failTeam("TEAM_CONFIG_INVALID", "config", "invalid external tool server configuration");
@@ -2402,11 +2950,11 @@ function arrayItems(value, max) {
 	}
 }
 function parseName$1(value) {
-	if (typeof value !== "string" || !NAME$1.test(value) || value.includes("__")) invalid$7();
+	if (typeof value !== "string" || !NAME.test(value) || value.includes("__")) invalid$7();
 	return value;
 }
 function parseUrl(value) {
-	if (typeof value !== "string" || value.length === 0 || value.length > 4096 || value.trim() !== value || WHITESPACE$2.test(value) || CONTROL$5.test(value) || value.includes("\\")) invalid$7();
+	if (typeof value !== "string" || value.length === 0 || value.length > 4096 || value.trim() !== value || WHITESPACE$2.test(value) || CONTROL$4.test(value) || value.includes("\\")) invalid$7();
 	let parsed;
 	try {
 		parsed = new URL(value);
@@ -2422,7 +2970,7 @@ function parseHeaders(value) {
 	const headers = {};
 	const seen = /* @__PURE__ */ new Set();
 	for (const [key, item] of raw) {
-		if (key.length === 0 || key.length > 128 || !HEADER_NAME.test(key) || typeof item !== "string" || item.length > MAX_HEADER_VALUE || CONTROL$5.test(item)) invalid$7();
+		if (key.length === 0 || key.length > 128 || !HEADER_NAME.test(key) || typeof item !== "string" || item.length > MAX_HEADER_VALUE || CONTROL$4.test(item)) invalid$7();
 		const normalized = key.toLowerCase();
 		if (normalized === "__proto__" || seen.has(normalized)) invalid$7();
 		seen.add(normalized);
@@ -2492,6 +3040,10 @@ function allowedServers(servers, blueprint, template) {
 }
 //#endregion
 //#region packages/runtime/src/composition/mcp.ts
+var RegistrationError = class extends Error {};
+function registrationFailure(detail) {
+	return new RegistrationError("MCP session registration failed: " + detail);
+}
 function injectable(ctx) {
 	return "inject" in ctx && typeof ctx.inject === "function";
 }
@@ -2580,7 +3132,9 @@ async function mountServers(host, agent, servers, signal) {
 			for (const tool of server.tools) {
 				const name = "mcp__" + server.name + "__" + tool;
 				const definition = host.tools.get(name, agent);
-				if (owners.has(name) || !definition || typeof definition !== "object" || !registered(status, definition)) throw new Error();
+				if (owners.has(name)) throw registrationFailure(`duplicate tool ${name}`);
+				if (!definition || typeof definition !== "object") throw registrationFailure(`missing tool ${name}`);
+				if (!registered(status, definition)) throw registrationFailure(`unregistered tool ${name}`);
 				owners.set(name, {
 					definition,
 					status
@@ -2591,16 +3145,24 @@ async function mountServers(host, agent, servers, signal) {
 			const entry = owners.get(name);
 			return !closing && !signal.aborted && candidate === agent && current === client && entry?.definition === definition && entry.status.current().state === "connected" && entry.status.registers(entry.definition) && host.tools.get(name, agent) === definition;
 		};
-		const visible = host.tools.getAll(agent).filter((item) => item.name.startsWith("mcp__"));
-		if (visible.length !== owners.size || new Set(visible.map((item) => item.name)).size !== owners.size || !visible.every((item) => owns(agent, item.name, item))) throw new Error();
+		const prefixes = servers.map((server) => "mcp__" + server.name + "__");
+		const visible = host.tools.getAll(agent).filter((item) => prefixes.some((prefix) => item.name.startsWith(prefix)));
+		const seen = /* @__PURE__ */ new Set();
+		for (const item of visible) {
+			if (seen.has(item.name)) throw registrationFailure(`duplicate tool ${item.name}`);
+			seen.add(item.name);
+			if (!owners.has(item.name) || !owns(agent, item.name, item)) throw registrationFailure(`unexpected tool ${item.name}`);
+		}
+		for (const name of owners.keys()) if (!seen.has(name)) throw registrationFailure(`missing tool ${name}`);
 		signal.throwIfAborted();
 		signal.addEventListener("abort", stop, { once: true });
 		return {
 			owns,
 			release
 		};
-	} catch {
+	} catch (error) {
 		await release();
+		if (error instanceof RegistrationError) throw error;
 		throw new Error("MCP session registration failed");
 	}
 }
@@ -3907,7 +4469,7 @@ function catalog(operations) {
 	});
 	if (ask) result.push({
 		name: "team_shell_ask",
-		description: "Ask for approval to run a single command in a separate sandbox. Only request paths requiring approval.",
+		description: "Ask for approval to run a single command in a separate sandbox. Only request paths requiring approval. The managed member shell runtime contains only Bash and its loader/libraries; coreutils, Python, and other system programs are unavailable.",
 		parameters: {
 			command: {
 				type: "string",
@@ -4695,7 +5257,7 @@ const RANK = {
 	ask: 1,
 	allow: 2
 };
-function isRecord$7(value) {
+function isRecord$6(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function isArray$2(value) {
@@ -4721,9 +5283,9 @@ function leaderCeiling(blueprint, capability, workspace) {
 		return null;
 	}
 	const data = blueprint.data;
-	if (!isRecord$7(data)) return null;
+	if (!isRecord$6(data)) return null;
 	const rawEnvelope = data["permissionMutationEnvelope"];
-	if (!isRecord$7(rawEnvelope)) return null;
+	if (!isRecord$6(rawEnvelope)) return null;
 	const rawRules = rawEnvelope["rules"];
 	if (!isArray$2(rawRules)) return null;
 	if (rawRules.length === 0) return {};
@@ -4736,11 +5298,11 @@ function leaderCeiling(blueprint, capability, workspace) {
 	};
 	const exact = /* @__PURE__ */ new Map();
 	for (const raw of rawRules) {
-		if (!isRecord$7(raw)) return null;
+		if (!isRecord$6(raw)) return null;
 		const operationClass = raw["operationClass"];
 		const matcher = raw["matcher"];
 		const maximumEffect = asVerdict(raw["maximumEffect"]);
-		if (typeof operationClass !== "string" || !isRecord$7(matcher) || maximumEffect === null) return null;
+		if (typeof operationClass !== "string" || !isRecord$6(matcher) || maximumEffect === null) return null;
 		if (operationClass !== tool) continue;
 		if (!fileClass) return null;
 		const kind = matcher["kind"];
@@ -6925,7 +7487,7 @@ const seq = {
 };
 //#endregion
 //#region node_modules/.pnpm/yaml@2.9.0/node_modules/yaml/browser/dist/schema/common/string.js
-const string$1 = {
+const string = {
 	identify: (value) => typeof value === "string",
 	default: true,
 	tag: "tag:yaml.org,2002:str",
@@ -7054,7 +7616,7 @@ const intHex$1 = {
 const schema$2 = [
 	map,
 	seq,
-	string$1,
+	string,
 	nullTag,
 	boolTag,
 	intOct$1,
@@ -7548,7 +8110,7 @@ const timestamp = {
 const schema = [
 	map,
 	seq,
-	string$1,
+	string,
 	nullTag,
 	trueTag,
 	falseTag,
@@ -7575,7 +8137,7 @@ const schemas = /* @__PURE__ */ new Map([
 	["failsafe", [
 		map,
 		seq,
-		string$1
+		string
 	]],
 	["json", schema$1],
 	["yaml11", schema],
@@ -7645,7 +8207,7 @@ var Schema = class Schema {
 		this.tags = getTags(customTags, this.name, merge);
 		this.toStringOptions = toStringDefaults ?? null;
 		Object.defineProperty(this, MAP, { value: map });
-		Object.defineProperty(this, SCALAR$1, { value: string$1 });
+		Object.defineProperty(this, SCALAR$1, { value: string });
 		Object.defineProperty(this, SEQ, { value: seq });
 		this.sortMapEntries = typeof sortMapEntries === "function" ? sortMapEntries : sortMapEntries === true ? sortMapEntriesByKey : null;
 	}
@@ -11324,7 +11886,7 @@ function oneOf$2(value, path, values) {
 }
 //#endregion
 //#region packages/domain/blueprint/src/v3-fields.ts
-const CONTROL$4 = /[\u0000-\u001f\u007f]/;
+const CONTROL$3 = /[\u0000-\u001f\u007f]/;
 const PROSE_CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 const WHITESPACE$1 = /\s/;
 const TOOL_INVISIBLE = /[\u0080-\u009f\u00ad\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060\u2066-\u2069\ufeff]/;
@@ -11418,7 +11980,7 @@ function optionalField(source, key) {
 function cleanString(value, path, maxLength, multiline = false) {
 	if (typeof value !== "string") invalid$5(path, "must be a string");
 	if (value.length > maxLength) invalid$5(path, `exceeds maximum length ${maxLength}`);
-	if ((multiline ? PROSE_CONTROL : CONTROL$4).test(value)) invalid$5(path, "contains control characters");
+	if ((multiline ? PROSE_CONTROL : CONTROL$3).test(value)) invalid$5(path, "contains control characters");
 	const trimmed = value.trim();
 	if (trimmed.length === 0) invalid$5(path, "must not be empty");
 	return trimmed;
@@ -11435,7 +11997,7 @@ function parseModelPreference(value, path) {
 }
 function parsePermissionPath(value, path) {
 	if (typeof value !== "string") invalid$5(path, "must be a non-empty string");
-	if (CONTROL$4.test(value)) invalid$5(path, "contains control characters");
+	if (CONTROL$3.test(value)) invalid$5(path, "contains control characters");
 	if (value.trim() !== value) invalid$5(path, "path must not contain leading or trailing whitespace");
 	const normalized = value;
 	if (normalized.length === 0) invalid$5(path, "must not be empty");
@@ -11464,7 +12026,7 @@ function parseBuiltinToolDeny(items, path) {
 	return items.map((item, index) => {
 		const itemPath = `${path}[${index}]`;
 		if (typeof item !== "string" || item.length === 0 || item.length > 128) invalid$5(itemPath, "must be a non-empty string of at most 128 characters");
-		if (CONTROL$4.test(item)) invalid$5(itemPath, "must not contain control characters");
+		if (CONTROL$3.test(item)) invalid$5(itemPath, "must not contain control characters");
 		if (WHITESPACE$1.test(item)) invalid$5(itemPath, "must not contain whitespace");
 		if (TOOL_INVISIBLE.test(item)) invalid$5(itemPath, "must not contain invisible or format characters");
 		return item;
@@ -11796,7 +12358,7 @@ function toHashable3(core) {
 }
 //#endregion
 //#region packages/domain/blueprint/src/version3.ts
-const CONTROL$3 = /[\u0000-\u001f\u007f]/;
+const CONTROL$2 = /[\u0000-\u001f\u007f]/;
 const SPACE = /\s/;
 const DOMAIN_PATTERN = /^[a-z][a-z0-9-]{0,63}$/;
 const POLICY_STATE_ID_PATTERN = /^[a-z][a-z0-9-]{0,63}$/;
@@ -11857,7 +12419,7 @@ function rejectLegacy(value, path) {
 function strictIdentifier(value, path, maxLength, code) {
 	if (typeof value !== "string") invalid$5(path, "must be a string", code);
 	if (value.length === 0 || value.length > maxLength) invalid$5(path, `must contain between 1 and ${maxLength} characters`, code);
-	if (CONTROL$3.test(value) || SPACE.test(value) || value.includes("@")) invalid$5(path, "must not contain whitespace, control characters or '@'", code);
+	if (CONTROL$2.test(value) || SPACE.test(value) || value.includes("@")) invalid$5(path, "must not contain whitespace, control characters or '@'", code);
 	return value;
 }
 function optionalPositiveInteger(source, key, path) {
@@ -13124,7 +13686,7 @@ function decode7(raw) {
 const SKILL_ID = /^[a-z][a-z0-9-]{0,63}$/;
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SHA256 = /^sha256:[0-9a-f]{64}$/;
-const CONTROL$2 = /[\u0000-\u001f\u007f-\u009f]/;
+const CONTROL$1 = /[\u0000-\u001f\u007f-\u009f]/;
 const DEFAULTS = ["disabled", "runtime-adjustable"];
 const AVAILABILITIES = ["available", "disabled"];
 const LIBRARY_FIELDS = [
@@ -13140,11 +13702,11 @@ const POLICY_ENTRY_FIELDS = [
 	"availability",
 	"mountOnStart"
 ];
-function isRecord$6(value) {
+function isRecord$5(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function nonEmptyText(value, path, max) {
-	if (typeof value !== "string" || value.length === 0 || value.length > max || CONTROL$2.test(value)) invalid$5(path, `must be a non-empty string of at most ${max} characters without control characters`, "SKILL_LIBRARY_INVALID");
+	if (typeof value !== "string" || value.length === 0 || value.length > max || CONTROL$1.test(value)) invalid$5(path, `must be a non-empty string of at most ${max} characters without control characters`, "SKILL_LIBRARY_INVALID");
 	return value;
 }
 function parsePath(value, path) {
@@ -13233,15 +13795,15 @@ function parsePolicy(value, path, libraries) {
 	};
 }
 function templatePolicy(template, path, libraries) {
-	if (!isRecord$6(template)) return void 0;
+	if (!isRecord$5(template)) return void 0;
 	const capabilities = template["capabilities"];
-	if (!isRecord$6(capabilities) || !Object.hasOwn(capabilities, "skills")) return void 0;
+	if (!isRecord$5(capabilities) || !Object.hasOwn(capabilities, "skills")) return void 0;
 	return parsePolicy(capabilities["skills"], `${path}.capabilities.skills`, libraries);
 }
 function sanitizeTemplate(template, policy) {
-	if (!isRecord$6(template) || policy === void 0) return template;
+	if (!isRecord$5(template) || policy === void 0) return template;
 	const capabilities = template["capabilities"];
-	if (!isRecord$6(capabilities)) return template;
+	if (!isRecord$5(capabilities)) return template;
 	return {
 		...template,
 		capabilities: {
@@ -13251,9 +13813,9 @@ function sanitizeTemplate(template, policy) {
 	};
 }
 function attachPolicy(template, policy) {
-	if (!isRecord$6(template) || policy === void 0) return template;
+	if (!isRecord$5(template) || policy === void 0) return template;
 	const capabilities = template["capabilities"];
-	if (!isRecord$6(capabilities)) return template;
+	if (!isRecord$5(capabilities)) return template;
 	return {
 		...template,
 		capabilities: {
@@ -13651,12 +14213,12 @@ function expectedBoundary(executor) {
 	if (executor === "process" || executor === "terminal") return "confined-subprocess";
 	return executor === "web" ? "delegated-remote" : executor === "fs" ? "trusted-host" : void 0;
 }
-function isRecord$5(value) {
+function isRecord$4(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function memberDenies(member, capability) {
 	const caps = member["capabilities"];
-	if (!isRecord$5(caps)) return false;
+	if (!isRecord$4(caps)) return false;
 	const blocked = caps["builtinToolDeny"];
 	if (capability.key.source === "dsh-native" && Array.isArray(blocked)) {
 		if (blocked.includes(capability.key.name)) return true;
@@ -13850,484 +14412,6 @@ function memberPolicy(doc, templateId, context, registry, deployment) {
 		capabilities,
 		tools
 	};
-}
-//#endregion
-//#region packages/runtime/src/application/skills.ts
-var SkillError = class extends Error {
-	code;
-	constructor(code, message) {
-		super(`${code}: ${message}`);
-		this.name = "SkillError";
-		this.code = code;
-	}
-};
-const SUBJECT$1 = "dsh.skill.v1:";
-const ID = /^[a-z][a-z0-9-]{0,63}$/;
-const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const HASH = /^sha256:[0-9a-f]{64}$/;
-const CONTROL$1 = /[\u0000-\u001f\u007f-\u009f]/;
-const MAX_PATH$2 = 1024;
-function skillSubject(team) {
-	return SUBJECT$1 + team;
-}
-function isRecord$4(value) {
-	if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
-	const proto = Object.getPrototypeOf(value);
-	return proto === Object.prototype || proto === null;
-}
-function string(value, label, max = 4096) {
-	if (typeof value !== "string" || value.length === 0 || value.length > max || CONTROL$1.test(value)) throw new SkillError("SKILL_LIBRARY_INVALID", `invalid ${label}`);
-	return value;
-}
-function skillName(value, label) {
-	const name = string(value, label, 128);
-	if (!NAME.test(name)) throw new SkillError("SKILL_LIBRARY_INVALID", `invalid ${label}`);
-	return name;
-}
-function hash(value, label) {
-	if (typeof value !== "string" || !HASH.test(value)) throw new SkillError("SKILL_LIBRARY_INVALID", `invalid ${label}`);
-	return value;
-}
-function resolvedPath(value, resolvePath, label) {
-	const raw = string(value, label, MAX_PATH$2);
-	if (raw !== "~" && !raw.startsWith("/") && !raw.startsWith("~/")) throw new SkillError("SKILL_LIBRARY_INVALID", `invalid ${label}`);
-	if (raw.split("/").some((part) => part === "." || part === "..")) throw new SkillError("SKILL_LIBRARY_INVALID", `invalid ${label}`);
-	const resolved = resolvePath(raw);
-	if (typeof resolved !== "string" || !resolved.startsWith("/") || resolved.length > MAX_PATH$2 || CONTROL$1.test(resolved)) throw new SkillError("SKILL_LIBRARY_INVALID", `invalid ${label}`);
-	return resolved;
-}
-function digest$1(path, skills) {
-	const canonical = JSON.stringify({
-		path,
-		skills: [...skills].sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0).map((skill) => ({
-			name: skill.name,
-			hash: skill.hash,
-			revision: skill.revision
-		}))
-	});
-	return "sha256:" + createHash("sha256").update(canonical).digest("hex");
-}
-function blueprintVersion(blueprint) {
-	if (blueprint.version < 8) throw new SkillError("SKILL_BLUEPRINT_VERSION_REQUIRED", "skill runtime requires blueprint v8 or later");
-}
-function templateOf$1(blueprint, templateId) {
-	const leader = blueprint.data.leader;
-	if (isRecord$4(leader) && leader.templateId === templateId) return leader;
-	const members = blueprint.data.members;
-	if (!Array.isArray(members)) return void 0;
-	return members.find((member) => isRecord$4(member) && member.templateId === templateId);
-}
-function policyOf(blueprint, templateId) {
-	if (blueprint.version < 8) return void 0;
-	const template = templateOf$1(blueprint, templateId);
-	if (!isRecord$4(template)) return void 0;
-	const capabilities = template.capabilities;
-	if (!isRecord$4(capabilities)) return void 0;
-	const skills = capabilities.skills;
-	if (!isRecord$4(skills)) return void 0;
-	const fallback = skills.default;
-	if (fallback !== "disabled" && fallback !== "runtime-adjustable") throw new SkillError("SKILL_LIBRARY_INVALID", "invalid skills default");
-	const entriesRaw = skills.entries;
-	return {
-		default: fallback,
-		entries: (entriesRaw === void 0 ? [] : Array.isArray(entriesRaw) ? entriesRaw : (() => {
-			throw new SkillError("SKILL_LIBRARY_INVALID", "invalid skills entries");
-		})()).map((entry) => {
-			if (!isRecord$4(entry) || typeof entry.library !== "string" || typeof entry.name !== "string" || entry.availability !== "available" && entry.availability !== "disabled" || entry.mountOnStart !== void 0 && typeof entry.mountOnStart !== "boolean") throw new SkillError("SKILL_LIBRARY_INVALID", "invalid skills entry");
-			return {
-				library: entry.library,
-				name: entry.name,
-				availability: entry.availability,
-				mountOnStart: entry.mountOnStart === true
-			};
-		})
-	};
-}
-function policyEntry(policy, library, name) {
-	return policy?.entries.find((entry) => entry.library === library && entry.name === name);
-}
-function mountable(policy, library, name) {
-	if (policy === void 0) return false;
-	const entry = policyEntry(policy, library, name);
-	if (entry !== void 0) return entry.availability === "available";
-	return policy.default === "runtime-adjustable";
-}
-function initialMountable(policy, library, name) {
-	const entry = policyEntry(policy, library, name);
-	return entry !== void 0 && entry.availability === "available" && entry.mountOnStart;
-}
-function libraryOf(state, id) {
-	return state.libraries.find((library) => library.id === id);
-}
-function entryOf(library, name) {
-	return library?.skills.find((entry) => entry.name === name);
-}
-function emptyState$1(team) {
-	return Object.freeze({
-		version: 1,
-		team,
-		revision: 0,
-		libraries: [],
-		mounts: {}
-	});
-}
-function readStateRow(tx, team) {
-	return tx.get(skillSubject(team));
-}
-function decodeState(row, team) {
-	if (row === null) return emptyState$1(team);
-	const value = row.value;
-	if (!isRecord$4(value) || value.version !== 1 || value.team !== team || !Array.isArray(value.libraries) || !isRecord$4(value.mounts) || !Number.isSafeInteger(value.revision) || value.revision < 1) throw new SkillError("SKILL_LIBRARY_INVALID", "corrupt skill state");
-	return value;
-}
-function encodeState(team, revision, libraries, mounts) {
-	return {
-		version: 1,
-		team,
-		revision,
-		libraries,
-		mounts
-	};
-}
-function appendAudit(tx, subject, body) {
-	tx.append(subject, randomUUID(), "skill", body);
-}
-function stateFor(tx, team, blueprint, resolvePath) {
-	blueprintVersion(blueprint);
-	const row = readStateRow(tx, team);
-	if (row === null) {
-		const state = initialTeamState(team, blueprint, resolvePath);
-		return {
-			row: tx.create(skillSubject(team), encodeState(team, 1, state.libraries, state.mounts)),
-			state: {
-				...state,
-				revision: 1
-			}
-		};
-	}
-	return {
-		row,
-		state: decodeState(row, team)
-	};
-}
-function normalizeSkillLibraryInput(input, resolvePath) {
-	if (!isRecord$4(input)) throw new SkillError("SKILL_LIBRARY_INVALID", "invalid library");
-	const id = string(input.id, "library id", 64);
-	if (!ID.test(id)) throw new SkillError("SKILL_LIBRARY_INVALID", "invalid library id");
-	const path = resolvedPath(input.path, resolvePath, "library path");
-	if (!Array.isArray(input.skills) || input.skills.length === 0) throw new SkillError("SKILL_LIBRARY_INVALID", "library skills must be a non-empty array");
-	const names = /* @__PURE__ */ new Set();
-	return {
-		id,
-		path,
-		skills: input.skills.map((skill) => {
-			if (!isRecord$4(skill)) throw new SkillError("SKILL_LIBRARY_INVALID", "invalid skill entry");
-			const name = skillName(skill.name, "skill name");
-			if (names.has(name)) throw new SkillError("SKILL_LIBRARY_INVALID", "duplicate skill name");
-			names.add(name);
-			return {
-				name,
-				hash: hash(skill.hash, "skill hash"),
-				revision: 1
-			};
-		})
-	};
-}
-function initialTeamState(team, blueprint, resolvePath) {
-	const raw = blueprint.data.skillLibraries;
-	const libraries = (Array.isArray(raw) ? raw : []).map((item, index) => {
-		if (!isRecord$4(item)) throw new SkillError("SKILL_LIBRARY_INVALID", `invalid library ${index}`);
-		const normalized = normalizeSkillLibraryInput(item, resolvePath);
-		return {
-			id: normalized.id,
-			path: normalized.path,
-			digest: digest$1(normalized.path, normalized.skills),
-			skills: normalized.skills
-		};
-	});
-	const leader = blueprint.data.leader;
-	const leaderTemplate = isRecord$4(leader) && typeof leader.templateId === "string" ? leader.templateId : void 0;
-	const mounts = {};
-	if (leaderTemplate !== void 0) {
-		const policy = policyOf(blueprint, leaderTemplate);
-		if (policy !== void 0) {
-			const initial = policy.entries.filter((entry) => initialMountable(policy, entry.library, entry.name));
-			if (initial.length > 0) mounts[leaderTemplate] = initial.map((entry) => {
-				const library = libraries.find((item) => item.id === entry.library);
-				const skill = library?.skills.find((item) => item.name === entry.name);
-				if (library === void 0 || skill === void 0) throw new SkillError("SKILL_ENTRY_UNKNOWN", `initial skill unavailable: ${entry.library}/${entry.name}`);
-				return {
-					library: library.id,
-					name: skill.name,
-					hash: skill.hash,
-					path: library.path,
-					revision: skill.revision
-				};
-			});
-		}
-	}
-	return {
-		version: 1,
-		team,
-		revision: 0,
-		libraries,
-		mounts
-	};
-}
-function publicStatus(state, revision) {
-	const members = {};
-	for (const [member, mounts] of Object.entries(state.mounts)) members[member] = mounts.map((mount) => {
-		const library = libraryOf(state, mount.library);
-		const entry = entryOf(library, mount.name);
-		const effective = library !== void 0 && entry !== void 0 && entry.revision === mount.revision && entry.hash === mount.hash && library.path === mount.path;
-		return {
-			...mount,
-			stale: !effective,
-			effective
-		};
-	});
-	return {
-		revision,
-		libraries: state.libraries,
-		members
-	};
-}
-function effectiveMounts(state, member) {
-	return (state.mounts[member] ?? []).filter((mount) => {
-		const library = libraryOf(state, mount.library);
-		const entry = entryOf(library, mount.name);
-		return library !== void 0 && entry !== void 0 && entry.revision === mount.revision && entry.hash === mount.hash && library.path === mount.path;
-	});
-}
-function skillTemplatePolicies(blueprint) {
-	if (blueprint.version < 8) return {};
-	const result = {};
-	const templates = [];
-	const leader = blueprint.data.leader;
-	if (isRecord$4(leader) && typeof leader.templateId === "string") templates.push(leader.templateId);
-	const members = blueprint.data.members;
-	if (Array.isArray(members)) {
-		for (const member of members) if (isRecord$4(member) && typeof member.templateId === "string") templates.push(member.templateId);
-	}
-	for (const templateId of templates) {
-		const policy = policyOf(blueprint, templateId);
-		if (policy === void 0) continue;
-		result[templateId] = {
-			default: policy.default,
-			entries: policy.entries.map((entry) => ({
-				library: entry.library,
-				name: entry.name,
-				availability: entry.availability,
-				mountOnStart: entry.mountOnStart
-			}))
-		};
-	}
-	return result;
-}
-function initialMemberSkillEntries(blueprint, templateId, resolvePath = (path) => path) {
-	if (blueprint.version < 8) return [];
-	const policy = policyOf(blueprint, templateId);
-	if (policy === void 0) return [];
-	const raw = blueprint.data.skillLibraries;
-	const libraries = Array.isArray(raw) ? raw : [];
-	const result = [];
-	for (const entry of policy.entries) {
-		if (!initialMountable(policy, entry.library, entry.name)) continue;
-		const libraryRaw = libraries.find((item) => isRecord$4(item) && item.id === entry.library);
-		if (!isRecord$4(libraryRaw) || !Array.isArray(libraryRaw.skills)) throw new SkillError("SKILL_ENTRY_UNKNOWN", `initial skill unavailable: ${entry.library}/${entry.name}`);
-		const skillRaw = libraryRaw.skills.find((item) => isRecord$4(item) && item.name === entry.name);
-		if (!isRecord$4(skillRaw) || typeof skillRaw.hash !== "string") throw new SkillError("SKILL_ENTRY_UNKNOWN", `initial skill unavailable: ${entry.library}/${entry.name}`);
-		result.push({
-			library: entry.library,
-			path: resolvedPath(libraryRaw.path, resolvePath, "library path"),
-			name: entry.name,
-			hash: skillRaw.hash
-		});
-	}
-	return result;
-}
-function readSkillStatus(repository, team) {
-	return repository.transaction((tx) => {
-		const row = readStateRow(tx, team);
-		if (row === null) return publicStatus(emptyState$1(team), 0);
-		return publicStatus(decodeState(row, team), row.revision);
-	});
-}
-function effectiveSkillMounts(repository, team, member) {
-	return repository.transaction((tx) => {
-		const row = readStateRow(tx, team);
-		if (row === null) return [];
-		return effectiveMounts(decodeState(row, team), member);
-	});
-}
-function initializeTeamSkills(tx, team, blueprint, resolvePath = (path) => path) {
-	if (blueprint.version < 8) return;
-	if (readStateRow(tx, team) !== null) return;
-	const state = initialTeamState(team, blueprint, resolvePath);
-	tx.create(skillSubject(team), encodeState(team, 1, state.libraries, state.mounts));
-	appendAudit(tx, skillSubject(team), {
-		actor: { kind: "owner" },
-		action: "initialize",
-		revision: 1
-	});
-}
-function initializeMemberSkills(tx, team, blueprint, member, templateId, resolvePath = (path) => path) {
-	if (blueprint.version < 8) return;
-	const { row, state } = stateFor(tx, team, blueprint, resolvePath);
-	const policy = policyOf(blueprint, templateId);
-	if (policy === void 0) return;
-	const initial = policy.entries.filter((entry) => initialMountable(policy, entry.library, entry.name));
-	if (initial.length === 0) return;
-	const mounts = [...state.mounts[member] ?? []];
-	for (const entry of initial) {
-		const library = libraryOf(state, entry.library);
-		const skill = entryOf(library, entry.name);
-		if (library === void 0 || skill === void 0) throw new SkillError("SKILL_ENTRY_UNKNOWN", `initial skill unavailable: ${entry.library}/${entry.name}`);
-		if (mounts.some((mount) => mount.name === entry.name)) throw new SkillError("SKILL_MOUNT_CONFLICT", `initial skill name conflict: ${entry.name}`);
-		if (mounts.some((mount) => mount.library === entry.library && mount.name === entry.name)) throw new SkillError("SKILL_MOUNT_CONFLICT", `initial skill already mounted: ${entry.library}/${entry.name}`);
-		mounts.push({
-			library: library.id,
-			name: skill.name,
-			hash: skill.hash,
-			path: library.path,
-			revision: skill.revision
-		});
-	}
-	const nextRevision = (state.revision ?? 0) + 1;
-	const nextMounts = {
-		...state.mounts,
-		[member]: mounts
-	};
-	tx.change(row, encodeState(team, Math.max((row?.revision ?? 0) + 1, nextRevision), state.libraries, nextMounts), null);
-	appendAudit(tx, skillSubject(team), {
-		actor: { kind: "owner" },
-		action: "initial-mount",
-		member,
-		revision: Math.max((row?.revision ?? 0) + 1, nextRevision)
-	});
-}
-function requireRevision(row, expectedRevision) {
-	if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0 || row.revision !== expectedRevision) throw new SkillError("SKILL_REVISION_CONFLICT", "skill revision changed");
-}
-function setSkillLibrary(repository, team, blueprint, input, expectedRevision, actor, resolvePath = (path) => path) {
-	blueprintVersion(blueprint);
-	const normalized = normalizeSkillLibraryInput(input, resolvePath);
-	return repository.transaction((tx) => {
-		const { row, state } = stateFor(tx, team, blueprint, resolvePath);
-		requireRevision(row, expectedRevision);
-		const old = libraryOf(state, normalized.id);
-		const nextSkills = normalized.skills.map((skill) => {
-			const previous = old?.skills.find((item) => item.name === skill.name);
-			return {
-				...skill,
-				revision: previous === void 0 ? 1 : previous.revision + 1
-			};
-		});
-		if (old !== void 0) {
-			const kept = new Set(nextSkills.map((skill) => skill.name));
-			for (const entry of old.skills) {
-				if (kept.has(entry.name)) continue;
-				if (Object.values(state.mounts).some((mounts) => mounts.some((mount) => mount.library === old.id && mount.name === entry.name))) throw new SkillError("SKILL_ENTRY_IN_USE", `skill is mounted: ${old.id}/${entry.name}`);
-			}
-		}
-		const library = {
-			id: normalized.id,
-			path: normalized.path,
-			digest: digest$1(normalized.path, nextSkills),
-			skills: nextSkills
-		};
-		const libraries = old === void 0 ? [...state.libraries, library] : state.libraries.map((item) => item.id === old.id ? library : item);
-		const nextRevision = row.revision + 1;
-		tx.change(row, encodeState(team, nextRevision, libraries, state.mounts), null);
-		appendAudit(tx, skillSubject(team), {
-			actor,
-			action: old === void 0 ? "library-add" : "library-update",
-			library: library.id,
-			revision: nextRevision
-		});
-		return { revision: nextRevision };
-	});
-}
-function removeSkillLibrary(repository, team, blueprint, libraryId, expectedRevision, actor) {
-	blueprintVersion(blueprint);
-	return repository.transaction((tx) => {
-		const { row, state } = stateFor(tx, team, blueprint, (path) => path);
-		requireRevision(row, expectedRevision);
-		if (libraryOf(state, libraryId) === void 0) throw new SkillError("SKILL_LIBRARY_INVALID", "unknown library");
-		if (Object.values(state.mounts).some((mounts) => mounts.some((mount) => mount.library === libraryId))) throw new SkillError("SKILL_ENTRY_IN_USE", "library has mounted skills");
-		const nextRevision = row.revision + 1;
-		tx.change(row, encodeState(team, nextRevision, state.libraries.filter((item) => item.id !== libraryId), state.mounts), null);
-		appendAudit(tx, skillSubject(team), {
-			actor,
-			action: "library-remove",
-			library: libraryId,
-			revision: nextRevision
-		});
-		return { revision: nextRevision };
-	});
-}
-function changeMemberSkill(repository, team, blueprint, member, templateId, input, expectedRevision, actor) {
-	blueprintVersion(blueprint);
-	return repository.transaction((tx) => {
-		const { row, state } = stateFor(tx, team, blueprint, (path) => path);
-		requireRevision(row, expectedRevision);
-		if (member !== templateId && !blueprint.data.members?.some((item) => isRecord$4(item) && item.templateId === templateId)) throw new SkillError("SKILL_FORBIDDEN", "unverified member template");
-		const policy = policyOf(blueprint, templateId);
-		const mounts = [...state.mounts[member] ?? []];
-		const at = mounts.findIndex((mount) => mount.library === input.library && mount.name === input.name);
-		if (input.action === "unmount") {
-			if (at < 0) throw new SkillError("SKILL_MOUNT_MISSING", "mount not found");
-			mounts.splice(at, 1);
-		} else {
-			const library = libraryOf(state, input.library);
-			const entry = entryOf(library, input.name);
-			if (library === void 0 || entry === void 0) throw new SkillError("SKILL_ENTRY_UNKNOWN", "skill is not registered in the runtime library");
-			if (!mountable(policy, input.library, input.name)) throw new SkillError(policyEntry(policy, input.library, input.name)?.availability === "disabled" ? "SKILL_ENTRY_DISABLED" : "SKILL_ENTRY_NOT_MOUNTABLE", "skill is not mountable for this template");
-			if (input.action === "mount" && at >= 0) throw new SkillError("SKILL_MOUNT_CONFLICT", "skill is already mounted");
-			if (input.action === "update" && at < 0) throw new SkillError("SKILL_MOUNT_MISSING", "mount not found");
-			if (mounts.some((mount, index) => index !== at && mount.name === input.name)) throw new SkillError("SKILL_MOUNT_CONFLICT", "another skill with this name is mounted");
-			const next = {
-				library: library.id,
-				name: entry.name,
-				hash: entry.hash,
-				path: library.path,
-				revision: entry.revision
-			};
-			if (at >= 0) mounts[at] = next;
-			else mounts.push(next);
-		}
-		const nextRevision = row.revision + 1;
-		const nextMounts = {
-			...state.mounts,
-			[member]: mounts
-		};
-		tx.change(row, encodeState(team, nextRevision, state.libraries, nextMounts), null);
-		appendAudit(tx, skillSubject(team), {
-			actor,
-			action: "member-skill-" + input.action,
-			member,
-			library: input.library,
-			name: input.name,
-			revision: nextRevision
-		});
-		return { revision: nextRevision };
-	});
-}
-function clearMemberMounts(tx, team, member, actor = { kind: "owner" }) {
-	const row = readStateRow(tx, team);
-	if (row === null) return;
-	const state = decodeState(row, team);
-	if (state.mounts[member] === void 0) return;
-	const mounts = { ...state.mounts };
-	delete mounts[member];
-	const nextRevision = row.revision + 1;
-	tx.change(row, encodeState(team, nextRevision, state.libraries, mounts), null);
-	appendAudit(tx, skillSubject(team), {
-		actor,
-		action: "member-dispose",
-		member,
-		revision: nextRevision
-	});
 }
 //#endregion
 //#region packages/runtime/src/application/work.ts
@@ -15657,10 +15741,12 @@ const MAX_SEQUENCE = MAX_SAFE - 1;
 const MAX_ID = 512;
 const MAX_OWNER = 512;
 const MAX_BODY = 65536;
-const MAX_DETAIL = 2048;
+const MAX_DETAIL$1 = 2048;
 const MAX_BATCH = 100;
 const MAX_QUERY = 1e3;
 const MAX_EVENTS = 1e3;
+const RECORD_BUDGET = 6291456;
+const TERMINAL_HISTORY_BYTES = 1048576;
 const MESSAGE_KEYS = [
 	"id",
 	"sequence",
@@ -15748,7 +15834,7 @@ function messageOf(raw, code, stored = false) {
 	if (!isPlain(raw) || !exact$4(raw, stored ? STORED_KEYS : MESSAGE_KEYS)) fail$6(code, "invalid message");
 	const { id, sequence, sender, recipient, body, status, detail } = raw;
 	if (!isMessageStatus(status)) fail$6(code, "invalid message status");
-	return makeMessage(str(id, code, MAX_ID), int(sequence, code, 1, MAX_SEQUENCE), str(sender, code, MAX_ID), str(recipient, code, MAX_ID), str(body, code, MAX_BODY), status, detail === null ? null : str(detail, code, MAX_DETAIL, true));
+	return makeMessage(str(id, code, MAX_ID), int(sequence, code, 1, MAX_SEQUENCE), str(sender, code, MAX_ID), str(recipient, code, MAX_ID), str(body, code, MAX_BODY), status, detail === null ? null : str(detail, code, MAX_DETAIL$1, true));
 }
 function claimOf$1(raw) {
 	if (!isPlain(raw) || !exact$4(raw, [
@@ -15781,7 +15867,7 @@ function outcomeOf(raw) {
 	], ["detail"])) fail$6(INVALID_INPUT, "invalid outcome");
 	const status = raw.status;
 	if (status !== "delivered" && status !== "failed" && status !== "unknown") fail$6(INVALID_INPUT, "invalid outcome status");
-	const detail = raw.detail === void 0 ? null : str(raw.detail, INVALID_INPUT, MAX_DETAIL, true);
+	const detail = raw.detail === void 0 ? null : str(raw.detail, INVALID_INPUT, MAX_DETAIL$1, true);
 	return Object.freeze({
 		id: str(raw.id, INVALID_INPUT, MAX_ID),
 		claimId: str(raw.claimId, INVALID_INPUT, MAX_ID),
@@ -15952,9 +16038,71 @@ function load(tx, subject, team) {
 		state
 	};
 }
+const encodedBytes = (value) => Buffer.byteLength(JSON.stringify(value), "utf8");
+function compactState(state) {
+	let changed = false;
+	const queues = state.queues.map((queue) => {
+		const terminal = queue.head;
+		if (terminal === 0) return queue;
+		let keep = 0, bytes = 0;
+		for (let index = terminal - 1; index >= 0; index -= 1) {
+			const message = queue.messages[index];
+			if (message === void 0) break;
+			const size = encodedBytes(message);
+			if (keep > 0 && bytes + size > TERMINAL_HISTORY_BYTES) break;
+			bytes += size;
+			keep += 1;
+		}
+		if (keep === terminal) return queue;
+		changed = true;
+		const retained = queue.messages.slice(terminal - keep, terminal);
+		const tail = queue.messages.slice(terminal);
+		return Object.freeze({
+			recipient: queue.recipient,
+			head: keep,
+			messages: Object.freeze(retained.concat(tail))
+		});
+	});
+	const ids = /* @__PURE__ */ new Set();
+	for (const queue of queues) for (const message of queue.messages) ids.add(message.id);
+	const claims = {};
+	for (const [key, record] of Object.entries(state.claims)) {
+		if (record.ids.every((id) => ids.has(id))) {
+			claims[key] = record;
+			continue;
+		}
+		changed = true;
+		claims[key] = Object.freeze({
+			...record,
+			ids: Object.freeze(record.ids.filter((id) => ids.has(id)))
+		});
+	}
+	if (!changed) return state;
+	return Object.freeze({
+		version: 2,
+		team: state.team,
+		nextSequence: state.nextSequence,
+		nextFence: state.nextFence,
+		queues: Object.freeze(queues),
+		claims: Object.freeze(claims)
+	});
+}
+function fit(state) {
+	if (encodedBytes(state) <= RECORD_BUDGET) return state;
+	const compacted = compactState(state);
+	if (compacted === state) return state;
+	readState(compacted);
+	return compacted;
+}
 function save(tx, subject, row, state) {
-	if (row === null) tx.create(subject, state);
-	else tx.change(row, state, null);
+	const next = fit(state);
+	try {
+		if (row === null) tx.create(subject, next);
+		else tx.change(row, next, null);
+	} catch (error) {
+		if (error instanceof Error && error.message.startsWith("Data too large")) fail$6(LIMIT_REACHED, "mailbox record size limit reached: " + subject);
+		throw error;
+	}
 }
 function messagesByIds(state, ids) {
 	return Object.freeze(ids.map((id) => {
@@ -19873,6 +20021,44 @@ function openChain(names) {
 		throw error;
 	}
 }
+function openPublishParents(names, validate, validateParent) {
+	let current = checkedOpen("/", true);
+	const identities = [current.stat];
+	let prefix = "";
+	try {
+		for (const name of names) {
+			const parent = current.fd;
+			prefix += "/" + name;
+			let missing = false;
+			try {
+				inspectPath(at(parent, name));
+			} catch (error) {
+				if (errno(error) === "ENOENT") missing = true;
+				else fail$4();
+			}
+			if (missing) {
+				guard(validate);
+				if (validateParent?.(prefix) !== true) fail$4();
+				try {
+					mkdirSync(at(parent, name), { mode: 493 });
+				} catch (error) {
+					if (errno(error) !== "EEXIST") fail$4();
+				}
+				guard(validate);
+			}
+			current = checkedOpen(at(parent, name), true);
+			closeSync(parent);
+			identities.push(current.stat);
+		}
+		return {
+			fd: current.fd,
+			identities
+		};
+	} catch (error) {
+		closeSafe(current.fd);
+		throw error;
+	}
+}
 function sameIdentities(expected, actual) {
 	return expected.length === actual.length && expected.every((item, index) => {
 		const other = actual[index];
@@ -19981,13 +20167,13 @@ function verifyStaged(fd, path, identity, data, observed) {
 		closeSync(reader);
 	}
 }
-function publishNewFile(path, data, validate) {
+function publishNewFile(path, data, validate, validateParent) {
 	let parentFd, tempFd, temp, published = false, confirmed = false;
 	let finalVersion;
 	try {
 		const parts = parse(path), name = parts[parts.length - 1];
 		if (!name) fail$4();
-		const parents = parts.slice(0, -1), chain = openChain(parents), parent = chain.fd;
+		const parents = parts.slice(0, -1), chain = openPublishParents(parents, validate, validateParent), parent = chain.fd;
 		parentFd = parent;
 		guard(validate);
 		absent(parent, name);
@@ -20114,21 +20300,25 @@ function publishExistingFile(path, data, validate, expectedVersion) {
 	if (failed || closeFailed || finalVersion === void 0) throw new PublishFailure(effect);
 	return finalVersion;
 }
-function publishBound(path, content, mode, validate, expectedVersion) {
+function publishBound(path, content, mode, validate, expectedVersion, validateParent) {
 	if (typeof path !== "string" || typeof content !== "string" || typeof validate !== "function" || content.length > MAX_BYTES$1) throw new PublishFailure();
 	if (expectedVersion !== void 0 && (typeof expectedVersion !== "string" || mode !== "overwrite")) throw new PublishFailure();
 	const data = Buffer.from(content, "utf8");
 	if (data.length > MAX_BYTES$1) throw new PublishFailure();
 	if (mode === "overwrite") return publishExistingFile(path, data, validate, expectedVersion);
 	if (mode !== "create") throw new PublishFailure();
-	return publishNewFile(path, data, validate);
+	return publishNewFile(path, data, validate, validateParent);
 }
-function publishBoundFile(path, content, mode, validate) {
-	publishBound(path, content, mode, validate);
+function publishBoundFile(path, content, mode, validate, validateParent) {
+	publishBound(path, content, mode, validate, void 0, validateParent);
 }
-function publishBoundFileVersioned(path, content, mode, validate, expectedVersion) {
+function publishBoundFileVersioned(path, content, mode, validate, expectedVersion, validateParent) {
 	if (mode !== "create" && mode !== "overwrite") throw new PublishFailure();
-	return publishBound(path, content, mode, validate, expectedVersion);
+	return publishBound(path, content, mode, validate, expectedVersion, validateParent);
+}
+/** Ensure an authorized directory root and its missing parents exist as real directories. */
+function ensureDirectory(path, validate, validateParent) {
+	closeSafe(openPublishParents(parse(path), validate, validateParent).fd);
 }
 function readText(fd) {
 	const before = inspectFd(fd);
@@ -22319,17 +22509,19 @@ function openSession(binding, snapshot, services) {
 		const admission = authorizeFile(fields, "write", REASON.publishDenied, REASON.publishAsk, REASON.publishFailed);
 		if (!("path" in admission)) return admission;
 		if (mode === "replace") return refuse$1(REASON.publishFailed);
-		const validate = () => !closed && !halted && admission.deadline > Date.now() && decide(snapshot, {
+		const validateParent = (candidate) => !closed && !halted && admission.deadline > Date.now() && decide(snapshot, {
 			context,
 			key: admission.key,
 			effects: [{
 				effect: "write",
-				target: admission.path
+				target: candidate
 			}]
 		}).verdict === "allow";
+		const validate = () => validateParent(admission.path);
 		return {
 			path: admission.path,
 			validate,
+			validateParent,
 			content,
 			mode
 		};
@@ -22344,7 +22536,7 @@ function openSession(binding, snapshot, services) {
 			if (typeof content !== "string" || mode !== "create" && mode !== "replace" && mode !== "overwrite") return refuse$1(REASON.malformed);
 			const prepared = authorizePublish(fields, content, mode);
 			if ("ok" in prepared) return prepared;
-			publishBoundFile(prepared.path, prepared.content, prepared.mode, prepared.validate);
+			publishBoundFile(prepared.path, prepared.content, prepared.mode, prepared.validate, prepared.validateParent);
 			return {
 				ok: true,
 				value: ""
@@ -22368,7 +22560,7 @@ function openSession(binding, snapshot, services) {
 			return {
 				ok: true,
 				value: "",
-				version: publishBoundFileVersioned(prepared.path, prepared.content, prepared.mode, prepared.validate, expectedVersion)
+				version: publishBoundFileVersioned(prepared.path, prepared.content, prepared.mode, prepared.validate, expectedVersion, prepared.validateParent)
 			};
 		} catch (error) {
 			return publishFailure(error);
@@ -25962,7 +26154,7 @@ function bounded(value) {
 	const trimmed = value.trim();
 	return trimmed.length > MAX_REASON ? trimmed.slice(0, MAX_REASON) : trimmed;
 }
-function detail$1(error, fallback) {
+function detail$2(error, fallback) {
 	return bounded(error instanceof Error && error.message.trim().length > 0 ? error.message : fallback);
 }
 function withCleanup(reason, cleanup) {
@@ -25991,7 +26183,7 @@ async function invoke(step, action) {
 	} catch (error) {
 		return {
 			status: "unknown",
-			reason: detail$1(error, `${step} failed`)
+			reason: detail$2(error, `${step} failed`)
 		};
 	}
 }
@@ -26120,7 +26312,7 @@ async function closeChecked(gate, revision, generation) {
 	} catch (error) {
 		return {
 			status: "unknown",
-			reason: detail$1(error, "runtime state is unavailable after close")
+			reason: detail$2(error, "runtime state is unavailable after close")
 		};
 	}
 	return { status: "ok" };
@@ -26132,7 +26324,7 @@ async function proveEmpty(gate, revision) {
 	} catch (error) {
 		return {
 			status: "unknown",
-			reason: detail$1(error, "runtime state is unavailable")
+			reason: detail$2(error, "runtime state is unavailable")
 		};
 	}
 	if (active !== null) return {
@@ -26148,7 +26340,7 @@ async function stopOwned(gate, lease) {
 	} catch (error) {
 		return {
 			status: "unknown",
-			reason: detail$1(error, "runtime state is unavailable")
+			reason: detail$2(error, "runtime state is unavailable")
 		};
 	}
 	if (active === null) return proveEmpty(gate, lease.value.policyRevision);
@@ -26170,7 +26362,7 @@ async function stopPrevious(gate, previous) {
 	} catch (error) {
 		return {
 			status: "unknown",
-			reason: detail$1(error, "runtime state is unavailable while checking the previous activation")
+			reason: detail$2(error, "runtime state is unavailable while checking the previous activation")
 		};
 	}
 	if (active !== previous.generation) return { status: "ok" };
@@ -26286,7 +26478,7 @@ function allocate(gate, row, expected) {
 	} catch (error) {
 		return {
 			status: "failed",
-			reason: detail$1(error, "activation generation reservation failed")
+			reason: detail$2(error, "activation generation reservation failed")
 		};
 	}
 }
@@ -26302,7 +26494,7 @@ function applyPending(gate, row, generation) {
 		});
 		return null;
 	} catch (error) {
-		return detail$1(error, "permission apply was not confirmed");
+		return detail$2(error, "permission apply was not confirmed");
 	}
 }
 function applyArchive(gate, row, expected) {
@@ -26317,7 +26509,7 @@ function applyArchive(gate, row, expected) {
 		});
 		return null;
 	} catch (error) {
-		return detail$1(error, "permission archive was not confirmed");
+		return detail$2(error, "permission archive was not confirmed");
 	}
 }
 function readyForActivation(gate, row, generation, applied) {
@@ -26329,7 +26521,7 @@ function readyForActivation(gate, row, generation, applied) {
 			return current !== null && usable(gate, current, row.revision) && readyMatches(gate, current, row, applied);
 		}) ? null : "activation lease or permission revision changed before activation";
 	} catch (error) {
-		return detail$1(error, "activation verification failed");
+		return detail$2(error, "activation verification failed");
 	}
 }
 async function activateReserved(gate, row, apply, accepted, generation) {
@@ -26361,7 +26553,7 @@ async function activateReserved(gate, row, apply, accepted, generation) {
 		running = gate.runtime.active();
 	} catch (error) {
 		const cleanup = await closeChecked(gate, row.revision, generation);
-		return paused(gate, accepted, row.revision, generation, true, withCleanup(detail$1(error, "runtime state is unavailable before activation"), cleanup));
+		return paused(gate, accepted, row.revision, generation, true, withCleanup(detail$2(error, "runtime state is unavailable before activation"), cleanup));
 	}
 	if (running !== null) {
 		const cleanup = await closeChecked(gate, row.revision, generation);
@@ -26377,7 +26569,7 @@ async function activateReserved(gate, row, apply, accepted, generation) {
 	} catch (error) {
 		activated = {
 			status: "unknown",
-			reason: detail$1(error, "activate failed")
+			reason: detail$2(error, "activate failed")
 		};
 	}
 	if (activated.status !== "ok") {
@@ -26391,7 +26583,7 @@ async function activateReserved(gate, row, apply, accepted, generation) {
 	try {
 		current = gate.runtime.active();
 	} catch (error) {
-		activeError = detail$1(error, "runtime state is unavailable after activation");
+		activeError = detail$2(error, "runtime state is unavailable after activation");
 	}
 	if (lost !== null || activeError !== null || current !== generation) {
 		const cleanup = await closeChecked(gate, row.revision, generation);
@@ -26514,7 +26706,7 @@ async function replacePermission(gate, raw) {
 		} catch (error) {
 			reset(gate);
 			const cleanup = await closeChecked(gate, state.revision, state.generation);
-			return paused(gate, false, null, state.generation, true, withCleanup(detail$1(error, "revocation intent was not recorded"), cleanup));
+			return paused(gate, false, null, state.generation, true, withCleanup(detail$2(error, "revocation intent was not recorded"), cleanup));
 		}
 		if (result.kind === "refused") return {
 			status: "refused",
@@ -26565,7 +26757,7 @@ async function recoverPermission(gate) {
 			});
 		} catch (error) {
 			const cleanup = await stopPrevious(gate, previous);
-			const reason = withCleanup(detail$1(error, "permission state could not be read"), cleanup);
+			const reason = withCleanup(detail$2(error, "permission state could not be read"), cleanup);
 			return paused(gate, false, previous?.revision ?? null, previous?.generation ?? null, true, reason);
 		}
 		if (snapshot.kind === "binding") return paused(gate, false, null, null, true, withCleanup("stored actor binding does not match", await stopPrevious(gate, previous)));
@@ -27524,7 +27716,7 @@ const unsure = (reason) => ({
 	reason
 });
 const positive = (value) => typeof value === "number" && Number.isSafeInteger(value) && value > 0;
-const detail = (error, fallback) => error instanceof Error && error.message.trim() ? error.message : fallback;
+const detail$1 = (error, fallback) => error instanceof Error && error.message.trim() ? error.message : fallback;
 const fields$1 = (value) => typeof value === "object" && value !== null ? value : null;
 function validTarget(value, allowNull) {
 	const input = fields$1(value);
@@ -27568,7 +27760,7 @@ function createPermissionLifetime(injected) {
 		current = attempt;
 		const reject = (error) => settle({
 			status: "failed",
-			reason: detail(error, "activation preparation failed")
+			reason: detail$1(error, "activation preparation failed")
 		});
 		try {
 			factory(input, () => isCurrent(token)).then((value) => {
@@ -27595,7 +27787,7 @@ function createPermissionLifetime(injected) {
 					await outcome.handle.stop();
 				} catch (error) {
 					attempt.stop = null;
-					return unsure(detail(error, "activation stop failed"));
+					return unsure(detail$1(error, "activation stop failed"));
 				}
 			}
 			drop(attempt);
@@ -27742,6 +27934,14 @@ function createSessionAccess(options) {
 		const binding = teamBinding(scope, input);
 		try {
 			if (!valid()) throw new Error("stale activation");
+			const workspace = binding.snapshot.context.workspace;
+			const writeRoots = /* @__PURE__ */ new Set();
+			for (const tool of binding.snapshot.tools) {
+				if (tool.capability.executor !== "process" && tool.capability.executor !== "terminal") continue;
+				for (const region of tool.write) if (region.root !== workspace && coversPath(workspace, region.root)) writeRoots.add(region.root);
+			}
+			for (const root of writeRoots) ensureDirectory(root, valid, (candidate) => coversPath(workspace, candidate) && coversPath(candidate, root));
+			if (!valid()) throw new Error("retired during write-root setup");
 			if (link.role === "member" && scope.externalTools !== void 0 && scope.externalTools.length > 0) {
 				await mountControlledExternalTools(host, agent, scope.blueprint, scope.externalTools, new Set((binding.declaredTools ?? []).map((tool) => tool.name)));
 				if (!valid()) throw new Error("retired during tool mount");
@@ -27919,11 +28119,28 @@ function isRecord$1(value) {
 	const proto = Object.getPrototypeOf(value);
 	return proto === Object.prototype || proto === null;
 }
+function safeReason(value) {
+	const text = value.replace(/[\u0000-\u001f\u007f-\u009f]+/g, " ").replace(/\s+/g, " ").trim();
+	return text.length <= 300 ? text : text.slice(0, 299) + "…";
+}
+function parseReason(error, fallback) {
+	try {
+		if (error instanceof Error && typeof error.message === "string") return safeReason(error.message);
+		if (typeof error === "string") return safeReason(error);
+	} catch {}
+	return fallback;
+}
 function parseSkill(text, expectedName) {
 	const lines = text.replace(/\r\n?/g, "\n").split("\n");
-	if (lines[0] !== "---") return void 0;
+	if (lines[0] !== "---") return {
+		ok: false,
+		reason: "SKILL.md must start with YAML frontmatter (\"---\")"
+	};
 	const close = lines.indexOf("---", 1);
-	if (close < 0) return void 0;
+	if (close < 0) return {
+		ok: false,
+		reason: "YAML frontmatter is missing its closing \"---\""
+	};
 	let document;
 	try {
 		document = parseDocument(lines.slice(1, close).join("\n"), {
@@ -27931,59 +28148,101 @@ function parseSkill(text, expectedName) {
 			uniqueKeys: true,
 			merge: false
 		});
-	} catch {
-		return;
+	} catch (error) {
+		return {
+			ok: false,
+			reason: `invalid YAML frontmatter: ${parseReason(error, "parse failed")}`
+		};
 	}
-	if (document.errors.length > 0) return void 0;
+	const first = document.errors[0];
+	if (first !== void 0) return {
+		ok: false,
+		reason: `invalid YAML frontmatter: ${safeReason(first.message)}`
+	};
 	let fields;
 	try {
 		fields = document.toJS({ maxAliasCount: 0 });
-	} catch {
-		return;
+	} catch (error) {
+		return {
+			ok: false,
+			reason: `invalid YAML frontmatter: ${parseReason(error, "decode failed")}`
+		};
 	}
-	if (!isRecord$1(fields)) return void 0;
-	if (fields.name !== expectedName) return void 0;
-	if (typeof fields.description !== "string" || fields.description.length === 0) return void 0;
-	if (fields.whenToUse !== void 0 && typeof fields.whenToUse !== "string") return void 0;
+	if (!isRecord$1(fields)) return {
+		ok: false,
+		reason: "frontmatter must be a YAML mapping"
+	};
+	if (fields.name !== expectedName) return {
+		ok: false,
+		reason: `frontmatter name ${JSON.stringify(fields.name)} must equal directory name ${JSON.stringify(expectedName)}`
+	};
+	if (typeof fields.description !== "string" || fields.description.length === 0) return {
+		ok: false,
+		reason: "frontmatter description must be a non-empty string"
+	};
+	if (fields.whenToUse !== void 0 && typeof fields.whenToUse !== "string") return {
+		ok: false,
+		reason: "frontmatter whenToUse must be a string when present"
+	};
 	const disable = fields["disable-model-invocation"];
 	const user = fields["user-invocable"];
-	if (disable !== void 0 && typeof disable !== "boolean") return void 0;
-	if (user !== void 0 && typeof user !== "boolean") return void 0;
+	if (disable !== void 0 && typeof disable !== "boolean") return {
+		ok: false,
+		reason: "frontmatter disable-model-invocation must be a boolean when present"
+	};
+	if (user !== void 0 && typeof user !== "boolean") return {
+		ok: false,
+		reason: "frontmatter user-invocable must be a boolean when present"
+	};
 	const invocation = Object.freeze({
 		modelInvocable: disable !== true,
 		userInvocable: user !== false
 	});
 	return {
-		name: expectedName,
-		description: fields.description,
-		...fields.whenToUse === void 0 ? {} : { whenToUse: fields.whenToUse },
-		invocation,
-		content: lines.slice(close + 1).join("\n")
+		ok: true,
+		parsed: {
+			name: expectedName,
+			description: fields.description,
+			...fields.whenToUse === void 0 ? {} : { whenToUse: fields.whenToUse },
+			invocation,
+			content: lines.slice(close + 1).join("\n")
+		}
 	};
 }
 async function readSkill(mount) {
+	const failed = (kind, reason) => ({
+		ok: false,
+		failure: Object.freeze({
+			library: mount.library,
+			skill: mount.name,
+			kind,
+			reason: safeReason(reason)
+		})
+	});
 	let root;
 	try {
 		root = await realpath(mount.path);
 	} catch {
-		return;
+		return failed("missing_file", "skill library directory is missing or inaccessible");
 	}
 	const directory = join(root, mount.name);
 	const file = join(directory, "SKILL.md");
 	try {
 		const dir = await lstat(directory);
-		if (!dir.isDirectory() || dir.isSymbolicLink()) return void 0;
+		if (!dir.isDirectory() || dir.isSymbolicLink()) return failed("missing_file", "skill directory is missing or is not a real directory");
 		const info = await lstat(file);
-		if (!info.isFile() || info.isSymbolicLink() || info.size > MAX_BYTES) return void 0;
+		if (!info.isFile() || info.isSymbolicLink() || info.size > MAX_BYTES) return failed("missing_file", "SKILL.md is missing, is not a regular file, or exceeds 1 MiB");
 		const actual = await realpath(file);
-		if (!actual.startsWith(root + sep)) return void 0;
+		if (!actual.startsWith(root + sep)) return failed("missing_file", "SKILL.md resolves outside the skill library");
 		const bytes = await readFile(actual);
-		if (bytes.byteLength > MAX_BYTES) return void 0;
-		if ("sha256:" + createHash("sha256").update(bytes).digest("hex") !== mount.hash) return void 0;
+		if (bytes.byteLength > MAX_BYTES) return failed("missing_file", "SKILL.md exceeds 1 MiB");
+		const digest = "sha256:" + createHash("sha256").update(bytes).digest("hex");
+		if (digest !== mount.hash) return failed("hash_mismatch", `sha256 mismatch: expected ${mount.hash}, got ${digest}`);
 		const parsed = parseSkill(bytes.toString("utf8"), mount.name);
-		if (parsed === void 0) return void 0;
+		if (!parsed.ok) return failed("frontmatter_invalid", parsed.reason);
 		return {
-			parsed,
+			ok: true,
+			parsed: parsed.parsed,
 			file: actual,
 			locator: {
 				path: actual,
@@ -27992,7 +28251,7 @@ async function readSkill(mount) {
 			}
 		};
 	} catch {
-		return;
+		return failed("missing_file", "SKILL.md is missing or unreadable");
 	}
 }
 function summaryOf(parsed, locator) {
@@ -28009,13 +28268,28 @@ function summaryOf(parsed, locator) {
 }
 async function verifySkillLibrary(input, resolvePath = (path) => path) {
 	const normalized = normalizeSkillLibraryInput(input, resolvePath);
-	for (const entry of normalized.skills) if (await readSkill({
-		library: normalized.id,
-		name: entry.name,
-		hash: entry.hash,
-		path: normalized.path,
-		revision: 1
-	}) === void 0) throw new SkillError("SKILL_CONTENT_INVALID", `skill content unavailable: ${normalized.id}/${entry.name}`);
+	const failures = [];
+	for (const entry of normalized.skills) {
+		const found = await readSkill({
+			library: normalized.id,
+			name: entry.name,
+			hash: entry.hash,
+			path: normalized.path,
+			revision: 1
+		});
+		if (!found.ok) failures.push(found.failure);
+	}
+	if (failures.length > 0) throw new SkillContentError(failures);
+}
+async function verifySkillLibraries(libraries, resolvePath = (path) => path) {
+	const failures = [];
+	for (const library of libraries) try {
+		await verifySkillLibrary(library, resolvePath);
+	} catch (error) {
+		if (error instanceof SkillContentError) failures.push(...error.failures);
+		else throw error;
+	}
+	if (failures.length > 0) throw new SkillContentError(failures);
 }
 function createSkillBinding(getOperations) {
 	const listeners = /* @__PURE__ */ new Set();
@@ -28047,7 +28321,7 @@ function createSkillBinding(getOperations) {
 			const result = [];
 			for (const mount of await mountsFor(agent)) {
 				const skill = await readSkill(mount);
-				if (skill === void 0) continue;
+				if (!skill.ok) continue;
 				result.push(summaryOf(skill.parsed, skill.locator));
 			}
 			return result;
@@ -28057,7 +28331,7 @@ function createSkillBinding(getOperations) {
 			const mount = (await mountsFor(agent)).find((item) => item.name === locator.name && item.hash === locator.hash);
 			if (mount === void 0) return void 0;
 			const skill = await readSkill(mount);
-			if (skill === void 0 || skill.file !== locator.path) return void 0;
+			if (!skill.ok || skill.file !== locator.path) return void 0;
 			return {
 				...summaryOf(skill.parsed, skill.locator),
 				content: skill.parsed.content,
@@ -28779,6 +29053,62 @@ function teamDashboard(host, runtime, record, signals, sessions, previous = []) 
 	};
 }
 //#endregion
+//#region packages/runtime/src/composition/agent-errors.ts
+const MAX_DETAIL = 32e3;
+const MAX_MESSAGE = 600;
+const MAX_DEPTH = 6;
+function detail(value, parts, seen, depth, remaining) {
+	if (remaining.length <= 0 || depth > MAX_DEPTH) return;
+	if (typeof value === "string") {
+		const text = value.slice(0, remaining.length);
+		parts.push(text);
+		remaining.length -= text.length;
+		return;
+	}
+	if (typeof value !== "object" || value === null || seen.has(value)) return;
+	seen.add(value);
+	if (value instanceof Error) {
+		detail(value.message, parts, seen, depth + 1, remaining);
+		detail(Reflect.get(value, "code"), parts, seen, depth + 1, remaining);
+		detail(Reflect.get(value, "failure"), parts, seen, depth + 1, remaining);
+		if (value.cause !== void 0) detail(value.cause, parts, seen, depth + 1, remaining);
+		if (value instanceof AggregateError) for (const inner of value.errors) detail(inner, parts, seen, depth + 1, remaining);
+		return;
+	}
+	for (const key of [
+		"code",
+		"message",
+		"detail",
+		"failure",
+		"cause",
+		"error",
+		"errors"
+	]) {
+		let child;
+		try {
+			child = Reflect.get(value, key);
+		} catch {
+			continue;
+		}
+		if (child !== void 0) detail(child, parts, seen, depth + 1, remaining);
+	}
+}
+function compact(text) {
+	return text.replace(/[\u0000-\u001f\u007f\s]+/g, " ").trim();
+}
+function contextWindowFailure(error) {
+	const parts = [];
+	detail(error, parts, /* @__PURE__ */ new Set(), 0, { length: MAX_DETAIL });
+	const combined = compact(parts.join(" "));
+	if (combined.length === 0) return void 0;
+	const codeText = compact(parts.slice(0, 4).join(" "));
+	if (!/(?:^|\s)CONTEXT_WINDOW_EXCEEDED(?:\s|$)/.test(parts.join(" ")) && !/\bcontext[\s_-]*(?:length|window)[\s_-]*(?:exceeded?|overflow)/i.test(codeText) && !isContextWindowExceededError(combined)) return void 0;
+	return Object.freeze({
+		code: "CONTEXT_WINDOW_EXCEEDED",
+		message: combined.slice(0, MAX_MESSAGE)
+	});
+}
+//#endregion
 //#region packages/runtime/src/composition/session-pool.ts
 function sessionPool() {
 	const sessions = /* @__PURE__ */ new Map();
@@ -28847,6 +29177,7 @@ function createTeamSpace(host, runtime, definitions) {
 	const samples = /* @__PURE__ */ new Map();
 	const opening = /* @__PURE__ */ new Map();
 	const inFlight = /* @__PURE__ */ new Set();
+	const observedAgents = /* @__PURE__ */ new WeakSet();
 	function check(current) {
 		if (closed || !current()) throw new Error("Team operation cancelled");
 	}
@@ -28855,6 +29186,22 @@ function createTeamSpace(host, runtime, definitions) {
 			await access.settled();
 			check(current);
 		}
+	}
+	function observeAgent(agent) {
+		if (observedAgents.has(agent)) return;
+		observedAgents.add(agent);
+		let stop;
+		try {
+			stop = agent.ctx.on("agent/error", (payload) => {
+				if (!isRecord$8(payload) || payload.agent !== agent || !Object.hasOwn(payload, "error")) return;
+				track(() => agentError(agent, payload.error)).catch(() => void 0);
+			});
+		} catch {
+			return;
+		}
+		if (typeof stop === "function") agent.ctx.effect(() => () => {
+			Reflect.apply(stop, void 0, []);
+		});
 	}
 	function track(task) {
 		if (closed) return Promise.reject(/* @__PURE__ */ new Error("Team is stopped"));
@@ -28931,10 +29278,12 @@ function createTeamSpace(host, runtime, definitions) {
 			await preflightExternalToolSources(host, record.blueprint, externalTools);
 			check(current);
 		}
+		observeAgent(managed.agent);
 		const session = prepareSession(host, runtime, signals, record, link, managed, definitions, present);
 		pool.retain(id, session.stop);
 		if (!session.channel.team()) throw new Error("Team is not current");
-		if ((await session.access.recover()).status !== "applied" || !session.access.ready()) throw new Error("Team session permissions unavailable");
+		const result = await session.access.recover();
+		if (result.status !== "applied" || !session.access.ready()) throw new Error("Team session permissions unavailable" + ("reason" in result && typeof result.reason === "string" && result.reason.trim() ? `: ${result.reason}` : ""));
 		if (!present() || !current()) throw new Error("Team activation cancelled");
 		pool.publish(session);
 		return session;
@@ -29003,7 +29352,7 @@ function createTeamSpace(host, runtime, definitions) {
 		const decoded = decodeBlueprint(source);
 		if (decoded.version >= 8) {
 			const libraries = decoded.data.skillLibraries;
-			if (Array.isArray(libraries)) for (const library of libraries) await verifySkillLibrary(library, skillPath);
+			if (Array.isArray(libraries)) await verifySkillLibraries(libraries, skillPath);
 		}
 		const leader = plan.preview.templates.find((t) => t.role === "leader");
 		if (!leader || summary.digest !== digest) throw new Error("Team preview changed");
@@ -29043,22 +29392,23 @@ function createTeamSpace(host, runtime, definitions) {
 	}
 	async function hire(leader, template, current, revision) {
 		const { entry } = leader.record;
-		const present = () => current() && sessions.get(entry.leaderSessionId) === leader && host.agents.get(entry.leaderSessionId) === leader.agent;
+		const stable = () => sessions.get(entry.leaderSessionId) === leader && host.agents.get(entry.leaderSessionId) === leader.agent;
+		const present = () => !closed && current() && stable();
 		const valid = () => present() && leader.access.ready();
 		check(valid);
 		const { record, signals } = await locate(entry, valid);
 		if (revision !== void 0 && record.state.revision !== revision || !availableSeats(record, template)) throw new Error("TEAM_MEMBERS_CHANGED");
 		const plan = await planTeam(host, record.blueprint.source, record.plan);
 		check(valid);
-		if (record.blueprint.version >= 8) for (const requirement of initialMemberSkillEntries(record.blueprint, template, skillPath)) {
-			await verifySkillLibrary({
+		if (record.blueprint.version >= 8) {
+			await verifySkillLibraries(initialMemberSkillEntries(record.blueprint, template, skillPath).map((requirement) => ({
 				id: requirement.library,
 				path: requirement.path,
 				skills: [{
 					name: requirement.name,
 					hash: requirement.hash
 				}]
-			}, skillPath);
+			})), skillPath);
 			check(valid);
 		}
 		const sessionId = randomUUID();
@@ -29074,7 +29424,7 @@ function createTeamSpace(host, runtime, definitions) {
 			check(valid);
 			runtime.startTask(sessionId, "new-team");
 			const link = recordMember(signals.repository, record, sessionId, template, {
-				current: () => !closed && present() && host.agents.get(sessionId) === managed.agent,
+				current: () => !closed && stable() && host.agents.get(sessionId) === managed.agent,
 				admit: (tx) => leader.access.permissions.admitIn(tx) !== null,
 				wasJustCreated: (id) => id === sessionId
 			});
@@ -29188,6 +29538,68 @@ function createTeamSpace(host, runtime, definitions) {
 		const result = changeMemberSkill(signals.repository, target.team, record.blueprint, input.member, template, input, expectedRevision, actor);
 		runtime.skillBinding?.notify();
 		return result;
+	}
+	function failureCode(error) {
+		if (typeof error !== "object" || error === null) return void 0;
+		try {
+			const code = Reflect.get(error, "code");
+			return typeof code === "string" ? code : void 0;
+		} catch {
+			return;
+		}
+	}
+	async function agentError(agent, error) {
+		const failure = contextWindowFailure(error);
+		if (!failure) return;
+		const active = [...sessions.values()].find((session) => session.agent === agent);
+		if (!active || active.channel.binding.role !== "member") return;
+		const binding = active.channel.binding;
+		const leader = active.record.leader;
+		const work = createWorkService(active.signals.repository, leader, { current: () => !closed });
+		let settled;
+		let idle = false;
+		for (let attempt = 0; attempt < 3 && !closed; attempt++) {
+			const state = work.get();
+			if (!state) return;
+			const member = state.members.find((item) => item.id === binding.member);
+			if (!member) return;
+			if (member.status !== "RUNNING" || member.active === void 0) {
+				idle = true;
+				break;
+			}
+			try {
+				work.evolve({
+					kind: "finish",
+					id: binding.member,
+					work: member.active,
+					commandId: "context-exhausted:" + randomUUID(),
+					expectedRevision: state.revision,
+					result: {
+						failed: true,
+						code: failure.code,
+						message: failure.message,
+						member: binding.member,
+						work: member.active
+					}
+				});
+				settled = { work: member.active };
+				break;
+			} catch (cause) {
+				const code = failureCode(cause);
+				if (code === "STALE_REVISION") continue;
+				if (code === "WORK_NOT_ACTIVE" || code === "INVALID_TRANSITION" || code === "MEMBER_NOT_FOUND" || code === "FORBIDDEN") return;
+				throw cause;
+			}
+		}
+		if (settled === void 0 && !idle) return;
+		const detail = settled === void 0 ? "No assigned work was active." : `Active work ${settled.work} was closed with an error result.`;
+		try {
+			active.channel.messages.submit({
+				id: "context-exhausted:" + randomUUID(),
+				recipient: leader.member,
+				body: `Member ${binding.member} stopped: model context window exceeded. ${detail} Archive this member and use a replacement before retrying. ` + failure.message
+			});
+		} catch {}
 	}
 	async function stop() {
 		closed = true;

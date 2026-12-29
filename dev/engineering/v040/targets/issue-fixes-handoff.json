@@ -1,0 +1,32 @@
+{
+  "round": "alpha.12 issue fixes",
+  "node": "R7.12",
+  "target": "refs/heads/codex/v0.4.0-rebuild",
+  "base": "c29ccf50c695f65ee54be9da12a86edb9086f90d",
+  "planCommit": "a13719abd8840b27cb7585235418d85e3ba6682c",
+  "assignment": "9e722bc1e58bcc23fc5feb02907c97afb52b46f1",
+  "codeCommit": "2b14b37eeb29a5e28cba4518af98bce945e4902e",
+  "version": "0.4.0-alpha.12",
+  "issues": {
+    "1059": "8adbe46b0f11dc622a2c2b1136d4cad8d2dfd95b",
+    "1062": "4d76c8a21359df42dc1235326d7858bcd97f6d7c",
+    "1064": "d03cd63ab61b5846d633e876e62812470114e6d7",
+    "1066": "177b24f7c09a42fb9321b33245a8c0a91e9e7f6c",
+    "1074": "ace1df5e5f7311e4f23394a0169621cda52f0aa0",
+    "1075": "08e1cac1e6ba4dbcdca4684883167605ebbdf3e0",
+    "1076": "8008052a06ff28b25209a902cfac810fc8777b82",
+    "1079": "b37b87ad7106934fdeb6d3cd572990e05d157eea",
+    "1081": "946fd2976bb44988654b72bd1bbf0f2aa17d2e38"
+  },
+  "digests": {
+    "team": "a0964a7e01ba00ab36c0f3bc3f6a04b0d24a2506dfba3f7884ccae3b75a8541f",
+    "guard": "e7583d4f34203ee8c1338e033f24eb2f1b92384e0859dcaff0d55b36dcd64a05"
+  },
+  "distribution": "9c3dd900e111b3f0ddee03a0202f6c74b863209be586716bdb55c90572d4531b",
+  "notes": [
+    "两个产品的 dist 均在同一轮从当前源码重建：根 dist/ 与会话守卫包的 packages/session-guard/dist/。",
+    "版本保持 0.4.0-alpha.12：本轮只修复 alpha.12 线，不发布新标签、不移动旧标签。",
+    "架构门禁在本轮补齐了两处由重放引入的问题：#1076 的首个 YAML 错误改为显式空判定，#1081 不再从存储层导入记录上限，改由存储层自身的错误命名并由邮箱翻译为 Team 错误。",
+    "GitHub #1080 按外部 compute broker 缺陷关闭；#1075 按不再修复关闭，保留结算与 Leader 通知路径。"
+  ]
+}

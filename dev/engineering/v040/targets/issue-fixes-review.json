@@ -1,0 +1,94 @@
+{
+  "round": "alpha.12 issue fixes",
+  "node": "R7.12",
+  "target": "refs/heads/codex/v0.4.0-rebuild",
+  "base": "c29ccf50c695f65ee54be9da12a86edb9086f90d",
+  "planCommit": "a13719abd8840b27cb7585235418d85e3ba6682c",
+  "assignment": "9e722bc1e58bcc23fc5feb02907c97afb52b46f1",
+  "verified": "b38245a220af072896adcaa541b3d9d96afa67d4",
+  "supersedes": "8fa2cde8c009b62330147f7eb4243b7c89191880",
+  "verifier": "opencode-go/deepseek-v4.1-flash",
+  "verdict": "pass",
+  "independent": true,
+  "version": "0.4.0-alpha.12",
+  "corrections": [
+    "messages.ts no longer imports the storage layer: the mailbox compacts against its own 6 MiB budget and translates the storage Data too large error into the Team LIMIT_REACHED error.",
+    "skill-binding.ts reads the first YAML error through an explicit undefined check under noUncheckedIndexedAccess."
+  ],
+  "digests": {
+    "team": "a0964a7e01ba00ab36c0f3bc3f6a04b0d24a2506dfba3f7884ccae3b75a8541f",
+    "guard": "e7583d4f34203ee8c1338e033f24eb2f1b92384e0859dcaff0d55b36dcd64a05"
+  },
+  "distribution": "9c3dd900e111b3f0ddee03a0202f6c74b863209be586716bdb55c90572d4531b",
+  "suites": [
+    {
+      "command": "node --test tests/v040/collaboration/messages-compaction.test.ts tests/v040/host/issue-1059.test.mjs tests/v040/host/issue-1075.test.mjs tests/v040/host/issue-1076.test.mjs tests/v040/host/issue-1079.test.mjs tests/v040/team/issue-1062.test.mjs tests/v040/team/issue-1064.test.mjs tests/v040/team/issue-1066.test.mjs tests/v040/team/issue-1074.test.mjs",
+      "tests": 15,
+      "pass": 15,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "command": "node --test tests/v040/team/*.test.mjs",
+      "tests": 55,
+      "pass": 55,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "command": "node --test tests/v040/host/*.test.mjs",
+      "tests": 159,
+      "pass": 159,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "command": "node --test tests/v040/storage/*.test.mjs tests/v040/storage/*.test.ts",
+      "tests": 10,
+      "pass": 10,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "command": "node --test tests/v040/collaboration/*.test.mjs tests/v040/collaboration/*.test.ts",
+      "tests": 6,
+      "pass": 6,
+      "fail": 0,
+      "skipped": 0
+    }
+  ],
+  "gates": {
+    "architecture": "node --input-type=module -e \"import {inspect} from './scripts/v040/architecture.mjs'; inspect(null)\" exited 0",
+    "identity": {
+      "declared": 501,
+      "required": 501,
+      "deepEqual": true,
+      "emitStable": true
+    },
+    "build": "node scripts/v040/build.mjs --verify-git exited 0",
+    "docs": [
+      "verify-md-wrap 18 files",
+      "verify-doc-refs 839 files",
+      "verify-translation-pairing 3 pairs"
+    ]
+  },
+  "ownership": {
+    "paths": 11,
+    "changed": 37,
+    "unowned": []
+  },
+  "tags": [],
+  "boundaries": [
+    "#1059 only the successful hire path; stale or closed access and permission denial are not covered.",
+    "#1062 only the unexpected-tool diagnostic; duplicate, missing and unregistered branches are not asserted individually.",
+    "#1064 only the tool description text; user documents, skill text and the actual member Bash image content are not executed (this round only declared its host as rc31).",
+    "#1066 the missing-root success path and the symlink/file refusal are covered; edit, overwrite and concurrent symlink replacement are not.",
+    "#1074 missing-root success and symlink/file refusal are covered; activation failure reason propagation and CREATED residue cleanup have no assertions.",
+    "#1075 only the classifier and synchronous delegation; asynchronous or queued work, multiple members, STALE_REVISION retry and other provider texts are not covered.",
+    "#1076 only three kinds plus create, HTTP and UI; the 256 failure cap and other entry points are not covered.",
+    "#1079 only the no-work path; duplicate notification suppression and persistence across restart are not covered.",
+    "#1081 settled-history compaction and overflow rejection are covered; claim and fence preservation, queued and settled mixed compaction, and other record kinds are not.",
+    "The two corrections are covered by the architecture gate and the existing #1081 regression; they add no runtime assertions beyond the existing test scope."
+  ],
+  "report": "Verified b38245a220af072896adcaa541b3d9d96afa67d4\nVerdict: PASS\n\n1. 提交与范围：HEAD 为 `b38245a220af072896adcaa541b3d9d96afa67d4`，分支 `codex/v040-issue-fixes-integrated2-20261229`；`git status --short` 仅 `?? tests/deepseek-harness-rc31`；`git log --oneline c29ccf50c..HEAD` 共 13 个提交，依次为 assignment（9e722bc1e）、九个修复提交、重建（c52c2c8fb）、1064 测试声明（2b14b37ee）、handoff（b38245a22）；`git diff --name-only c29ccf50c..HEAD` 为 37 个文件、`git diff --stat` 为 37 files changed, 13675 insertions(+), 11547 deletions(-)；请求中“期望 38 个文件”与实际 37 个的差异已核实：相对上一候选 `8fa2cde8` 唯一被移出变更集的路径是 `packages/storage/src/index.ts`，因为修正 1 后 `messages.ts` 不再从 storage 导入 `RECORD_MAX_BYTES`，该导出不再需要；没有新增路径；handoff 的 `base = c29ccf50c695f65ee54be9da12a86edb9086f90d`、`planCommit = a13719abd8840b27cb7585235418d85e3ba6682c`、`assignment = 9e722bc1e58bcc23fc5feb02907c97afb52b46f1`、`codeCommit = 2b14b37eeb29a5e28cba4518af98bce945e4902e`，base、planCommit、assignment、codeCommit 与九个 issue 提交共 13 个引用全部存在且均为 HEAD 祖先（`missing = []`、`not-ancestor = []`）。\n\n2. 架构与严格类型检查门禁：执行 `node --input-type=module -e \"import {inspect} from './scripts/v040/architecture.mjs'; inspect(null); console.log('OK')\"` 输出 `OK`，退出码 0，无错误；两处修正已在源码确认：`packages/runtime/src/application/messages.ts` 仅导入 `./work.ts`、无 `@dsh-agent-team/storage` 导入（计数 0），使用自有 `RECORD_BUDGET = 6 * 1024 * 1024`，并在 `save` 中把 storage 的 `Data too large...` 错误翻译为 Team `LIMIT_REACHED`；`packages/runtime/src/composition/skill-binding.ts` 以 `const first = document.errors[0]; if (first !== undefined) ...` 做显式空判定。\n\n3. 场景身份：`git ls-tree -r --name-only HEAD -- tests/v040` 为 273 个文件；`declared` 501 条、`required-identity.json` 501 条，深比较一致；执行 `node scripts/v040/identity.mjs --emit` 输出 `Identities written for independent review: 501`、退出 0，`required-identity.json` 的 sha256 前后均为 `d537ba0a6359bbcc804d6c750855b73b387d4895e5d2b3b8a4838c452b7404ed`，`git status --short` 仍仅有未跟踪夹具，`git diff --name-only` 为空。\n\n4. 回归测试（`PATH=/home/armourpiercer/projects/dsh-agent-team/.artifacts/pnpm-shim:$PATH` 置于最前，Node v24.21.0）：聚焦 9 个 issue-fix 测试文件退出 0，tests 15 / pass 15 / fail 0 / skipped 0；`node --test tests/v040/team/*.test.mjs` 退出 0，tests 55 / pass 55 / fail 0 / skipped 0；`node --test tests/v040/host/*.test.mjs` 退出 0，tests 159 / pass 159 / fail 0 / skipped 0；`node --test tests/v040/storage/*.test.mjs tests/v040/storage/*.test.ts` 退出 0，tests 10 / pass 10 / fail 0 / skipped 0；`node --test tests/v040/collaboration/*.test.mjs tests/v040/collaboration/*.test.ts` 退出 0，tests 6 / pass 6 / fail 0 / skipped 0。\n\n5. 可复现构建：`node scripts/v040/build.mjs --verify-git` 退出 0；release-tree 摘要为 `9c3dd900e111b3f0ddee03a0202f6c74b863209be586716bdb55c90572d4531b`，与请求期望及 handoff 的 `distribution` 一致；另直接调用 `scripts/v040/release-content.mjs` 的 `verifyReleaseTree('.', 'b38245a22...', {team, guard})` 计算产品摘要为 team `a0964a7e01ba00ab36c0f3bc3f6a04b0d24a2506dfba3f7884ccae3b75a8541f`、guard `e7583d4f34203ee8c1338e033f24eb2f1b92384e0859dcaff0d55b36dcd64a05`，与 handoff 完全一致；本次 build 输出的压缩包哈希分别为 team `f9d28e3ebb7713d83ab68526733146659dab378d957c5a0a9f633e0fc06d247e`、guard `a5c38df1044d0cea13ffc2250a1631cfcab5326452ac36546695850027454853`（归档哈希与 release 产品摘要含义不同，handoff 记录的是后者）。\n\n6. 路径归属：`docs/plans/active/v0.4.0-health/ownership.json` 的 R7.12 节点有 11 条路径（含 `packages/session-guard/dist/` 与 `dev/engineering/v040/`）；对 `git diff --name-only c29ccf50c..HEAD` 的 37 个路径逐个做前缀判定，未归属路径为 `[]`。\n\n7. 文档检查：`node scripts/verify-md-wrap.mjs` 输出 `verify-md-wrap: 18 file(s) checked, no hard-wrapped paragraphs.` 并退出 0；`node scripts/verify-doc-refs.mjs` 输出 `verify-doc-refs: 839 file(s) checked, all documentation references resolve.` 并退出 0；`node scripts/verify-translation-pairing.mjs` 输出 `verify-translation-pairing: 3 pair(s) checked across all in-scope documentation, all consistent.` 并退出 0。\n\n8. 版本与标签：根 `package.json` 与 `packages/session-guard/package.json` 的 version 均为 `0.4.0-alpha.12`；`git diff --name-only c29ccf50c..HEAD -- package.json packages/session-guard/package.json` 为 0 条；`git tag --points-at HEAD` 为空（0 个标签）。\n\n9. 未证边界（与上一轮相同，未因本次修订而改变）：#1059 仅覆盖成功 hire 路径，未测陈旧/关闭访问或权限拒绝；#1062 仅覆盖“意外工具”诊断，duplicate/missing/unregistered 分支未逐一断言；#1064 仅断言工具描述文本，用户文档/技能文案与实际成员 Bash 镜像内容未执行验证（本轮仅修正其声明 host 为 rc31）；#1066 仅覆盖成员 `write` 新建路径，`edit`/覆盖路径及并发符号链接替换未测；#1074 覆盖缺根成功与 ensureDirectory 符号链接/文件拒绝，但“激活失败错误携带底层原因”和 CREATED 残留清理无断言；#1075 覆盖分类器与同步委派，异步/排队工作、多成员、STALE_REVISION 重试及其他 provider 文案未测；#1076 覆盖三种 kind 及 create/HTTP/UI，256 条故障上限与其他入口未测；#1079 仅覆盖无工作路径，重复通知抑制和重启后持久性未测；#1081 覆盖已结算历史压缩与溢出拒绝，claims/fence 保留精确性、排队与已结算混合压缩、其他记录类型的尺寸错误文案未测；另，修正 1（应用层不依赖 storage 与错误翻译）由架构门禁与 1081 回归测试验证，修正 2（首错误显式空判定）由架构门禁验证，二者未新增超出既有测试范围的运行时断言。\n\n结论：提交与 handoff 一致、架构与类型门禁通过、身份 501/501 深比较一致、五组套件全部通过、构建摘要与 handoff 一致、路径归属无缺失、文档与版本/标签检查通过，判定 PASS；验证过程除执行已允许的 `identity.mjs --emit`（内容未变、无 tracked diff）外未修改受跟踪文件；临时文件仅位于 `/home/armourpiercer/projects/dsh-agent-team/.artifacts/`。\n\n本次验证由 deepseek-v4.1-flash 模型经 dsh-opencode-go 路由以只读方式完成，仅覆盖上述列出的命令。"
+}

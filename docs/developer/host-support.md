@@ -14,6 +14,12 @@ Team 和 Session Guard 在 Linux x64 上使用 DSH 0.3.0-rc.1。Team 需要宿�
 
 DSH 0.3.0-rc.1 的 `headless` profile 不提供 `workspaceRegistry`、`webServer` 或 `deviceHub`。Team 的包补丁只为该 profile 激活一个补充的 `@deepseek-ai/dsh-workspace` 行，其他 profile 保持该行禁用；Team 预设仍拥有自己的隔离技能服务和 `skill` 工具。宿主全局 `skill` 工具只在 Team 预设作用域确实拥有并遮蔽它、且不会向成员泄漏全局技能条目时共存，否则继续按 `SKILL_HOST_UNSUPPORTED` 拒绝。一次性 `dsh headless` 运行器仍不能接管已记录团队预设的会话，本版不提供无界面建团入口。
 
+## 模型上下文与长任务成员
+
+Team 成员的模型请求由宿主 DSH 发出；上下文容量与自动压缩由宿主的模型适配器和 compaction 策略决定，Team 不修改宿主容量，也不为没有声明 `contextWindow` 的 provider/model 猜测上限。要让长任务触发自动压缩，先在宿主 provider 配置中声明正确的模型容量与输出上限。`modelPreference` 只选择路由，不改变该容量。
+
+如果成员最终仍以 provider 的上下文超限错误结束（例如 `400` / `maximum context length`），Team 会把该成员当时处于 `RUNNING` 的工作以 `{ failed: true, code: "CONTEXT_WINDOW_EXCEEDED", message }` 结算为 `SETTLED`，并向 Leader 的邮箱发送包含 work ID 的停止通知。Leader 应归档这个已经耗尽上下文的成员，再创建替代成员继续任务；Team 不自动清空或迁移旧会话历史，也不自动创建替代成员。Leader 自身会话的模型上下文错误不在成员工作结算范围内；当前服务仍只提供成员工作结算，不提供预先的模型上下文预算显示。
+
 ## 复验导出
 
 下面的命令只在临时目录安装三份公开包，不启动 DSH。分别核对 npm 包版本和实际根导出。当前版本还需在真实宿主上运行[成员之间的工具隔离测试](../../tests/v040/team/external.test.mjs)。

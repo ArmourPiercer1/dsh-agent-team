@@ -33,6 +33,34 @@ export class SkillError extends Error {
   }
 }
 
+export type SkillContentFailureKind = 'missing_file' | 'hash_mismatch' | 'frontmatter_invalid'
+
+export type SkillContentFailure = Readonly<{
+  library: string
+  skill: string
+  kind: SkillContentFailureKind
+  reason: string
+}>
+
+export class SkillContentError extends SkillError {
+  readonly failures: readonly SkillContentFailure[]
+  constructor(failures: readonly SkillContentFailure[]) {
+    if (!Array.isArray(failures) || failures.length === 0 || failures.length > 256) {
+      throw new TypeError('expected 1 through 256 skill content failures')
+    }
+    const shown = failures.slice(0, 3)
+      .map(item => `${item.library}/${item.skill} (${item.kind}: ${item.reason})`).join('; ')
+    super('SKILL_CONTENT_INVALID', `skill content unavailable: ${shown}${failures.length > 3 ? `; +${failures.length - 3} more` : ''}`)
+    this.name = 'SkillContentError'
+    this.failures = Object.freeze(failures.map(item => Object.freeze({
+      library: item.library,
+      skill: item.skill,
+      kind: item.kind,
+      reason: item.reason,
+    })))
+  }
+}
+
 type Obj = Record<string, unknown>
 type BlueprintLike = Readonly<{ version: number; data: Obj }>
 type PolicyEntry = Readonly<{ library: string; name: string; availability: 'available' | 'disabled'; mountOnStart: boolean }>

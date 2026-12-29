@@ -92,6 +92,8 @@ metadata                        # + teamRequirements (v2)  + teamHardEnvelope (v
 | `sandboxBackend` | `landlock` or `bwrap` | Optional top-level scalar in v6 only. Omission always selects Landlock. |
 | `metadata` | string→string | interpretation only, never authority |
 
+`modelPreference` selects a host provider/model route; it does not choose a context window or change host compaction. A provider must declare its model `contextWindow` in the host configuration for DSH compaction to use it. For long-running work, choose a model with enough declared capacity or a compacting host policy. If a member ends with a terminal context-window rejection, Team closes its active work with a `CONTEXT_WINDOW_EXCEEDED` failure result, moves the member to `SETTLED`, and notifies the Leader; the Leader must archive it and create a replacement rather than continuing that exhausted session.
+
 ## 3. `capabilities` — the declared operation policy
 
 Absent `capabilities` = legacy mode (rc.1 behavior, everything inherited): that template gets the
@@ -209,6 +211,14 @@ the resource bound. `confined-subprocess` names the **execution-boundary categor
 call reaches a confined runner) — it does NOT promise one fresh child per command: the
 shipped governed `bash` is a **persistent governed PTY** whose cwd/env/background state
 survive across calls (issue #856).
+
+**Member shell runtime is intentionally minimal.** A governed member's `bash` image
+binds only `bash` and its loader/libc/libtinfo. `ls`, `mkdir`, `date`, `cat`, `python3`,
+package managers, and `/dev/null` are absent; widening read allow to `/usr` or `/lib`
+does not add them, and `team_shell_ask` reuses the same minimal image. Author workflows
+around `read`/`write`/`edit` (managed writes create allowed missing parent directories)
+or an approved external compute/MCP service; do not promise member Python or CLI
+execution. This is a deliberate runtime boundary, not a PATH or read-lane bug.
 
 **Process permissions.** The effective policy intersects the member ceiling with the binding of the calling tool. Specify `authorization: ask` to require approval for the tool itself. A path listed in an I/O `ask` lane remains unavailable to ordinary processes. A separately approved scope only applies to that single task.
 

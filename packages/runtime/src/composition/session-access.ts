@@ -14,6 +14,8 @@ import { createPermissionLifetime } from './permission-lifetime.ts'
 import type { TeamRuntime } from './config.ts'
 import { teamBinding, type TeamScope } from './team-policy.ts'
 import { mountControlledExternalTools } from './declared-tools.ts'
+import { ensureDirectory } from '@dsh-agent-team/execution'
+import { coversPath } from '@dsh-agent-team/policy'
 
 export type SessionGeneration = Readonly<{
   readResult?: NonNullable<ReturnType<typeof watchResults>>['read']
@@ -87,6 +89,23 @@ export function createSessionAccess(options: SessionOptions) {
     const binding = teamBinding(scope, input)
     try {
       if (!valid()) throw new Error('stale activation')
+      // The native persistent programs (bash, grep, glob) preflight their
+      // sandbox immediately. Sandbox roots must be real directories, so create
+      // only the effective write roots those programs were already granted.
+      // This keeps missing write roots from turning session activation into
+      // the generic "permissions unavailable" failure. Never create read roots.
+      const workspace = binding.snapshot.context.workspace
+      const writeRoots = new Set<string>()
+      for (const tool of binding.snapshot.tools) {
+        if (tool.capability.executor !== 'process' && tool.capability.executor !== 'terminal') continue
+        for (const region of tool.write) {
+          if (region.root !== workspace && coversPath(workspace, region.root)) writeRoots.add(region.root)
+        }
+      }
+      for (const root of writeRoots) {
+        ensureDirectory(root, valid, candidate => coversPath(workspace, candidate) && coversPath(candidate, root))
+      }
+      if (!valid()) throw new Error('retired during write-root setup')
       if (link.role === 'member' && scope.externalTools !== undefined && scope.externalTools.length > 0) {
         await mountControlledExternalTools(host, agent, scope.blueprint, scope.externalTools,
           new Set((binding.declaredTools ?? []).map(tool => tool.name)))
