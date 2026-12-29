@@ -1,296 +1,78 @@
-# A4-PR7 §7.6 — the PR/push merge gate.
-#
-# WHY THIS FILE EXISTS. Before it, `.github/workflows/` held only `characterization.yml`, and that
-# one has triggered on `workflow_dispatch` only since 2026-09-17 — so this repository had NO
-# automatic CI, and every gate leg Alpha.4 built (typecheck, the lint identity diff, artifact
-# freshness, the blueprint fence, the nine-root census, the `graph.yaml` parse) ran only if the
-# coordinating agent remembered to run it. That dependency is measured, not theoretical: a test
-# branch with 27 TypeScript errors was ready to merge because build and vitest do not typecheck;
-# an unparsable `dev/agent-workflow/graph.yaml` reached `master` twice, the second time through a
-# merged PR (#195); and `dev/agent-workflow/hooks/pre-commit` enforces that parse only on machines
-# where someone copied it into `.git/hooks/`, which is no machines on the server.
-#
-# THIS FILE IS A SHELL, NOT A SECOND LIST OF CHECKS. The checks live in `scripts/ci-pr-gate.mjs`,
-# which is also the local entry point, so "what CI runs" and "what the coordinator runs before
-# merging" cannot drift apart. `--full` means: run every leg, and treat ANY skipped leg as a
-# failure — a run that is green because a check abstained is the shape `pnpm smoke:composition`
-# produced at §7.5 (exit 0 while its client leg printed a named SKIP), and the plan amendment
-# there forbids trusting that exit code.
-#
-# WHEN THIS STARTS RUNNING, STATED RATHER THAN ASSUMED. One part of this is measured and one part
-# is not, and the difference matters to anyone deciding whether to trust a green merge.
-#
-#   Measured: this repository ran 32 `pull_request` jobs (2026-09-11 → 2026-09-17) on hosted runners
-#   (`GitHub Actions 1000000264`, `ubuntu-latest`) using `.github/workflows/characterization.yml`, a
-#   file that was present on `master` throughout — so the runner precondition is demonstrable here,
-#   not assumed. And nothing of mine can produce a run for THIS file, because this lane has no push
-#   authority and hands back unmerged. So "the pr-gate check reports" is an UNVERIFIED claim today,
-#   whatever this file looks like on the remote.
-#
-#   Not verified from this sandbox: whether GitHub resolves `on: pull_request` against the PR's head
-#   branch — in which case this workflow runs on the very PR that introduces it — or only against
-#   the default branch, in which case its first run is the next PR after the merge. docs.github.com
-#   returns navigation stubs here and web search has no key configured, so the claim is left open
-#   rather than asserted. FINDINGS.md carries the same statement; nothing in the recommendation
-#   turns on it, because both answers say: watch one run report before you require it.
-#
-# WHY THIS DOES NOT UNDO THE 2026-09-17 DEMOTION OF `characterization.yml`. That job was demoted to
-# `workflow_dispatch` by a user-directed decision (61990035) for reasons specific to ITSELF: its
-# P2-era probes were characterized against DSH 0.1.2 and fail 107 checks on the 0.1.5-rc.2 pin, and
-# its own header says "Until then this job is archival/manual ... it is NOT a merge gate. The repo's
-# active gates remain the workspace test suite + the real-host smoke kit". This workflow is that
-# named active gate — the workspace suite and the §7.6 legs — put in front of a merge instead of
-# behind a human memory. `characterization.yml` is untouched and stays manual.
 name: pr-gate
-
 on:
   pull_request:
     branches: [master]
-    # The tier switch must re-evaluate the settlement: a head that is written up while it
-    # is a draft (or while `ci-defer-full` is on) becomes mergeable only after it is marked
-    # ready / the label is removed, and this gate is where the dated settlement comment and
-    # the three required contexts are read together. Default types do not include these.
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, labeled, unlabeled]
   push:
     branches: [master]
-  workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
   group: pr-gate-${{ github.ref }}
-  # NOT cancel-in-progress: a merge gate that can be cancelled by a later push leaves a check that
-  # reports `cancelled` — never green, never red. With required status checks that is a locked PR
-  # whose author sees no verdict, which is the failure mode this lane argues against elsewhere.
   cancel-in-progress: false
 
 jobs:
   gate:
-    # THIS STRING IS THE REQUIRED-CHECK CONTEXT. If branch protection is ever turned on, the
-    # status check GitHub asks you to type is exactly this job name — so it is short, ASCII, and
-    # free of §/parentheses/spaces on purpose. A context you cannot type into the API is a context
-    # that does not get required.
     name: pr-gate
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    # Raised from the lane's reasoned 45 the moment this file started building the tree as well as
-    # grading it. The number is still a guess being narrowed, and it is recorded as one: locally the
-    # nine-root census is ~100 s per capture on 32 cores, so two captures plus a build on a 2-core
-    # hosted runner is the untested part. The FIRST run that reaches a verdict is the measurement, and
-    # whichever way it comes out — a timeout at 90 is as informative as a pass.
-    env:
-      CI: 'true'
-      # ONLY `CI` may live here. `runner` is not an available context in `jobs.<id>.env` (permitted:
-      # github, inputs, matrix, needs, secrets, strategy, vars), and GitHub's answer to a file that
-      # asks anyway is a FAILED RUN WITH NO JOBS, no log, and no annotation — measured 2026-10-08:
-      # four consecutive `conclusion: failure` runs whose entire trace was the UI line "This run
-      # likely failed because of a workflow file issue", and a check-suite with zero check-runs. Two
-      # of those runs were merges into `master`, so the repository had a red hosted gate and nobody
-      # could see why. The two cache paths that want `runner.temp` now live on the step that reads
-      # them, where the context is legal. Cost of learning this by reading the file instead of
-      # spending real runs: one `actionlint .github/workflows/pr-gate.yml`, which named both lines in
-      # under a second — do that before the next edit here, because a hosted YAML error is invisible
-      # from the API and indistinguishable from a broken check.
+    timeout-minutes: 45
     steps:
-      - name: Checkout
-        # fetch-depth 0: `check:artifacts:head` materialises HEAD in a linked worktree and builds
-        # it there. That is the conservative history setting, not a need this file proved — the
-        # leg has never run on a runner (see FINDINGS), so the choice is the one that cannot fail
-        # for want of an object.
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
+          path: subject
+          ref: ${{ github.sha }}
           fetch-depth: 0
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 11.7.0
-
-      - name: Build (packages + composition) — the census leg REFUSES without this
-        # Not a convenience step: this is the mistake this repository's own coordinator made first.
-        # A fresh checkout has the committed package artifacts but NO composition build, and the
-        # composition-smoke arm inside `a4p7-merge-gate.test.ts` answers `refused` — "this checkout
-        # was never built", deliberately distinct from `failed` — which the census leg then reports
-        # as a NEW RED identity. The gate was right and the run was invalid; it cost 224 s and a
-        # wrong hypothesis to find out. So the workflow builds before it grades, and a runner cannot
-        # repeat that error. `check:artifacts:head` in the artifacts leg still asks whether HEAD
-        # carries its own build; this step does not launder that question.
-        shell: bash
-        run: |
-          pnpm install --frozen-lockfile --store-dir "$PNPM_STORE_DIR"
-          pnpm run build
-          pnpm build:composition
+          persist-credentials: false
+      # Only the initial two-parent cutover uses the reviewed rebuild tip.
+      # Later merges use the protected first parent, including PR checks.
+      - name: Select verifier
+        id: verifier
         env:
-          XDG_CACHE_HOME: ${{ runner.temp }}/xdg-cache
-          PNPM_STORE_DIR: ${{ runner.temp }}/pnpm-store
-
-      - name: Ensure a YAML parser for the graph leg
-        # The graph-parse leg shells to `python3 -c "import yaml"` — the SAME parser as
-        # dev/agent-workflow/hooks/pre-commit, so the local guard and this gate cannot disagree
-        # about what "parses" means. That leg FAILS (never skips) if PyYAML is missing, which is
-        # correct but unhelpful on a runner image that happens not to ship it; install it first so
-        # a red graph leg means a broken graph.yaml.
-        run: |
-          python3 -c 'import yaml' 2>/dev/null && echo "PyYAML present" || python3 -m pip install --quiet pyyaml
-          python3 -c 'import yaml; print("PyYAML", yaml.__version__)'
-
-      # ONE command, the same one a reviewer runs locally, so "what CI runs" and "what the
-      # coordinator runs before merging" are not two lists that can drift.
-      #
-      # `set -o pipefail` is load-bearing, not hygiene: Actions runs a `run:` block under `bash -e`,
-      # and in `node … | tee …` the pipeline's status is TEE'S status. With the default settings a red
-      # gate would have printed its failures and then reported a GREEN job — the exact defect class
-      # this gate was written to close, arriving through the pipe that exists to make the output
-      # readable. See FINDINGS.md F2.
-      #
-      # `--census-captures 2`: two captures, graded as their UNION, because a red that appears once has
-      # appeared. Cost measured here: ~100 s per capture on a 32-core box at load ~19; a 2-core runner
-      # will be slower, and the 45-minute budget below has never been measured against a runner (see
-      # FINDINGS §"what cannot be verified from here").
-      #
-      # `--census-test-timeout 20000` is the one deliberate, disclosed deviation from the suite's own
-      # settings, and it is here because of a measurement rather than a preference. One leg of the
-      # census (`packages/runtime/test/a3p3-governance-lane-hygiene.test.ts:767`, a full readdir walk of
-      # every shipped package) takes 4.1–5.3 s, and nothing in the repository sets `testTimeout`, so
-      # vitest's 5000 ms default applies: on a 32-core box that leg crossed the budget on 3 captures of
-      # 8, turning the census red with `Error: Test timed out in 5000ms`, while the identical tree at a
-      # 20 s budget produced exactly the published 22 identities (evidence/a4-pr7/ci-gate/transcripts/
-      # DIAGNOSTIC-G-timeout-not-assertion.txt). A hosted runner has 2 cores, so the coin flip is worse
-      # there — and a merge gate that is red at random is worse than no merge gate, because it trains
-      # everyone to re-run until green. The override is NOT a tolerance: it cannot excuse a red
-      # identity, it only moves the clock, and the value in force is printed on the census leg line so a
-      # pass states the clock it passed under. The right end of this is in the leg's own hands (give the
-      # walk the budget it needs, or narrow it); when that lands, take this flag off.
-      # S2 §7.4: the authority-docs checks already maintained in-tree now ride the SAME
-      # required pr-gate job — no second "Required" system. docs:sync --check is the full
-      # static law (links/ids/anchors/claims/registry/plan-citation/derived-view);
-      # docs:probe is the T0 authority probe. Any blocking finding reddens the gate.
-      - name: Authority docs checks (docs:sync --check + docs:probe)
-        # G2-R1 defect fix: docs:probe REFUSES a missing base (scripts/docs-probe.mjs CLI:
-        # "REFUSED BASE_REQUIRED"), so the previous bare `node scripts/docs-probe.mjs` line made
-        # this required step DETERMINISTICALLY RED as written — the change scope (which docs the
-        # probe is allowed to grade) is defined BY a base, and treating "no base" as "no changes"
-        # is precisely what the CLI forbids. It is now wired to the workflow's own verified ref:
-        #   pull_request     -> github.event.pull_request.base.sha (the PR's verified base commit)
-        #   push             -> github.event.before (the previous tip of the pushed branch)
-        # Both are guaranteed present because this job's Checkout is `fetch-depth: 0` — the probe
-        # needs the base object to compute merge-base, and a shallow clone would make it refuse
-        # with BASE_UNRESOLVABLE. workflow_dispatch has no event base and no previous tip, so the
-        # one remaining honest mode is `--worktree-only` (grade the working tree against itself);
-        # a manual dispatch has no PR to diff against, and inventing a base would be a fiction.
-        # This stays the SAME required pr-gate job — no new required workflow is introduced.
-        env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PUSH_BEFORE_SHA: ${{ github.event.before }}
-          EVENT_NAME: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          SOURCE: ${{ github.event.pull_request.head.ref }}
+          SOURCE_REPO: ${{ github.event.pull_request.head.repo.full_name }}
         run: |
           set -euo pipefail
-          node scripts/docs-sync.mjs --check
-          case "$EVENT_NAME" in
-            pull_request)
-              [ -n "$PR_BASE_SHA" ] || { echo "::error::docs:probe: pull_request event has no base.sha"; exit 1; }
-              echo "docs:probe base = pull_request.base.sha ${PR_BASE_SHA}"
-              node scripts/docs-probe.mjs --base "$PR_BASE_SHA"
-              ;;
-            push)
-              if [ -n "$PUSH_BEFORE_SHA" ] && ! printf '%s' "$PUSH_BEFORE_SHA" | grep -q '^0\+$'; then
-                echo "docs:probe base = push event.before ${PUSH_BEFORE_SHA}"
-                node scripts/docs-probe.mjs --base "$PUSH_BEFORE_SHA"
-              else
-                echo "docs:probe: push event.before is absent/zeroed (first tip); grading working tree with --worktree-only"
-                node scripts/docs-probe.mjs --worktree-only
-              fi
-              ;;
-            *)
-              echo "docs:probe: ${EVENT_NAME} has no event base; grading working tree with --worktree-only"
-              node scripts/docs-probe.mjs --worktree-only
-              ;;
-          esac
-      - name: Gate — every leg, two captures, any skip is a failure
-        # DECLARED, not silent: a hosted runner has no tests/deepseek-harness-test-use (gitignored
-        # pristine host, TEST_METHODS sec 2), so the census leg REFUSES rather than reporting the
-        # product for 57 legs it cannot grade (run 37794562230). The census is therefore NOT enforced
-        # on hosted PR runs yet; the token says refusedlegs=census out loud, and the re-grade step
-        # fails if that declaration ever stops matching reality.
-        # WHERE THE CENSUS ACTUALLY RUNS, for a reader of this green: `.github/workflows/
-        # census-runtime.yml` checks out the same commit, provisions the PINNED pristine host, and runs
-        # the same leg with no `--allow-refused` — so that check alone means "the nine roots were
-        # measured", and this one means "the static + build legs passed and the census was not".
-        #
-        # PLACEMENT IS PART OF THE FIX. These words used to sit BETWEEN backslash-continued command
-        # lines below. bash joins the escaped newline first, so that # opened a comment that ate the
-        # rest of the logical line: --allow-refused, --census-test-timeout, --store-dir and
-        # --transcript-dir never reached argv, while the runner log echoed the script as if they had
-        # (run 37801019804). The gate now echoes the flags it actually received on its DSH-CI-RUN
-        # line, and findContinuationComments() makes the class detectable instead of remembered.
-        shell: bash
-        env:
-          # The `runner` context is legal HERE (it is not in `jobs.<id>.env`; see the note up there).
-          XDG_CACHE_HOME: ${{ runner.temp }}/xdg-cache
-          DSH_CI_STORE_DIR: ${{ runner.temp }}/pnpm-store
-        run: |
-          set -o pipefail
-          mkdir -p "$XDG_CACHE_HOME"
-          node scripts/ci-pr-gate.mjs --full \
-            --census-captures 2 \
-            --allow-refused census \
-            --census-test-timeout 20000 \
-            --store-dir "$DSH_CI_STORE_DIR" \
-            --transcript-dir "$RUNNER_TEMP/gate-transcripts" \
-            2>&1 | tee "$RUNNER_TEMP/gate-run.txt"
-
-      # Belt and braces, and the only step that exercises the rule the whole gate is built on: a
-      # transcript with no `DSH-CI-VERDICT` line is a FAIL even if the job's exit code somehow said
-      # otherwise, and a transcript that lost a leg line (a run killed mid-leg) fails too. It grades
-      # the transcript rather than trusting the previous step's status — the point of a verdict
-      # channel is that a second reader can check it.
-      - name: Gate — re-grade the transcript by the missing-token rule
-        shell: bash
-        if: always()
-        run: |
-          node scripts/ci-pr-gate.mjs --check-transcript "$RUNNER_TEMP/gate-run.txt"
-
-      - name: Upload gate transcripts
-        if: always()
-        uses: actions/upload-artifact@v4
+          ref=$BASE
+          if [[ "$BASE" == 6280d6762b8ba4d96e1cb57d7e0bc3cf73e0589f ]]; then
+            if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+              test "$SOURCE_REPO" = "$GITHUB_REPOSITORY"
+              test "$SOURCE" = codex/v0.4.0-rebuild
+            fi
+            ref=$(git -C subject rev-parse "$GITHUB_SHA^2")
+            test "$ref" = "$(git -C subject rev-parse refs/remotes/origin/codex/v0.4.0-rebuild)"
+          fi
+          [[ "$ref" =~ ^[a-f0-9]{40}$ ]]
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
         with:
-          name: gate-transcripts-${{ github.run_number }}
-          path: |
-            ${{ runner.temp }}/gate-run.txt
-            ${{ runner.temp }}/gate-transcripts/
-          if-no-files-found: warn
+          path: trusted
+          ref: ${{ steps.verifier.outputs.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Verify merge and provenance
+        run: node trusted/scripts/v040/entrypoints.mjs verify
+      - uses: pnpm/action-setup@v4
+        with:
+          version: '11.7.0'
+          package_json_file: trusted/package.json
+      - name: Install without lifecycle scripts
+        run: |
+          pnpm --dir trusted install --frozen-lockfile --ignore-scripts
+          pnpm --dir subject install --frozen-lockfile --ignore-scripts
+      - name: Verifier tests and PR preflight or full master acceptance
+        run: node trusted/scripts/v040/entrypoints.mjs gate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr-gate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: subject/.artifacts/v040/results
+          include-hidden-files: true
+          if-no-files-found: error
 
-  # AUDIT P1-1 (2026-10-30) — settle-before-merge becomes machine-enforced
-  # (ROUTER_RULES §8.5, R-DM-1; the §8.5.6 amendment landing in this same
-  # change records the machine law this job enforces). A SEPARATE job on
-  # purpose, for two reasons:
-  #   - it needs `pull-requests: read` on the token to see PR title/body/
-  #     head-sha/issue-comments, and that scope must NOT be granted to the
-  #     heavy `gate` job, which installs dependencies and runs in-tree build
-  #     code before it ever reads a comment;
-  #   - it has no build dependency at all (plain node script), so the
-  #     settlement verdict arrives in seconds, independently of the ~90-min
-  #     gate job.
-  # WHAT THE VERDICT MEANS: while a PR carries the canonical DO-NOT-MERGE
-  # first body line (or title prefix), this check is RED with verdict
-  # BLOCKED-BY-MARKER — the red IS the statement "not mergeable yet"
-  # (§8.5.1), not a malfunction; this repository's own workflow PRs run under
-  # that marker until a dated settlement comment covering the CURRENT head
-  # sha lands (§8.5.2, enforced by 40-hex equality at check time). The
-  # unresolved-review-thread check stays in the merge agent (§8.5.3) — this
-  # job deliberately does NOT duplicate it, and §8.5.6 records that split.
-  # No admin bypass, no branch-protection change (out of reach from this
-  # lane, and §8.5.6 does not depend on either: the merge-executing subject
-  # reads the verdict token before merging).
-  # Skipped on push/dispatch by `if:` — there is no PR object to grade; unlike
-  # the census refusal on hosted runs, this abstention is visible as a skipped
-  # job, never as a token inside a green run.
   settlement:
     name: pr-settlement-gate
     if: github.event_name == 'pull_request'
@@ -299,40 +81,22 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    env:
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      issues: read
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          fetch-depth: 1
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
         with:
-          node-version: '24'
-
-      # TEST SURFACE, disclosed in §8.5.6 and the introducing PR body: the
-      # verdict algebra runs as fixture self-test INSIDE the script (the
-      # ci-pr-gate.mjs `--self-test` convention — no new scannable runtime
-      # test file is created), and the exported pure detectors additionally
-      # run under `node --test` per the scripts/<name>.test.mjs convention
-      # (precedent: eb3-tool-acceptance.test.mjs). Both legs grade the SAME
-      # evaluate() the last step runs live.
-      - name: Self-test (fixture verdict algebra, no network)
-        run: node scripts/pr-settlement-gate.mjs --self-test
-
-      - name: Unit tests (node --test, scripts convention)
-        run: node scripts/dispatch-tests.mjs --run --leg pr-settlement-unit
-
-      - name: Grade THIS PR — marker + dated settlement + covered head sha
-        # --expected-head cross-checks the API-fetched head sha against the
-        # event payload: a head that moved between trigger and grade is
-        # refused as HEAD_DRIFT (exit 2) rather than grading a stale fiction.
+          node-version: '24.22.3'
+      - run: node scripts/pr-settlement-gate.mjs --self-test
+      - run: node --test scripts/pr-settlement-gate.test.mjs
+      - name: Check settlement against the exact PR head
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           node scripts/pr-settlement-gate.mjs --pr "$PR_NUMBER" \
-            --repo "$GITHUB_REPOSITORY" \
-            --expected-head "$PR_HEAD_SHA"
+            --repo "$GITHUB_REPOSITORY" --expected-head "$PR_HEAD_SHA"
