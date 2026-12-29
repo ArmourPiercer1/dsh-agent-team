@@ -1,0 +1,14 @@
+{
+  "node": "shared-mainline-workflows",
+  "previous": "shared-mainline-approval",
+  "actor": "lead",
+  "paths": [
+    ".github/workflows/pr-gate.yml",
+    ".github/workflows/ci-required.yml",
+    ".github/workflows/candidate-verify.yml"
+  ],
+  "base": "92a67af0a6ca793deabb1e737158e724b6017ced",
+  "upstream": {
+    "shared-mainline-approval": "f79ff681b4d1acc98af4b46045060cdaa0b91c35"
+  }
+}
