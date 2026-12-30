@@ -49,11 +49,11 @@ function setup() {
   }
   const definitions = managedTeamDefinitions(agent => live.has(agent) ? members.get(agent) : undefined, definition => definition)
   const byName = new Map(definitions.map(definition => [definition.name, definition]))
-  return { calls, agents, enabled, live, permitted, definitions, byName }
+  return { calls, agents, enabled, live, permitted, members, definitions, byName }
 }
 
 test('The managed collaboration catalog is fixed and resolves per executing Agent', async () => {
-  const { calls, agents, enabled, live, permitted, definitions, byName } = setup()
+  const { calls, agents, enabled, live, permitted, members, definitions, byName } = setup()
   assert.deepEqual(new Set(definitions.map(definition => definition.name)), new Set(MANAGED_COLLABORATION_TOOL_NAMES))
   for (const absent of ['team_shell_ask', 'wait_agent', 'team_create_member', 'team_member_permissions', 'team_grant_permission']) {
     assert.equal(byName.has(absent), false, absent)
@@ -77,6 +77,12 @@ test('The managed collaboration catalog is fixed and resolves per executing Agen
   await assert.rejects(() => status.execute({}, {}), /Team tool unavailable/)
   await assert.rejects(() => status.execute({}, { agent: { id: 'intruder' }, signal }), /Team tool unavailable/)
   await assert.rejects(() => status.execute({}, { agent: agents.blocked, signal }), /Team tool unavailable/)
+
+  permitted.a = new Set(['team_status', 'team_delegate'])
+  await assert.rejects(() => send.execute({ member: 'member-1', body: 'wrong role' }, { agent: agents.a, signal }), /Team tool unavailable/)
+  assert.deepEqual(JSON.parse(await status.execute({}, { agent: agents.a, signal })), { agent: 'a' })
+  permitted.a = new Set(MANAGED_COLLABORATION_TOOL_NAMES)
+
   enabled.a = false
   await assert.rejects(() => status.execute({}, { agent: agents.a, signal }), /Team tool unavailable/)
   await assert.rejects(() => send.execute({ member: 'member-1', body: 'blocked' }, { agent: agents.a, signal }), /Team tool unavailable/)
@@ -98,4 +104,37 @@ test('The managed collaboration catalog is fixed and resolves per executing Agen
   permitted.b.add('team_send_message')
   await send.execute({ member: 'member-2', body: 'authorized again' }, { agent: agents.b, signal })
   assert.equal(calls.length, 3)
+
+  live.add(agents.a)
+  enabled.a = true
+  enabled.b = true
+  permitted.a = new Set(MANAGED_COLLABORATION_TOOL_NAMES)
+  permitted.b = new Set(MANAGED_COLLABORATION_TOOL_NAMES)
+  const memberA = members.get(agents.a)
+  const originalSend = memberA.operations.send
+  const started = Promise.withResolvers()
+  const gate = Promise.withResolvers()
+  members.set(agents.a, {
+    ...memberA,
+    operations: {
+      ...memberA.operations,
+      send: async (...args) => {
+        started.resolve()
+        await gate.promise
+        return originalSend(...args)
+      },
+    },
+  })
+  const pendingA = send.execute({ member: 'member-1', body: 'slow' }, { agent: agents.a, signal })
+  await started.promise
+  const fastB = await send.execute({ member: 'member-2', body: 'concurrent' }, { agent: agents.b, signal })
+  assert.deepEqual(JSON.parse(fastB), { agent: 'b', member: 'member-2', body: 'concurrent' })
+  assert.equal(calls.length, 4, 'a pending Agent call must not block or borrow another Agent')
+  enabled.a = false
+  gate.resolve()
+  await assert.rejects(pendingA, /Team session changed/)
+  assert.equal(calls.length, 5)
+  assert.deepEqual(JSON.parse(await send.execute({ member: 'member-2', body: 'still live' }, { agent: agents.b, signal })), {
+    agent: 'b', member: 'member-2', body: 'still live',
+  })
 })
