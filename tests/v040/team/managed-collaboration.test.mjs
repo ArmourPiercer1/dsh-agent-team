@@ -34,17 +34,26 @@ function setup() {
   }
   const enabled = { a: true, b: true, blocked: false }
   const live = new Set([agents.a, agents.b, agents.blocked])
+  const permitted = {
+    a: new Set(MANAGED_COLLABORATION_TOOL_NAMES),
+    b: new Set(MANAGED_COLLABORATION_TOOL_NAMES),
+    blocked: new Set(MANAGED_COLLABORATION_TOOL_NAMES),
+  }
   const members = new Map()
   for (const key of ['a', 'b', 'blocked']) {
-    members.set(agents[key], { operations: operations(key, calls), allowed: () => enabled[key] })
+    members.set(agents[key], {
+      operations: operations(key, calls),
+      allowed: () => enabled[key],
+      permits: tool => permitted[key].has(tool),
+    })
   }
   const definitions = managedTeamDefinitions(agent => live.has(agent) ? members.get(agent) : undefined, definition => definition)
   const byName = new Map(definitions.map(definition => [definition.name, definition]))
-  return { calls, agents, enabled, live, definitions, byName }
+  return { calls, agents, enabled, live, permitted, definitions, byName }
 }
 
 test('The managed collaboration catalog is fixed and resolves per executing Agent', async () => {
-  const { calls, agents, enabled, live, definitions, byName } = setup()
+  const { calls, agents, enabled, live, permitted, definitions, byName } = setup()
   assert.deepEqual(new Set(definitions.map(definition => definition.name)), new Set(MANAGED_COLLABORATION_TOOL_NAMES))
   for (const absent of ['team_shell_ask', 'wait_agent', 'team_create_member', 'team_member_permissions', 'team_grant_permission']) {
     assert.equal(byName.has(absent), false, absent)
@@ -80,4 +89,13 @@ test('The managed collaboration catalog is fixed and resolves per executing Agen
   assert.deepEqual(JSON.parse(await status.execute({}, { agent: agents.b, signal })), { agent: 'b' })
   enabled.b = false
   await assert.rejects(() => status.execute({}, { agent: agents.b, signal }), /Team tool unavailable/)
+
+  enabled.b = true
+  permitted.b.delete('team_send_message')
+  await assert.rejects(() => send.execute({ member: 'member-2', body: 'not permitted' }, { agent: agents.b, signal }), /Team tool unavailable/)
+  assert.equal(calls.length, 2, 'a tool denied by permits must not execute its operation')
+  assert.deepEqual(JSON.parse(await status.execute({}, { agent: agents.b, signal })), { agent: 'b' })
+  permitted.b.add('team_send_message')
+  await send.execute({ member: 'member-2', body: 'authorized again' }, { agent: agents.b, signal })
+  assert.equal(calls.length, 3)
 })

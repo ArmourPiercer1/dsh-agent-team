@@ -159,6 +159,7 @@ function catalog(operations: Operations): Operation[] {
 export type ManagedMember = Readonly<{
   operations: Operations
   allowed: () => boolean
+  permits: (tool: string) => boolean
 }>
 
 export const MANAGED_COLLABORATION_TOOL_NAMES = Object.freeze([
@@ -221,12 +222,14 @@ export function managedTeamDefinitions<Agent = unknown>(
       try {
         const agent = context?.agent as Agent | undefined
         current = agent === undefined ? undefined : resolve(agent)
-        if (current === undefined || !current.allowed()) throw new Error('Team tool unavailable')
+        if (current === undefined || !current.allowed() || !current.permits(definition.name)) {
+          throw new Error('Team tool unavailable')
+        }
       } catch {
         throw new Error('Team tool unavailable')
       }
       const result = await managedContext.run(current, () => definition.execute(input, context))
-      if (!current.allowed()) throw new Error('Team session changed')
+      if (!current.allowed() || !current.permits(definition.name)) throw new Error('Team session changed')
       return result
     },
   }), () => true)
