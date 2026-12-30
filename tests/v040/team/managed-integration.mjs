@@ -147,15 +147,23 @@ async function order(kind) {
       await route.handler(req, res, peer)
       return { status, body: text === undefined ? undefined : JSON.parse(text) }
     }
-    for (const sessionId of [created.sessionId, opened.sessionId]) {
+    // Exercise both trust scopes introduced by the Guard P4 increment: the
+    // workspace scope is shared by same-workspace Guard sessions, the session
+    // scope is in-memory for the current Guard activation. Team only passes the
+    // human's explicit choice through; it never grants trust itself.
+    for (const [sessionId, trustScope] of [
+      [created.sessionId, 'workspace'],
+      [opened.sessionId, 'session'],
+    ]) {
       const preview = await guardPost('/dsh-session-guard/preview', { id: sessionId })
       assert.equal(preview.status, 200, kind + ': ' + JSON.stringify(preview.body))
       if (preview.body.outcome === 'preview') {
         const committed = await guardPost('/dsh-session-guard/commit', {
-          id: sessionId, challenge: preview.body.challenge, action: preview.body.action,
+          id: sessionId, challenge: preview.body.challenge, action: preview.body.action, scope: trustScope,
         }, true)
         assert.equal(committed.status, 200, kind + ': ' + JSON.stringify(committed.body))
         assert.equal(committed.body.outcome, 'enabled', kind + ': human trust enables Guard resources')
+        assert.equal(committed.body.scope, trustScope, kind + ': Guard reports the selected trust scope')
       }
       const lease = await ctx.sessionGuard.establish({ sessionId, consumer: 'p5-team-integration', tools: ['read'] })
       assert.equal(lease.ok, true, kind + ': Guard resource lease ' + JSON.stringify(lease))
