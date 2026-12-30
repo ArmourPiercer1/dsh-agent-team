@@ -210,6 +210,8 @@ const managedOperations: Operations = Object.freeze({
  * Build the fixed collaboration catalog for Guard. Each definition resolves
  * the owning Agent's operations at execution time; definitions are shared by
  * all managed members and never close over one member's identity.
+ * Call this once per process and register the returned set as Guard's single
+ * collaboration set; Guard accepts only one fixed set per process.
  */
 export function managedTeamDefinitions<Agent = unknown>(
   resolve: (agent: Agent) => ManagedMember | undefined,
