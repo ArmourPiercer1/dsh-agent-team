@@ -1,4 +1,3 @@
-import { AsyncLocalStorage } from 'node:async_hooks'
 import { reviews } from './reviews.ts'
 import { coordination } from './coordination.ts'
 import { changes } from './changes.ts'
@@ -173,10 +172,15 @@ export const MANAGED_COLLABORATION_TOOL_NAMES = Object.freeze([
   'team_finish',
 ] as const)
 
-const managedContext = new AsyncLocalStorage<ManagedMember>()
+// The managed catalog is shared by every Agent. The fixed operation wrappers
+// are resolved to one member through this synchronous hand-off, set immediately
+// before the catalog entry runs and cleared before any await. The catalog entry
+// calls its operation synchronously, so concurrent calls cannot borrow another
+// Agent's member; the operation then runs with the member's own closures.
+let currentManaged: ManagedMember | undefined
 
 function currentManagedMember(): ManagedMember {
-  const current = managedContext.getStore()
+  const current = currentManaged
   if (current === undefined) throw new Error('Team tool unavailable')
   return current
 }
@@ -230,7 +234,15 @@ export function managedTeamDefinitions<Agent = unknown>(
       } catch {
         throw new Error('Team tool unavailable')
       }
-      const result = await managedContext.run(current, () => definition.execute(input, context))
+      const previous = currentManaged
+      let execution: Promise<string>
+      currentManaged = current
+      try {
+        execution = definition.execute(input, context)
+      } finally {
+        currentManaged = previous
+      }
+      const result = await execution
       if (!current.allowed() || !current.permits(definition.name)) throw new Error('Team session changed')
       return result
     },
