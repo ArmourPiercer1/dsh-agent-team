@@ -78,6 +78,7 @@ export async function teamHost(ctx: Host, stage: StageRelease): Promise<ManagedH
     sessions: ctx.sessions,
     workspaceRegistry: ctx.workspaceRegistry,
     on: ctx.on.bind(ctx),
+    ...(typeof ctx.get === 'function' ? { get: (name: string) => ctx.get!(name) } : {}),
     get questionsReady() {
       const service: unknown = questions && Reflect.get(questions, 'userQuestions')
       return isRecord(service) && typeof service.ask === 'function' && typeof service.askTimed === 'function'

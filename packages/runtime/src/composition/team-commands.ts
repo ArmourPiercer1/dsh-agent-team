@@ -71,11 +71,13 @@ export function teamCommands(space: TeamSpace, inspect?: () => Promise<Diagnosti
       async run(data) { return space.preview(text(data.source), text(data.workspace)) },
     },
     {
-      name: 'create', fields: ['workspace', 'name', 'source', 'digest'],
+      name: 'create', fields: ['workspace', 'name', 'source', 'digest'], optional: ['managed'],
       async run(data, current) {
+        if (data.managed !== undefined && typeof data.managed !== 'boolean') throw new Error('invalid Team mode')
         return opened(await space.create({
           workspace: text(data.workspace), name: text(data.name),
           source: text(data.source), digest: text(data.digest),
+          ...(data.managed === undefined ? {} : { managed: data.managed }),
         }, current))
       },
     },

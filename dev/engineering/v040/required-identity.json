@@ -803,6 +803,70 @@
     ]
   },
   {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "P5.2",
+    "variant": "managed-session",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "p5-managed-consumer-catalog",
+    "name": "The managed Guard consumer registers one fixed collaboration catalog and binds in Agent setup",
+    "assertions": [
+      "A Team consumer registers exactly the fixed eight-tool collaboration set with Guard, binds the Agent with its persistent managed preset and finite TTL, and exposes only the current role permits"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "P5.2",
+    "variant": "managed-session",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "p5-managed-consumer-fail-closed",
+    "name": "Managed session limits expose only current role permits and fail closed when Guard is unavailable or expired",
+    "assertions": [
+      "Missing capabilities, missing identity, a failed update or a removed Guard service all deny tools instead of falling back; a live binding renews before its TTL"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "P5.2",
+    "variant": "managed-catalog",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "p5-managed-fixed-catalog",
+    "name": "The managed collaboration catalog is fixed and resolves per executing Agent",
+    "assertions": [
+      "Two Agents share one fixed Guard collaboration catalog; missing, revoked and blocked agents fail closed; no effectful or later-slice tools are present"
+    ]
+  },
+  {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "P5.2",
+    "variant": "managed-session",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "p5-managed-mode-persistence",
+    "name": "Managed mode and binding generations persist monotonically",
+    "assertions": [
+      "Team mode is immutable once stored, defaults to native, and managed binding generations advance durably"
+    ]
+  },
+  {
     "group": "packaging",
     "product": "shared",
     "host": "none",

@@ -8,11 +8,13 @@ import { join } from 'node:path'
 import type { Link } from '@dsh-agent-team/storage'
 import type { Agent } from '@dsh-agent-team/dsh-adapter'
 import { createWorkService } from '@dsh-agent-team/runtime/application/work'
-import { prepareSession, templateOf, type ActiveSession, type Definitions } from './active-session.ts'
+import { prepareSession, templateOf, type ActiveSession, type Definitions, type ManagedDefinitions } from './active-session.ts'
 import { readSkillStatus, setSkillLibrary, removeSkillLibrary, changeMemberSkill, initialMemberSkillEntries, skillTemplatePolicies, SkillError, type SkillActor } from '@dsh-agent-team/runtime/application/skills'
 import { decodeBlueprint } from '@dsh-agent-team/domain'
 import { verifySkillLibrary, verifySkillLibraries } from './skill-binding.ts'
 import { createAgent, resumeAgent, type ManagedAgent, type ManagedHost } from './agents.ts'
+import type { ManagedSessionHost } from './session-guard.ts'
+import { nextManagedGeneration } from './managed-record.ts'
 import { isRecord, type TeamRuntime } from './config.ts'
 import { createTeamDirectory } from './directory.ts'
 import { permissionSubject } from './membership.ts'
@@ -37,12 +39,18 @@ import {
 } from './team-record.ts'
 
 type Confirmation = () => boolean
-type CreateRequest = Readonly<{ name: string; workspace: string; source: string; digest: string }>
+type CreateRequest = Readonly<{ name: string; workspace: string; source: string; digest: string; managed?: boolean }>
 type Target = Readonly<{ team: string; workspace: string }>
 type Data = Readonly<{ signals: Signals; instanceId: string }>
 const skillPath = (path: string): string => path.startsWith('~/') ? join(homedir(), path.slice(2)) : path
 
-export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definitions: Definitions) {
+export function createTeamSpace(
+  host: ManagedHost,
+  runtime: TeamRuntime,
+  definitions: Definitions,
+  managedHost?: ManagedSessionHost,
+  managedDefinitions?: ManagedDefinitions,
+) {
   let data: Data | undefined,
     closed = false
   const pool = sessionPool()
@@ -172,13 +180,15 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
       memberLink(signals.repository, record, link.member).sessionId !== id
     )
       throw new Error('Team identity changed')
-    if (link.role === 'member') {
+    if (link.role === 'member' && record.mode !== 'managed') {
       const externalTools = resolveExternalTools(host, record.blueprint, record.plan.externalTools)
       await preflightExternalToolSources(host, record.blueprint, externalTools)
       check(current)
     }
     observeAgent(managed.agent)
-    const session = prepareSession(host, runtime, signals, record, link, managed, definitions, present)
+    const session = prepareSession(
+      host, runtime, signals, record, link, managed, definitions, present, managedHost, managedDefinitions,
+    )
     pool.retain(id, session.stop)
     if (!session.channel.team()) throw new Error('Team is not current')
     const result = await session.access.recover()
@@ -211,12 +221,32 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     check(current)
     const plan = await planTeam(host, record.blueprint.source, record.plan)
     check(current)
-    const managed = await resumeAgent(host, runtime.registration, () => undefined, {
-      retain: dispose => pool.retain(id, dispose),
-      sessionId: id,
-      agentOptions: choiceOf(plan, template),
-      binding: a => closedBinding(a, team),
-    })
+    const registration = record.mode === 'managed' ? managedHost?.registration : runtime.registration
+    if (registration === undefined) throw new Error('managed Team session is unavailable')
+    if (record.mode === 'managed') {
+      await managedHost!.ready()
+      check(current)
+      managedHost!.prepare({
+        sessionId: id,
+        instanceId: link.instanceId,
+        team: link.team,
+        member: link.member,
+        role: link.role,
+        generation: nextManagedGeneration(signals.repository, id),
+      })
+    }
+    let managed: ManagedAgent
+    try {
+      managed = await resumeAgent(host, registration, () => undefined, {
+        retain: dispose => pool.retain(id, dispose),
+        sessionId: id,
+        agentOptions: choiceOf(plan, template),
+        binding: a => closedBinding(a, team),
+      })
+    } catch (error) {
+      if (record.mode === 'managed') managedHost?.cancel(id)
+      throw error
+    }
     pool.retain(id, managed.dispose)
     try {
       return await activate(signals, record, link, managed, current)
@@ -270,13 +300,36 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
     const { signals, instanceId } = state
     const team = randomUUID(),
       leaderSessionId = randomUUID()
-    const managed = await createAgent(host, runtime.registration, () => undefined, {
-      retain: dispose => pool.retain(leaderSessionId, dispose),
-      sessionId: leaderSessionId,
-      cwd: path,
-      agentOptions: choiceOf(plan, leader.templateId),
-      binding: a => closedBinding(a, team),
-    })
+    const managedTeam = input.managed === true
+    if (managedTeam) {
+      if (managedHost === undefined || managedHost.enabled !== true) {
+        throw new Error('managed Team creation is disabled')
+      }
+      await managedHost.ready()
+      check(current)
+      managedHost.prepare({
+        sessionId: leaderSessionId,
+        instanceId,
+        team,
+        member: leader.templateId,
+        role: 'leader',
+        generation: nextManagedGeneration(signals.repository, leaderSessionId),
+      })
+    }
+    const registration = managedTeam ? managedHost!.registration : runtime.registration
+    let managed: ManagedAgent
+    try {
+      managed = await createAgent(host, registration, () => undefined, {
+        retain: dispose => pool.retain(leaderSessionId, dispose),
+        sessionId: leaderSessionId,
+        cwd: path,
+        agentOptions: choiceOf(plan, leader.templateId),
+        binding: a => closedBinding(a, team),
+      })
+    } catch (error) {
+      if (managedTeam) managedHost?.cancel(leaderSessionId)
+      throw error
+    }
     pool.retain(leaderSessionId, managed.dispose)
     try {
       check(current)
@@ -285,7 +338,7 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
       recordTeam(signals.repository, entry, source, plan, {
         current: () => !closed && current() && host.agents.get(leaderSessionId) === managed.agent,
         wasJustCreated: id => id === leaderSessionId,
-      })
+      }, managedTeam ? 'managed' : 'native')
       runtime.skillBinding?.notify()
       const record = readTeam(signals.repository, path, team, instanceId)
       return await activate(signals, record, record.leader, managed, current)
@@ -315,13 +368,35 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
       check(valid)
     }
     const sessionId = randomUUID()
-    const managed = await createAgent(host, runtime.registration, () => undefined, {
-      retain: dispose => pool.retain(sessionId, dispose),
-      sessionId,
-      cwd: entry.workspace,
-      agentOptions: choiceOf(plan, template),
-      binding: a => closedBinding(a, entry.team),
-    })
+    const managedMode = record.mode === 'managed'
+    const memberId = managedMode ? randomUUID() : undefined
+    if (managedMode) {
+      if (managedHost === undefined) throw new Error('managed Team session is unavailable')
+      await managedHost.ready()
+      check(valid)
+      managedHost.prepare({
+        sessionId,
+        instanceId: entry.instanceId,
+        team: entry.team,
+        member: memberId!,
+        role: 'member',
+        generation: nextManagedGeneration(signals.repository, sessionId),
+      })
+    }
+    const registration = managedMode ? managedHost!.registration : runtime.registration
+    let managed: ManagedAgent
+    try {
+      managed = await createAgent(host, registration, () => undefined, {
+        retain: dispose => pool.retain(sessionId, dispose),
+        sessionId,
+        cwd: entry.workspace,
+        agentOptions: choiceOf(plan, template),
+        binding: a => closedBinding(a, entry.team),
+      })
+    } catch (error) {
+      if (managedMode) managedHost?.cancel(sessionId)
+      throw error
+    }
     pool.retain(sessionId, managed.dispose)
     try {
       check(valid)
@@ -334,7 +409,7 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
         current: () => !closed && stable() && host.agents.get(sessionId) === managed.agent,
         admit: tx => leader.access.permissions.admitIn(tx) !== null,
         wasJustCreated: id => id === sessionId,
-      })
+      }, memberId)
       runtime.skillBinding?.notify()
       return await activate(signals, record, link, managed, valid)
     } catch (error) {
@@ -532,6 +607,7 @@ export function createTeamSpace(host: ManagedHost, runtime: TeamRuntime, definit
       await pool.stop()
     } finally {
       data?.signals.dispose()
+      await managedHost?.dispose()
     }
   }
 

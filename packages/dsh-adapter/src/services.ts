@@ -48,9 +48,11 @@ export type Host = {
     getAll(owner?:object):readonly {name:string}[]
     guard(check:(exec:Execution)=>string|undefined):()=>void
   }
+  get?(name:string):unknown
   on(event:'tools/execute', handler:(exec:Execution,next:()=>Promise<unknown>)=>Promise<unknown>):()=>void
   on(event:'agent-preset/selected',handler:(id:string)=>void):()=>void
   on(event:'dispose', handler:()=>void|Promise<void>):()=>void
+  on(event:'internal/service', handler:(name:string)=>void):()=>void
 }
 // An externally supplied definition is admissible only for the agent and
 // generation whose owner can still prove its registration.

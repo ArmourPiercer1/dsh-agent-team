@@ -175,7 +175,7 @@ export type Requests = {
   ]
   hire: [Target & { template: string; revision: number }, Created]
   open: [Target & { member?: string }, Opened]
-  create: [{ workspace: string; source: string; digest: string; name: string }, Opened]
+  create: [{ workspace: string; source: string; digest: string; name: string; managed?: boolean }, Opened]
   skills: [Target, SkillStatus]
   'skill-library-set': [Target & { revision: number; library: SkillLibraryInput }, { revision: number }]
   'skill-library-remove': [Target & { revision: number; library: string }, { revision: number }]
