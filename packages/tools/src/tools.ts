@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { reviews } from './reviews.ts'
 import { coordination } from './coordination.ts'
 import { changes } from './changes.ts'
@@ -15,7 +16,7 @@ export type HostDefinition = Readonly<{
     schema: { type: 'string' }
     render(input: unknown, output: string): { type: 'text'; text: string }[]
   }
-  execute(input: unknown, context?: { signal?: AbortSignal; callId?: string }): Promise<string>
+  execute(input: unknown, context?: { signal?: AbortSignal; callId?: string; agent?: unknown }): Promise<string>
 }>
 
 export function teamDefinitions(
@@ -152,4 +153,81 @@ function catalog(operations: Operations): Operation[] {
       },
     })
   return [...result, ...coordination(operations), ...changes(operations), ...reviews(operations), ...skills(operations)]
+}
+
+
+export type ManagedMember = Readonly<{
+  operations: Operations
+  allowed: () => boolean
+}>
+
+export const MANAGED_COLLABORATION_TOOL_NAMES = Object.freeze([
+  'team_status',
+  'team_read_result',
+  'team_inbox',
+  'team_delegate',
+  'team_collect',
+  'team_send_message',
+  'team_report_progress',
+  'team_finish',
+] as const)
+
+const managedContext = new AsyncLocalStorage<ManagedMember>()
+
+function currentManagedMember(): ManagedMember {
+  const current = managedContext.getStore()
+  if (current === undefined) throw new Error('Team tool unavailable')
+  return current
+}
+
+function managedOperation<K extends keyof Operations>(name: K): NonNullable<Operations[K]> {
+  return ((...args: unknown[]) => {
+    const current = currentManagedMember()
+    if (!current.allowed()) throw new Error('Team tool unavailable')
+    const operation = current.operations[name]
+    if (typeof operation !== 'function') throw new Error('Team tool unavailable')
+    return Reflect.apply(operation, current.operations, args)
+  }) as unknown as NonNullable<Operations[K]>
+}
+
+// This is the fixed managed-mode collaboration subset: state, messages,
+// delegation, progress and result collection. It deliberately omits shell
+// requests, approval/control operations, permission changes, skills, wait
+// wakeups and member creation; those remain native-Team or later slices.
+const managedOperations: Operations = Object.freeze({
+  status: managedOperation('status'),
+  readResult: managedOperation('readResult'),
+  inbox: managedOperation('inbox'),
+  assign: managedOperation('assign'),
+  result: managedOperation('result'),
+  send: managedOperation('send'),
+  report: managedOperation('report'),
+  finish: managedOperation('finish'),
+})
+
+/**
+ * Build the fixed collaboration catalog for Guard. Each definition resolves
+ * the owning Agent's operations at execution time; definitions are shared by
+ * all managed members and never close over one member's identity.
+ */
+export function managedTeamDefinitions<Agent = unknown>(
+  resolve: (agent: Agent) => ManagedMember | undefined,
+  define: (definition: HostDefinition) => object,
+): readonly object[] {
+  return teamDefinitions(managedOperations, definition => define({
+    ...definition,
+    async execute(input, context) {
+      let current: ManagedMember | undefined
+      try {
+        const agent = context?.agent as Agent | undefined
+        current = agent === undefined ? undefined : resolve(agent)
+        if (current === undefined || !current.allowed()) throw new Error('Team tool unavailable')
+      } catch {
+        throw new Error('Team tool unavailable')
+      }
+      const result = await managedContext.run(current, () => definition.execute(input, context))
+      if (!current.allowed()) throw new Error('Team session changed')
+      return result
+    },
+  }), () => true)
 }
