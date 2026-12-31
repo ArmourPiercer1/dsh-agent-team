@@ -100,7 +100,10 @@ async function order(kind) {
       return result.value
     }
     const blueprint = await source(1)
-    const { digest } = await rpc('preview', { source: blueprint.source, workspace })
+    const preview = await rpc('preview', { source: blueprint.source, workspace })
+    assert.equal(preview.managed?.enabled, true, kind + ': preview advertises the managed-mode entry')
+    assert.equal(preview.managed?.available, true, kind + ': preview advertises Guard availability')
+    const { digest } = preview
     const created = await rpc('create', {
       workspace, name: 'Managed ' + kind, source: blueprint.source, digest, managed: true,
     })

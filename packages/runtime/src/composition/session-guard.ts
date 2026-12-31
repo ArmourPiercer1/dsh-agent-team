@@ -111,6 +111,7 @@ export type ManagedSessionHost = Readonly<{
   readonly registration: ManagedSessionRegistration
   readonly enabled: boolean
   ready(): Promise<void>
+  available(): boolean
   prepare(identity: ManagedBindingIdentity): void
   cancel(sessionId: string): void
   owns(agent: Agent): boolean
@@ -379,6 +380,7 @@ export function createManagedSessionHost(
     registration,
     enabled: options.enabled !== false,
     ready: ensure,
+    available: () => !disposed && currentService() !== undefined,
     prepare(identity) {
       if (disposed) throw new Error('managed Guard consumer is disposed')
       if (!text(identity.sessionId) || !text(identity.instanceId) || !text(identity.team) || !text(identity.member) ||

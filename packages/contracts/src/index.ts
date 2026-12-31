@@ -21,6 +21,7 @@ export type Preview = {
   title: string
   description: string
   backend: string
+  managed?: Readonly<{ enabled: boolean; available: boolean; reason?: string }>
 }
 export type Detail = {
   id: string

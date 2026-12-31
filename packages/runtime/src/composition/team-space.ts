@@ -666,7 +666,19 @@ export function createTeamSpace(
         return runtime.legacy.teamsFor(path)
       }),
     preview: (source: string, path: string) =>
-      track(async () => (await prepareTeam(host, runtime, path, source)).summary),
+      track(async () => {
+        const summary = (await prepareTeam(host, runtime, path, source)).summary
+        if (managedHost === undefined) return summary
+        const reason = managedHost.diagnostics()
+        return {
+          ...summary,
+          managed: {
+            enabled: managedHost.enabled === true,
+            available: managedHost.available(),
+            ...(reason === undefined ? {} : { reason }),
+          },
+        }
+      }),
     create: (request: CreateRequest, current: Confirmation) => track(() => create(request, current)),
     list: (path: string, current: Confirmation, after?: number) =>
       track(async () => {
