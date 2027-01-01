@@ -11,7 +11,7 @@
 
 ## 安装前
 
-v0.4.1 支持 Linux x64 和 DSH 0.3.0-rc.1。Team 在插件页填写 `github:ArmourPiercer1/dsh-agent-team#v0.4.1`；离线验证、从旧版升级和强化模式说明见[安装说明](docs/INSTALL.md)。Session Guard 从[独立仓库的 v0.1.1 发布](https://github.com/ArmourPiercer1/dsh-session-guard/releases/tag/v0.1.1)安装，Team 不再内嵌该产品。另见[当前状态](docs/STATUS.md)和[验证任务](docs/developer/v040-trial.md)。
+v0.4.2 支持 Linux x64 和 DSH 0.3.0-rc.1。Team 在插件页填写 `github:ArmourPiercer1/dsh-agent-team#v0.4.2`；离线验证、从旧版升级和强化模式说明见[安装说明](docs/INSTALL.md)。Session Guard 从[独立仓库的 v0.1.1 发布](https://github.com/ArmourPiercer1/dsh-session-guard/releases/tag/v0.1.1)安装，Team 不再内嵌该产品。另见[当前状态](docs/STATUS.md)和[验证任务](docs/developer/v040-trial.md)。
 
 **旧版团队与会话不迁移。** 旧团队、成员、任务、授权、审批和旧蓝图快照不接续。已知合法的 v0.3.6 旧 Team 数据只读保留，旧会话历史可看但禁止新的模型步骤、工具执行和后台恢复，团队页说明版本不兼容并可新建团队；新团队在独立数据域运行。未知、损坏、链接或不完整的旧数据仍要求保留原样并改用独立空位置。停旧实例后再启用新版；切回先停新版，再由旧版打开原目录。旧版与新版不能同时运行。
 

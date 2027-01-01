@@ -27573,10 +27573,52 @@ function failure(code) {
 		}]
 	};
 }
-function summarize(name, value, save) {
+function summarize(name, value, save, managed = false) {
 	if (!isRecord$8(value)) return value;
 	if (name.startsWith("mcp__") && value.isError === true && isRecord$8(value.error) && isRecord$8(value.error.info) && value.error.info.code === "MCP_TIMEOUT") return failure("MCP_TIMEOUT");
 	if (value.isError !== false || !Array.isArray(value.content)) return value;
+	if (managed && name === "read") {
+		const meta = isRecord$8(value.value) ? value.value : void 0;
+		if (meta === void 0 || typeof meta.path !== "string" || typeof meta.offset !== "number" || !Array.isArray(meta.lines) || typeof meta.totalLines !== "number") return failure("TEAM_RESULT_UNAVAILABLE");
+		let bytes = 0;
+		const text = [];
+		for (const block of value.content) {
+			if (!isRecord$8(block) || block.type !== "text" || typeof block.text !== "string") return value;
+			bytes += Buffer.byteLength(block.text);
+			if (bytes > capacity) return failure("TEAM_RESULT_TOO_LARGE");
+			if (block.text) text.push(block.text);
+		}
+		if (bytes <= inlineLimit) return value;
+		if (save === void 0) return failure("TEAM_RESULT_READER_DISABLED");
+		let handle;
+		try {
+			handle = save(text.join(""));
+		} catch {
+			return failure("TEAM_RESULT_UNAVAILABLE");
+		}
+		const hint = JSON.stringify({
+			handle,
+			bytes,
+			tool: "team_read_result",
+			offset: 0
+		});
+		return {
+			isError: false,
+			value: {
+				path: meta.path,
+				offset: meta.offset,
+				lines: [{
+					number: meta.offset,
+					text: hint
+				}],
+				totalLines: meta.totalLines
+			},
+			content: [{
+				type: "text",
+				text: hint
+			}]
+		};
+	}
 	let bytes = 0;
 	const text = [];
 	for (const block of value.content) {
@@ -27636,11 +27678,12 @@ function summarize(name, value, save) {
 		content
 	};
 }
-function watchResults(host, agent, binding, active, signal, external, readable) {
+function watchResults(host, agent, binding, active, signal, external, readable, managed = false) {
 	const web = binding.web;
-	if (!external && !web?.web_search && !web?.web_fetch) return;
+	if (!managed && !external && !web?.web_search && !web?.web_fetch) return;
 	const current = ({ name, definition }) => {
 		if (signal.aborted || !active() || host.tools.get(name, agent) !== definition) return false;
+		if (managed) return name === "read" || name === "web_search" || name === "web_fetch" || name.startsWith("mcp__");
 		if (name === "web_search" || name === "web_fetch") return !!web?.[name];
 		return external?.owns(agent, name, definition) === true;
 	};
@@ -27656,7 +27699,7 @@ function watchResults(host, agent, binding, active, signal, external, readable) 
 		if (!current(origin)) return next();
 		const result = await next();
 		if (!current(origin)) return failure("TEAM_RESULT_REVOKED");
-		return summarize(origin.name, result, readable ? (text) => records.save(origin, text) : void 0);
+		return summarize(origin.name, result, readable ? (text) => records.save(origin, text) : void 0, managed);
 	});
 	if (typeof remove !== "function") throw new Error("unconfirmed result observer");
 	return {
@@ -28095,7 +28138,7 @@ function createSessionAccess(options) {
 					if (!valid()) throw new Error("retired during discovery");
 				}
 				results = watchResults(host, agent, binding, () => allowed() && owns(), control.signal, externalTools, options.allowResults === true);
-			}
+			} else if (options.allowResults === true) results = watchResults(host, agent, binding, () => allowed() && owns(), control.signal, void 0, true, true);
 			const generation = {
 				binding,
 				signal: control.signal,
@@ -29212,7 +29255,8 @@ function teamDashboard(host, runtime, record, signals, sessions, previous = []) 
 		blueprintRevision,
 		description,
 		models: plan.choices,
-		backend: blueprint.backend
+		backend: blueprint.backend,
+		mode: record.mode
 	};
 }
 //#endregion
@@ -29931,7 +29975,11 @@ function createTeamSpace(host, runtime, definitions, managedHost, managedDefinit
 				}, sessions, samples.get(target.team));
 			});
 			if (snapshot.samples.length) samples.set(target.team, snapshot.samples);
-			return snapshot;
+			if (snapshot.mode !== "managed" || managedHost === void 0) return snapshot;
+			return {
+				...snapshot,
+				managed: managedHost.teamStatus(target.team)
+			};
 		}),
 		memberLife: (leader, input, current) => track(() => memberLife(lifecycle, leader, input, { owner: () => !closed && current() }).finally(() => runtime.skillBinding?.notify())),
 		memberTool: (leader, input, generation) => track(() => memberLife(lifecycle, leader, input, { generation })),
@@ -30037,9 +30085,11 @@ function createManagedSessionHost(host, define, options = {}) {
 	const renewMs = options.renewMs ?? DEFAULT_RENEW_MS;
 	if (!Number.isSafeInteger(ttlMs) || ttlMs < 1e3 || ttlMs > 864e5) throw new TypeError("invalid managed session ttl");
 	if (!Number.isSafeInteger(renewMs) || renewMs < 1 || renewMs >= ttlMs) throw new TypeError("invalid managed session renewal interval");
+	const enabled = options.enabled !== false;
 	const members = /* @__PURE__ */ new Map();
 	const pending = /* @__PURE__ */ new Map();
 	const bindings = /* @__PURE__ */ new Map();
+	const closedTeams = /* @__PURE__ */ new Map();
 	const tools = [];
 	const definitions = managedTeamDefinitions((agent) => members.get(agent), (definition) => {
 		const tool = define(definition);
@@ -30055,13 +30105,15 @@ function createManagedSessionHost(host, define, options = {}) {
 	let ensuring;
 	let disposed = false;
 	let failure;
-	function currentService() {
-		let raw;
+	function rawService() {
 		try {
-			raw = typeof host.get === "function" ? host.get("sessionGuard") : void 0;
+			return typeof host.get === "function" ? host.get("sessionGuard") : void 0;
 		} catch {
 			return;
 		}
+	}
+	function currentService() {
+		const raw = rawService();
 		return compatible(raw) ? raw : void 0;
 	}
 	function reason(error) {
@@ -30071,7 +30123,11 @@ function createManagedSessionHost(host, define, options = {}) {
 	async function register(service) {
 		if (set?.service === service) return;
 		if (set !== void 0 && set.service !== service) {
-			for (const binding of bindings.values()) clearTimer(binding);
+			for (const binding of bindings.values()) {
+				clearTimer(binding);
+				binding.closed = true;
+				rememberClosed(binding, binding.view.state === "expired" ? "expired" : "released");
+			}
 			bindings.clear();
 			set = void 0;
 		}
@@ -30120,10 +30176,12 @@ function createManagedSessionHost(host, define, options = {}) {
 				const result = await binding.service.renewManagedSession({ bindingId: binding.view.bindingId });
 				if (!result.ok) {
 					binding.closed = true;
+					rememberClosed(binding, "expired");
 					return;
 				}
 				binding.view = result.value;
 				if (binding.view.state === "active") timerFor(binding);
+				else rememberClosed(binding, binding.view.state === "expired" ? "expired" : "released");
 			}).catch(() => void 0);
 		}, renewMs);
 		binding.timer.unref?.();
@@ -30178,6 +30236,7 @@ function createManagedSessionHost(host, define, options = {}) {
 				view: result.value
 			};
 			bindings.set(agent, binding);
+			closedTeams.delete(identity.team);
 			timerFor(binding);
 		},
 		attach(_agent, _resolve) {
@@ -30201,6 +30260,7 @@ function createManagedSessionHost(host, define, options = {}) {
 		detachMember(agent);
 		const binding = bindings.get(agent);
 		if (binding === void 0) return;
+		rememberClosed(binding, binding.view.state === "expired" ? "expired" : "released");
 		bindings.delete(agent);
 		clearTimer(binding);
 		binding.closed = true;
@@ -30229,6 +30289,7 @@ function createManagedSessionHost(host, define, options = {}) {
 			});
 			if (!result.ok) {
 				binding.closed = true;
+				rememberClosed(binding, "expired");
 				throw serviceError(result);
 			}
 			binding.view = result.value;
@@ -30237,9 +30298,74 @@ function createManagedSessionHost(host, define, options = {}) {
 	function sameList(left, right) {
 		return left.length === right.length && left.every((value, index) => value === right[index]);
 	}
+	function rememberClosed(binding, state) {
+		binding.closedState = state;
+		closedTeams.set(binding.view.teamId, state);
+	}
+	function teamStatus(team) {
+		const raw = rawService();
+		const available = !disposed && compatible(raw);
+		if (!enabled) return {
+			enabled,
+			available: false,
+			state: "unavailable",
+			activeBindings: 0,
+			reason: "managed mode is disabled"
+		};
+		if (disposed) return {
+			enabled,
+			available: false,
+			state: "unavailable",
+			activeBindings: 0
+		};
+		if (raw !== void 0 && !compatible(raw)) return {
+			enabled,
+			available: false,
+			state: "incompatible",
+			activeBindings: 0,
+			reason: "Session Guard protocol or features are incompatible"
+		};
+		if (!available) {
+			const reason = failure;
+			return {
+				enabled,
+				available: false,
+				state: "unavailable",
+				activeBindings: 0,
+				...reason === void 0 ? {} : { reason }
+			};
+		}
+		const activeBindings = [...bindings.values()].filter((binding) => binding.view.teamId === team && !binding.closed && binding.view.state === "active").length;
+		if (activeBindings > 0) return {
+			enabled,
+			available: true,
+			state: "active",
+			activeBindings
+		};
+		const closed = [...bindings.values()].find((binding) => binding.view.teamId === team && (binding.closed || binding.view.state !== "active"));
+		if (closed !== void 0) return {
+			enabled,
+			available: true,
+			state: closed.closedState ?? (closed.view.state === "expired" ? "expired" : "released"),
+			activeBindings: 0
+		};
+		const remembered = closedTeams.get(team);
+		if (remembered !== void 0) return {
+			enabled,
+			available: true,
+			state: remembered,
+			activeBindings: 0
+		};
+		return {
+			enabled,
+			available: true,
+			state: "waiting",
+			activeBindings: 0
+		};
+	}
 	const hostSurface = Object.freeze({
 		registration,
-		enabled: options.enabled !== false,
+		enabled,
 		ready: ensure,
 		available: () => !disposed && currentService() !== void 0,
 		prepare(identity) {
@@ -30273,6 +30399,7 @@ function createManagedSessionHost(host, define, options = {}) {
 		memberOf(agent) {
 			return members.get(agent);
 		},
+		teamStatus,
 		async dispose() {
 			if (disposed) return;
 			disposed = true;

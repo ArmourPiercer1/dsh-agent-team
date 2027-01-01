@@ -2,7 +2,7 @@
 
 [English](INSTALL.en.md) | 中文
 
-[当前状态](STATUS.md)列出了已发布版本和正在验收的版本。本页适用于 v0.4.1。你可以在隔离环境里试用已发布的标签，也可以从源码构建。
+[当前状态](STATUS.md)列出了已发布版本和正在验收的版本。本页适用于 v0.4.2。你可以在隔离环境里试用已发布的标签，也可以从源码构建。
 
 ## 选择产品
 
@@ -20,7 +20,7 @@
 
 ## 从正式版标签安装
 
-请从 [Team v0.4.1](https://github.com/ArmourPiercer1/dsh-agent-team/releases/tag/v0.4.1) 安装。Session Guard 请从[独立仓库 v0.1.1](https://github.com/ArmourPiercer1/dsh-session-guard/releases/tag/v0.1.1)安装。使用已安装的 rc.1 命令行，令 `DSH_CLI` 指向它的 JavaScript 入口。独立试用时令 `DSH_HOME` 指向单独的空目录；升级已停止的已知 v0.3.6 旧环境时，可以先保留该目录并把 `DSH_HOME` 指向原 Home（不要同时运行旧版）。以下步骤不需要开发依赖或本地编译。
+请从 [Team v0.4.2](https://github.com/ArmourPiercer1/dsh-agent-team/releases/tag/v0.4.2) 安装。Session Guard 请从[独立仓库 v0.1.1](https://github.com/ArmourPiercer1/dsh-session-guard/releases/tag/v0.1.1)安装。使用已安装的 rc.1 命令行，令 `DSH_CLI` 指向它的 JavaScript 入口。独立试用时令 `DSH_HOME` 指向单独的空目录；升级已停止的已知 v0.3.6 旧环境时，可以先保留该目录并把 `DSH_HOME` 指向原 Home（不要同时运行旧版）。以下步骤不需要开发依赖或本地编译。
 
 **直接使用 GitHub 地址安装（推荐）。** 在 DSH 插件页填写 GitHub 地址，或在新终端运行以下命令。安装从源码归档中获取运行时与包源文件，不下载测试、文档、脚本或历史证据。先准备独立的 `DSH_HOME`：
 
@@ -35,14 +35,14 @@ printf '%s\n' "${trial_home:?}"
 
 ```sh
 DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --ignore-scripts \
-  'github:ArmourPiercer1/dsh-agent-team#v0.4.1'
+  'github:ArmourPiercer1/dsh-agent-team#v0.4.2'
 ```
 
 安装 Session Guard 时，从[独立仓库 v0.1.1](https://github.com/ArmourPiercer1/dsh-session-guard/releases/tag/v0.1.1)下载 `dsh-session-guard-0.1.1.tgz` 与 `SHA256SUMS`，先校验再按下面的离线附件方式安装；Team 仓库不再包含该产品。
 
 两款都装时，先固定 `DSH_HOME` 再分别安装 Team 和 Guard，顺序不限。
 
-**离线或需要核对摘要时使用发布附件。** 从 [Team v0.4.1 发布附件](https://github.com/ArmourPiercer1/dsh-agent-team/releases/tag/v0.4.1)下载 `dsh-agent-team-0.4.1.tgz` 和 `SHA256SUMS`（Guard 使用其独立仓库的附件），在下载目录运行 `sha256sum --check --ignore-missing SHA256SUMS`，确认所选文件显示 OK。保留安装包，在试用实例的插件页输入它的绝对路径，或在新终端把 `ARCHIVE` 设为安装包绝对路径后运行：
+**离线或需要核对摘要时使用发布附件。** 从 [Team v0.4.2 发布附件](https://github.com/ArmourPiercer1/dsh-agent-team/releases/tag/v0.4.2)下载 `dsh-agent-team-0.4.2.tgz` 和 `SHA256SUMS`（Guard 使用其独立仓库的附件），在下载目录运行 `sha256sum --check --ignore-missing SHA256SUMS`，确认所选文件显示 OK。保留安装包，在试用实例的插件页输入它的绝对路径，或在新终端把 `ARCHIVE` 设为安装包绝对路径后运行：
 
 ```sh
 DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --offline --ignore-scripts "${ARCHIVE:?}"
@@ -58,7 +58,7 @@ Team 也可以在 `--profile headless` 中加载。该 profile 没有 Web 路由
 
 ```sh
 DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile headless add --ignore-scripts \
-  'github:ArmourPiercer1/dsh-agent-team#v0.4.1'
+  'github:ArmourPiercer1/dsh-agent-team#v0.4.2'
 ```
 
 ## 外部插件工具
@@ -84,14 +84,14 @@ DSH_HOME="${DSH_HOME:?}" node "${DSH_CLI:?}" plugin --profile web add --offline 
 
 ## 同 Home 升级、目录不兼容与切回
 
-**已知合法 v0.3.6 旧 Team 数据**（`storages/team_domain.json` 单文件或 `storages/team_domain/` 逐记录目录，`team_domain` 版本 2）可以保留在原 `DSH_HOME` 升级：先停止旧 DSH 和旧插件、确认任务已结束，再安装并启用 v0.4.1。新版不读取旧权限/审批/任务，只在独立数据域保存新团队；旧 Team 会话在宿主中可看历史、团队标签显示“此团队由旧版 Team 创建”的说明，但不能继续新的模型步骤、工具执行、后台恢复或继承旧授权。重启后新版团队恢复，旧团队保持归档，旧文件字节不变。旧版插件和 v0.4.1 不能同时运行；切回先停止 v0.4.1，再由旧版打开原环境。两边的新写入不互通。
+**已知合法 v0.3.6 旧 Team 数据**（`storages/team_domain.json` 单文件或 `storages/team_domain/` 逐记录目录，`team_domain` 版本 2）可以保留在原 `DSH_HOME` 升级：先停止旧 DSH 和旧插件、确认任务已结束，再安装并启用 v0.4.2。新版不读取旧权限/审批/任务，只在独立数据域保存新团队；旧 Team 会话在宿主中可看历史、团队标签显示“此团队由旧版 Team 创建”的说明，但不能继续新的模型步骤、工具执行、后台恢复或继承旧授权。重启后新版团队恢复，旧团队保持归档，旧文件字节不变。旧版插件和 v0.4.2 不能同时运行；切回先停止 v0.4.2，再由旧版打开原环境。两边的新写入不互通。
 
 单文件 `storages/team_domain.json` 的只读读取上限为 64 MiB，逐记录和单个记录文件仍为 4 MiB；超过上限时保留原文件并拒绝接管，启动诊断包含实际大小、上限与恢复建议。
 
-**未知、损坏、不完整、链接、混合或初始化中断的旧数据**，以及出现 `TEAM_STORAGE_FAILED`、旧入口缓存或 `composition-shim/index.js` 缺失提示时，不要声称已归档或安全升级。先停止使用该目录的 DSH，保留原目录和文件；为 v0.4.1 改用独立空 `DSH_HOME` 重新安装。下面的命令适用于从 DSH 仓库运行的 Web 实例：在原来的终端、仓库和数据目录下单独卸载 Team，再按原命令重启，普通工作区仍可用；保留旧数据。
+**未知、损坏、不完整、链接、混合或初始化中断的旧数据**，以及出现 `TEAM_STORAGE_FAILED`、旧入口缓存或 `composition-shim/index.js` 缺失提示时，不要声称已归档或安全升级。先停止使用该目录的 DSH，保留原目录和文件；为 v0.4.2 改用独立空 `DSH_HOME` 重新安装。下面的命令适用于从 DSH 仓库运行的 Web 实例：在原来的终端、仓库和数据目录下单独卸载 Team，再按原命令重启，普通工作区仍可用；保留旧数据。
 
 ```sh
 pnpm dsh plugin --profile web remove dsh-agent-team
 ```
 
-不要尝试清空、改名、降级或合并原数据。单文件或目录旧数据损坏时，只能恢复原备份/原版本再读取，或改用独立空环境验证新版；v0.4.1 不会猜测旧会话身份，也不会用拦截所有普通会话代替识别。
+不要尝试清空、改名、降级或合并原数据。单文件或目录旧数据损坏时，只能恢复原备份/原版本再读取，或改用独立空环境验证新版；v0.4.2 不会猜测旧会话身份，也不会用拦截所有普通会话代替识别。

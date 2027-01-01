@@ -1,0 +1,93 @@
+name: v042-release
+on:
+  push:
+    tags: ['v0.4.2']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: v042-release-verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GUARD_TAG: v0.1.1
+      GUARD_SHA256: e5038f029fc9d2ec275e025c84da5a67ee1ad01e20ca359221a2a07aba97dcec
+    steps:
+      - name: Checkout trusted v0.4.0 base
+        uses: actions/checkout@v4
+        with:
+          ref: v0.4.0
+          path: trusted
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Checkout Team v0.4.2 subject
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && github.sha || 'release/v0.4.2' }}
+          path: subject
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: '11.7.0'
+          package_json_file: trusted/package.json
+      - name: Install
+        run: |
+          set -euo pipefail
+          pnpm --dir trusted install --frozen-lockfile --ignore-scripts
+          pnpm --dir subject install --frozen-lockfile --ignore-scripts
+      - name: Provision the pinned rc31 host
+        working-directory: subject
+        run: |
+          set -euo pipefail
+          export V040_BASE=$(git -C ../trusted rev-parse HEAD)
+          GITHUB_ACTIONS=true node --input-type=module -e "import { ensureHost } from '../trusted/tests/v040/support/prepare-host.mjs'; ensureHost('rc31')"
+      - name: Team tests
+        working-directory: subject
+        run: node --test tests/v040/team/*.test.mjs
+      - name: Verify the Team release build
+        working-directory: subject
+        run: pnpm build --verify-git
+      - name: Release assets
+        working-directory: subject
+        run: node scripts/v042/release.mjs
+      - name: Download fixed Session Guard
+        working-directory: subject
+        run: |
+          set -euo pipefail
+          asset=dsh-session-guard-${GUARD_TAG#v}.tgz
+          base=https://github.com/ArmourPiercer1/dsh-session-guard/releases/download/${GUARD_TAG}
+          curl -fsSL "$base/$asset" -o "$asset"
+          curl -fsSL "$base/SHA256SUMS" -o guard.SHA256SUMS
+          grep "$asset$" guard.SHA256SUMS | sha256sum -c -
+          echo "$GUARD_SHA256  $asset" | sha256sum -c -
+          echo "DSH_SESSION_GUARD_ARCHIVE=$PWD/$asset" >> "$GITHUB_ENV"
+      - name: Real-host managed Team and Guard integration
+        working-directory: subject
+        run: |
+          set -euo pipefail
+          rm -rf team-package guard-package
+          mkdir -p team-package guard-package
+          tar -xzf dist-release/dsh-agent-team-0.4.2.tgz -C team-package
+          tar -xzf "$DSH_SESSION_GUARD_ARCHIVE" -C guard-package
+          DSH_AGENT_TEAM_ROOT="$PWD/team-package/package" \
+          DSH_SESSION_GUARD_ROOT="$PWD/guard-package/package" \
+          node tests/v040/team/managed-integration.mjs
+      - name: 'Browser, approval and PTY acceptance'
+        working-directory: subject
+        run: node scripts/v042/acceptance.mjs
+      - name: Evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: v042-release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            subject/dist-release
+            subject/.artifacts/v042-release
+          include-hidden-files: true
+          if-no-files-found: error
