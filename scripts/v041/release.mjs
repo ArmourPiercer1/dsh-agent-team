@@ -5,6 +5,7 @@ import { buildProduct } from '../v040/build.mjs'
 
 const manifest = JSON.parse(await readFile('package.json', 'utf8'))
 if (manifest.version !== '0.4.1') throw new Error('Team release must be 0.4.1, got ' + manifest.version)
+await mkdir('.artifacts/v041-release', { recursive: true })
 const built = await buildProduct('team', '.artifacts/v041-release')
 const out = 'dist-release'
 await mkdir(out, { recursive: true })
