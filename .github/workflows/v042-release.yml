@@ -1,6 +1,7 @@
 name: v042-release
 on:
   push:
+    branches: [release/v0.4.2]
     tags: ['v0.4.2']
   workflow_dispatch:
 permissions:
