@@ -3,6 +3,11 @@ on:
   push:
     tags: ['v0.4.1']
   workflow_dispatch:
+    inputs:
+      guard_tag:
+        description: Session Guard release tag used for the combined test
+        required: false
+        default: v0.1.1
 permissions:
   contents: read
 jobs:
@@ -10,6 +15,8 @@ jobs:
     name: v041-release-verify
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      GUARD_TAG: ${{ github.event.inputs.guard_tag || 'v0.1.1' }}
     steps:
       - name: Checkout trusted v0.4.0 base
         uses: actions/checkout@v4
@@ -55,8 +62,8 @@ jobs:
         working-directory: subject
         run: |
           set -euo pipefail
-          asset=dsh-session-guard-0.1.1.tgz
-          base=https://github.com/ArmourPiercer1/dsh-session-guard/releases/download/v0.1.1
+          asset=dsh-session-guard-${GUARD_TAG#v}.tgz
+          base=https://github.com/ArmourPiercer1/dsh-session-guard/releases/download/${GUARD_TAG}
           curl -fsSL "$base/$asset" -o guard.tgz
           curl -fsSL "$base/SHA256SUMS" -o guard.SHA256SUMS
           grep "$asset$" guard.SHA256SUMS | sha256sum -c -
