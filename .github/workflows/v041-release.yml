@@ -58,6 +58,9 @@ jobs:
       - name: Verify the Team release build
         working-directory: subject
         run: pnpm build --verify-git
+      - name: Release assets
+        working-directory: subject
+        run: node scripts/v041/release.mjs
       - name: Download fixed Session Guard
         working-directory: subject
         run: |
@@ -68,12 +71,20 @@ jobs:
           curl -fsSL "$base/SHA256SUMS" -o guard.SHA256SUMS
           grep "$asset$" guard.SHA256SUMS | sha256sum -c -
           echo "DSH_SESSION_GUARD_ARCHIVE=$PWD/$asset" >> "$GITHUB_ENV"
+      - name: Real-host managed Team and Guard integration
+        working-directory: subject
+        run: |
+          set -euo pipefail
+          rm -rf team-package guard-package
+          mkdir -p team-package guard-package
+          tar -xzf dist-release/dsh-agent-team-0.4.1.tgz -C team-package
+          tar -xzf "$DSH_SESSION_GUARD_ARCHIVE" -C guard-package
+          DSH_AGENT_TEAM_ROOT="$PWD/team-package/package" \
+          DSH_SESSION_GUARD_ROOT="$PWD/guard-package/package" \
+          node tests/v040/team/managed-integration.mjs
       - name: 'Browser acceptance: Team alone and managed Team with Guard'
         working-directory: subject
         run: node scripts/v041/browser.mjs
-      - name: Release assets
-        working-directory: subject
-        run: node scripts/v041/release.mjs
       - name: Evidence
         uses: actions/upload-artifact@v4
         with:
