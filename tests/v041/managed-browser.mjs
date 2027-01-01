@@ -41,6 +41,10 @@ await withTeamWeb({
     await teamTab.waitFor({ timeout: 9000 })
     await teamTab.click()
     await page.getByRole('group', { name: '团队状态摘要' }).waitFor()
+    await page.locator('.team-mode').first().waitFor()
+    assert.match(await page.locator('.team-mode').first().innerText(), /^受管 Team$/)
+    await page.locator('.team-managed').first().waitFor()
+    assert.match(await page.locator('.team-managed').first().innerText(), /等待 Guard 验证|Guard 已连接/)
 
     await click('新成员')
     await page.getByRole('dialog', { name: '添加新成员' }).waitFor()

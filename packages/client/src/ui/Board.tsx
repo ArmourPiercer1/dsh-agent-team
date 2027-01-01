@@ -75,6 +75,8 @@ export function Board({
           goal: team.description,
           generation: team.generation,
           preset: leader ? 'Leader 会话' : '成员会话',
+          mode: team.mode,
+          managed: team.managed,
           blueprint: team.blueprint,
           revision: team.blueprintRevision,
         }}

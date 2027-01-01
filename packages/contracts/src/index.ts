@@ -15,6 +15,13 @@ export type ToolInfo = {
   write: readonly { root: string; except: readonly string[] }[]
 }
 export type Role = { id: string; title: string; provider: string; model: string; tools: ToolInfo[] | null }
+export type ManagedStatus = Readonly<{
+  enabled: boolean
+  available: boolean
+  reason?: string
+  state: 'waiting' | 'active' | 'released' | 'expired' | 'incompatible' | 'unavailable'
+  activeBindings: number
+}>
 export type Preview = {
   digest: string
   roles: (Role & { role: string })[]
@@ -71,6 +78,8 @@ export type Team = Target & {
   blueprint: string
   backend: string
   remaining: number
+  mode?: 'native' | 'managed'
+  managed?: ManagedStatus
 }
 type Opened = { sessionId: string; team: string }
 type Created = { member: string }

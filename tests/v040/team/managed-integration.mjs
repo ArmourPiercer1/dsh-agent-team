@@ -49,6 +49,7 @@ async function order(kind) {
     await mkdir(join(workspace, 'out'))
     await mkdir(join(workspace, '.dsh-guard'))
     await writeFile(join(workspace, 'src', 'note.txt'), 'managed-note-' + kind)
+    await writeFile(join(workspace, 'src', 'large.txt'), Array.from({ length: 1000 }, (_, line) => 'large-managed-' + kind + '-' + line + '-' + 'x'.repeat(20)).join('\n') + '\n')
     await writeFile(join(workspace, '.dsh-guard', 'policy.yaml'),
       'version: 1\ntools:\n  read:\n    read:\n      allow: [src]\n')
     await installHost(ctx, home, 'http://127.0.0.1:1', { delegates: [] })
@@ -174,11 +175,24 @@ async function order(kind) {
     const withResource = toolNames(ctx, leader)
     assert.ok(withResource.includes('read'), kind + ': Guard resource tool joins the managed Agent')
     assert.ok(withResource.includes('team_status'), kind + ': collaboration survives the resource lease')
+    assert.ok(withResource.includes('team_read_result'), kind + ': managed Leader exposes the result reader')
     const allowed = await callTool(ctx, leader, 'read', { file_path: 'src/note.txt' })
     assert.equal(allowed.isError, false, kind + ': Guard read allowed')
     assert.match(JSON.stringify(allowed), new RegExp('managed-note-' + kind))
     const denied = await callTool(ctx, leader, 'read', { file_path: 'out/other.txt' })
     assert.equal(denied.isError, true, kind + ': Guard read denied outside policy')
+    const large = await callTool(ctx, leader, 'read', { file_path: 'src/large.txt' })
+    assert.equal(large.isError, false, kind + ': Guard large read allowed: ' + large.error?.message)
+    const hintMatch = large.content[0].text.match(/\{[^{}]*"tool":"team_read_result"[^{}]*\}/)
+    assert.ok(hintMatch, kind + ': rendered read envelope exposes the paging hint')
+    const hint = JSON.parse(hintMatch[0])
+    assert.equal(hint.tool, 'team_read_result', kind + ': large resource result is paged through team_read_result')
+    assert.ok(hint.bytes > 8192, kind + ': large result was captured above the inline limit')
+    assert.ok(hint.handle, kind + ': result capture returned a handle')
+    const page = await callTool(ctx, leader, hint.tool, { handle: hint.handle })
+    assert.equal(page.isError, false, kind + ': managed team_read_result allowed: ' + page.error?.message)
+    const first = JSON.parse(page.content[0].text)
+    assert.match(first.text, new RegExp('large-managed-' + kind), kind + ': result reader returns the captured resource text')
 
     // Team unload releases the fixed set; a fresh Team over the same durable
     // records must reopen the managed team through Guard rather than falling

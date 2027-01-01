@@ -12,6 +12,14 @@ export type View = (typeof summaries)[number][0]
 type Counts = Readonly<Record<View | 'archived', number | null>>
 type Team = Readonly<{
   title: string
+  mode?: 'native' | 'managed'
+  managed?: Readonly<{
+    enabled: boolean
+    available: boolean
+    state: 'waiting' | 'active' | 'released' | 'expired' | 'incompatible' | 'unavailable'
+    activeBindings: number
+    reason?: string
+  }>
   goal?: string
   blueprint: string
   revision: string
@@ -39,6 +47,32 @@ type Props = Readonly<{
   singleDecision?: string
   overview(showActive: () => void, expanded: View | null): React.ReactNode
 }>
+
+const managedLabels = {
+  waiting: '等待 Guard 验证',
+  active: 'Guard 已连接',
+  released: 'Guard 已释放',
+  expired: 'Guard 已过期',
+  incompatible: 'Guard 不兼容',
+  unavailable: 'Guard 不可用',
+} as const
+
+function ManagedBadge({ managed }: { managed: NonNullable<Team['managed']> }) {
+  const disabled = managed.enabled === false
+  const label = disabled ? '受管模式未启用' : managedLabels[managed.state]
+  const resourceNote = '资源工具需在 Session Guard 面板人工确认'
+  const detail = disabled
+    ? resourceNote
+    : managed.state === 'active'
+      ? [managed.activeBindings > 0 ? `${managed.activeBindings} 个受管会话` : undefined, resourceNote].filter(Boolean).join('；')
+      : [managed.reason, resourceNote].filter(Boolean).join('；')
+  return (
+    <span className={'team-managed ' + managed.state} title={detail} role="status" aria-label={'受管状态：' + label}>
+      {label}
+      {detail && <span className="team-managed-detail">：{detail}</span>}
+    </span>
+  )
+}
 
 function TeamHeader({ team, boundaries, online, addMember, backToLeader }: Props) {
   return (

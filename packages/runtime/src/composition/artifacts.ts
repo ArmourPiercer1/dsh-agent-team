@@ -16,7 +16,7 @@ function failure(code: string) {
 
 // Inspect each block before joining. No serialization of the whole response
 // and no dependence on a temporary file or a path supplied by the server.
-function summarize(name: string, value: unknown, save?: (text: string) => string): unknown {
+function summarize(name: string, value: unknown, save?: (text: string) => string, managed = false): unknown {
   if (!isRecord(value)) return value
   if (
     name.startsWith('mcp__') &&
@@ -27,6 +27,34 @@ function summarize(name: string, value: unknown, save?: (text: string) => string
   )
     return failure('MCP_TIMEOUT')
   if (value.isError !== false || !Array.isArray(value.content)) return value
+  if (managed && name === 'read') {
+    const meta = isRecord(value.value) ? value.value : undefined
+    if (
+      meta === undefined ||
+      typeof meta.path !== 'string' ||
+      typeof meta.offset !== 'number' ||
+      !Array.isArray(meta.lines) ||
+      typeof meta.totalLines !== 'number'
+    ) return failure('TEAM_RESULT_UNAVAILABLE')
+    let bytes = 0
+    const text: string[] = []
+    for (const block of value.content) {
+      if (!isRecord(block) || block.type !== 'text' || typeof block.text !== 'string') return value
+      bytes += Buffer.byteLength(block.text)
+      if (bytes > capacity) return failure('TEAM_RESULT_TOO_LARGE')
+      if (block.text) text.push(block.text)
+    }
+    if (bytes <= inlineLimit) return value
+    if (save === undefined) return failure('TEAM_RESULT_READER_DISABLED')
+    let handle: string
+    try { handle = save(text.join('')) } catch { return failure('TEAM_RESULT_UNAVAILABLE') }
+    const hint = JSON.stringify({ handle, bytes, tool: 'team_read_result', offset: 0 })
+    return {
+      isError: false,
+      value: { path: meta.path, offset: meta.offset, lines: [{ number: meta.offset, text: hint }], totalLines: meta.totalLines },
+      content: [{ type: 'text', text: hint }],
+    }
+  }
   let bytes = 0
   const text: string[] = []
   for (const block of value.content) {
@@ -70,11 +98,13 @@ export function watchResults(
   signal: AbortSignal,
   external: Binding['externalTools'],
   readable: boolean,
+  managed = false,
 ) {
   const web = binding.web
-  if (!external && !web?.web_search && !web?.web_fetch) return
+  if (!managed && !external && !web?.web_search && !web?.web_fetch) return
   const current = ({ name, definition }: Origin): boolean => {
     if (signal.aborted || !active() || host.tools.get(name, agent) !== definition) return false
+    if (managed) return name === 'read' || name === 'web_search' || name === 'web_fetch' || name.startsWith('mcp__')
     if (name === 'web_search' || name === 'web_fetch') return !!web?.[name]
     return external?.owns(agent, name, definition) === true
   }
@@ -94,7 +124,7 @@ export function watchResults(
     if (!current(origin)) return next()
     const result: unknown = await next()
     if (!current(origin)) return failure('TEAM_RESULT_REVOKED')
-    return summarize(origin.name, result, readable ? text => records.save(origin, text) : undefined)
+    return summarize(origin.name, result, readable ? text => records.save(origin, text) : undefined, managed)
   })
   if (typeof remove !== 'function') throw new Error('unconfirmed result observer')
   return {

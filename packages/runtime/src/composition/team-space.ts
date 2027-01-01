@@ -708,7 +708,8 @@ export function createTeamSpace(
           )
         })
         if (snapshot.samples.length) samples.set(target.team, snapshot.samples)
-        return snapshot
+        if (snapshot.mode !== 'managed' || managedHost === undefined) return snapshot
+        return { ...snapshot, managed: managedHost.teamStatus(target.team) }
       }),
     memberLife: (leader: ActiveSession, input: MemberLife, current: Confirmation) =>
       track(() => memberLife(lifecycle, leader, input, { owner: () => !closed && current() }).finally(() => runtime.skillBinding?.notify())),

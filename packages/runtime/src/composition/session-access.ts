@@ -136,6 +136,20 @@ export function createSessionAccess(options: SessionOptions) {
           externalTools,
           options.allowResults === true,
         )
+      } else if (options.allowResults === true) {
+        // Managed resources execute under Guard. Team only captures their large
+        // text results for the blueprint-authorized team_read_result reader;
+        // it never owns or re-executes the resource tool.
+        results = watchResults(
+          host,
+          agent,
+          binding,
+          () => allowed() && owns(),
+          control.signal,
+          undefined,
+          true,
+          true,
+        )
       }
       const generation = {
         binding,

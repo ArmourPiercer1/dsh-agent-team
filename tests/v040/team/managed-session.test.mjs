@@ -1,8 +1,5 @@
 /* v040-scenarios
-[{"group":"team","product":"team","host":"rc31","backend":"none","owner":"P5.2","variant":"managed-session","evidence":["test:pass"],"tests":[
- ["p5-managed-consumer-catalog","The managed Guard consumer registers one fixed collaboration catalog and binds in Agent setup","A Team consumer registers exactly the fixed eight-tool collaboration set with Guard, binds the Agent with its persistent managed preset and finite TTL, and exposes only the current role permits"],
- ["p5-managed-consumer-fail-closed","Managed session limits expose only current role permits and fail closed when Guard is unavailable or expired","Missing capabilities, missing identity, a failed update or a removed Guard service all deny tools instead of falling back; a live binding renews before its TTL"],
- ["p5-managed-mode-persistence","Managed mode and binding generations persist monotonically","Team mode is immutable once stored, defaults to native, and managed binding generations advance durably"]]}]
+[{"group":"team","product":"team","host":"rc31","backend":"none","owner":"P5.2","variant":"managed-session","evidence":["test:pass"],"tests":[["p5-managed-consumer-catalog","The managed Guard consumer registers one fixed collaboration catalog and binds in Agent setup","A Team consumer registers exactly the fixed eight-tool collaboration set with Guard, binds the Agent with its persistent managed preset and finite TTL, and exposes only the current role permits"],["p5-managed-consumer-fail-closed","Managed session limits expose only current role permits and fail closed when Guard is unavailable or expired","Missing capabilities, missing identity, a failed update or a removed Guard service all deny tools instead of falling back; a live binding renews before its TTL"],["p5-managed-mode-persistence","Managed mode and binding generations persist monotonically","Team mode is immutable once stored, defaults to native, and managed binding generations advance durably"],["p5-managed-panel-state","Managed Team status distinguishes waiting, active, released, expired, incompatible and unavailable states","The Team dashboard can show a managed team waiting for a Guard binding, an active binding count, a released binding, an expired binding, an incompatible Guard service, and an unavailable Guard service."]]}]
 */
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -190,6 +187,7 @@ test('Managed session limits expose only current role permits and fail closed wh
   const wrongHost = hostFor(wrong.service)
   const unsupported = createManagedSessionHost(wrongHost.host, definition => ({ ...definition }))
   await assert.rejects(() => unsupported.ready(), /managed Guard is unavailable/)
+  assert.equal(unsupported.teamStatus('team-1').state, 'incompatible')
 
   const { service, calls } = guardService()
   let current = service
@@ -283,4 +281,52 @@ test('Managed mode and binding generations persist monotonically', () => {
   assert.equal(nextManagedGeneration(repository, 'session-1'), 2)
   assert.equal(nextManagedGeneration(repository, 'session-1'), 3)
   assert.equal(nextManagedGeneration(repository, 'session-2'), 1)
+})
+
+test('Managed Team status distinguishes waiting, active, released, expired, incompatible and unavailable states', async () => {
+  const { service } = guardService()
+  const { host, remove } = hostFor(service)
+  const managed = createManagedSessionHost(host, definition => ({ ...definition }), {
+    enabled: true,
+    ttlMs: 1_000,
+    renewMs: 500,
+  })
+  await managed.ready()
+  assert.deepEqual(managed.teamStatus('team-1'), {
+    enabled: true,
+    available: true,
+    state: 'waiting',
+    activeBindings: 0,
+  })
+  const identity = {
+    sessionId: 'session-1',
+    instanceId: 'instance-1',
+    team: 'team-1',
+    member: 'member-1',
+    role: 'leader',
+    generation: 1,
+  }
+  const session = agent()
+  managed.prepare(identity)
+  await managed.registration.setup({}, session, () => ({}))
+  managed.attach(session, member(['team_status']))
+  await managed.refresh(session, true)
+  assert.equal(managed.teamStatus('team-1').state, 'active')
+  assert.equal(managed.teamStatus('team-1').activeBindings, 1)
+  await managed.release(session)
+  assert.equal(managed.teamStatus('team-1').state, 'released')
+  assert.equal(managed.teamStatus('team-1').activeBindings, 0)
+
+  managed.prepare(identity)
+  await managed.registration.setup({}, session, () => ({}))
+  managed.attach(session, member(['team_status']))
+  service.updateManagedSession = async request => {
+    assert.equal(request.bindingId, 'binding-1')
+    return { ok: false, error: { code: 'EXPIRED', message: 'managed binding expired' } }
+  }
+  await assert.rejects(() => managed.refresh(session, true), /managed binding expired/)
+  assert.equal(managed.teamStatus('team-1').state, 'expired')
+  remove()
+  assert.equal(managed.teamStatus('team-1').state, 'unavailable')
+  await managed.dispose()
 })

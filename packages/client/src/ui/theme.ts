@@ -41,6 +41,15 @@ export default `.dsh-team-console { container-type: inline-size; color: var(--ds
 :where(.dsh-team-console) .team-meta-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 8px; color: var(--dsw-alias-label-tertiary); font: 400 12px/18px var(--dsw-font-family, system-ui, sans-serif); }
 :where(.dsh-team-console) .team-meta-line > span { max-width: min(220px, 100%); text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
 :where(.dsh-team-console) .team-meta-line .team-compat { display: inline-flex; align-items: center; gap: 4px; color: var(--dsw-alias-state-success-primary); font-weight: 500; }
+:where(.dsh-team-console) .team-meta-line .team-mode { display: inline-flex; align-items: center; border: 1px solid currentColor; border-radius: 999px; padding: 0 7px; line-height: 17px; color: var(--dsw-alias-label-secondary); }
+:where(.dsh-team-console) .team-meta-line .team-managed { display: inline-flex; align-items: center; gap: 4px; padding: 0 7px; border-radius: 999px; line-height: 17px; font-weight: 500; background: var(--dsw-alias-bg-layer-2); }
+:where(.dsh-team-console) .team-meta-line .team-managed.active { color: var(--dsw-alias-state-success-primary); }
+:where(.dsh-team-console) .team-meta-line .team-managed.waiting { color: var(--dsw-alias-state-warn-primary); }
+:where(.dsh-team-console) .team-meta-line .team-managed.released,
+:where(.dsh-team-console) .team-meta-line .team-managed.expired,
+:where(.dsh-team-console) .team-meta-line .team-managed.incompatible,
+:where(.dsh-team-console) .team-meta-line .team-managed.unavailable { color: var(--dsw-alias-state-warn-label); }
+:where(.dsh-team-console) .team-meta-line .team-managed-detail { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :where(.dsh-team-console) .team-meta-line .team-compat .icon { color: var(--dsw-alias-state-success-primary); }
 :where(.dsh-team-console) .team-context-actions { flex: none; display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 1px; }
 :where(.dsh-team-console) .team-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 16px; }

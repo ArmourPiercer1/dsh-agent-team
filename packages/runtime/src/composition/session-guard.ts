@@ -1,4 +1,5 @@
 import type { Agent, Binding, Host, HostScope, Registration } from '@dsh-agent-team/dsh-adapter'
+import type { ManagedStatus } from '@dsh-agent-team/contracts'
 import {
   MANAGED_COLLABORATION_TOOL_NAMES,
   managedTeamDefinitions,
@@ -91,6 +92,7 @@ export type ManagedBindingIdentity = Readonly<{
 
 type Bound = {
   view: GuardBinding
+  closedState?: 'released' | 'expired'
   agent: Agent
   service: GuardService
   member: ManagedMember | undefined
@@ -120,6 +122,7 @@ export type ManagedSessionHost = Readonly<{
   refresh(agent: Agent, enabled: boolean): Promise<void>
   release(agent: Agent): Promise<void>
   memberOf(agent: Agent): ManagedMember | undefined
+  teamStatus(team: string): ManagedStatus
   dispose(): Promise<void>
   diagnostics(): string | undefined
 }>
@@ -168,9 +171,11 @@ export function createManagedSessionHost(
   if (!Number.isSafeInteger(renewMs) || renewMs < 1 || renewMs >= ttlMs) {
     throw new TypeError('invalid managed session renewal interval')
   }
+  const enabled = options.enabled !== false
   const members = new Map<Agent, ManagedMember>()
   const pending = new Map<string, Pending>()
   const bindings = new Map<Agent, Bound>()
+  const closedTeams = new Map<string, 'released' | 'expired'>()
   const tools: Tool[] = []
   const definitions = managedTeamDefinitions(
     agent => members.get(agent as Agent),
@@ -188,9 +193,12 @@ export function createManagedSessionHost(
   let disposed = false
   let failure: string | undefined
 
+  function rawService(): unknown {
+    try { return typeof host.get === 'function' ? host.get('sessionGuard') : undefined } catch { return undefined }
+  }
+
   function currentService(): GuardService | undefined {
-    let raw: unknown
-    try { raw = typeof host.get === 'function' ? host.get('sessionGuard') : undefined } catch { return undefined }
+    const raw = rawService()
     return compatible(raw) ? raw : undefined
   }
 
@@ -205,7 +213,11 @@ export function createManagedSessionHost(
     if (set?.service === service) return
     if (set !== undefined && set.service !== service) {
       // The old service is gone. Its bindings and set died with it.
-      for (const binding of bindings.values()) clearTimer(binding)
+      for (const binding of bindings.values()) {
+        clearTimer(binding)
+        binding.closed = true
+        rememberClosed(binding, binding.view.state === 'expired' ? 'expired' : 'released')
+      }
       bindings.clear()
       set = undefined
     }
@@ -252,10 +264,12 @@ export function createManagedSessionHost(
         const result = await binding.service.renewManagedSession!({ bindingId: binding.view.bindingId })
         if (!result.ok) {
           binding.closed = true
+          rememberClosed(binding, 'expired')
           return
         }
         binding.view = result.value
         if (binding.view.state === 'active') timerFor(binding)
+        else rememberClosed(binding, binding.view.state === 'expired' ? 'expired' : 'released')
       }).catch(() => undefined)
     }, renewMs)
     binding.timer.unref?.()
@@ -313,6 +327,7 @@ export function createManagedSessionHost(
         view: result.value,
       }
       bindings.set(agent, binding)
+      closedTeams.delete(identity.team)
       timerFor(binding)
     },
     attach(_agent: Agent, _resolve: (agent: Agent) => Binding) {
@@ -337,6 +352,7 @@ export function createManagedSessionHost(
     detachMember(agent)
     const binding = bindings.get(agent)
     if (binding === undefined) return
+    rememberClosed(binding, binding.view.state === 'expired' ? 'expired' : 'released')
     bindings.delete(agent)
     clearTimer(binding)
     binding.closed = true
@@ -366,6 +382,7 @@ export function createManagedSessionHost(
       })
       if (!result.ok) {
         binding.closed = true
+        rememberClosed(binding, 'expired')
         throw serviceError(result)
       }
       binding.view = result.value
@@ -376,9 +393,39 @@ export function createManagedSessionHost(
     return left.length === right.length && left.every((value, index) => value === right[index])
   }
 
+  function rememberClosed(binding: Bound, state: 'released' | 'expired'): void {
+    binding.closedState = state
+    closedTeams.set(binding.view.teamId, state)
+  }
+
+  function teamStatus(team: string): ManagedStatus {
+    const raw = rawService()
+    const available = !disposed && compatible(raw)
+    if (!enabled) return { enabled, available: false, state: 'unavailable', activeBindings: 0, reason: 'managed mode is disabled' }
+    if (disposed) return { enabled, available: false, state: 'unavailable', activeBindings: 0 }
+    if (raw !== undefined && !compatible(raw)) {
+      return { enabled, available: false, state: 'incompatible', activeBindings: 0, reason: 'Session Guard protocol or features are incompatible' }
+    }
+    if (!available) {
+      const reason = failure
+      return { enabled, available: false, state: 'unavailable', activeBindings: 0, ...(reason === undefined ? {} : { reason }) }
+    }
+    const activeBindings = [...bindings.values()].filter(binding =>
+      binding.view.teamId === team && !binding.closed && binding.view.state === 'active').length
+    if (activeBindings > 0) return { enabled, available: true, state: 'active', activeBindings }
+    const closed = [...bindings.values()].find(binding =>
+      binding.view.teamId === team && (binding.closed || binding.view.state !== 'active'))
+    if (closed !== undefined) {
+      return { enabled, available: true, state: closed.closedState ?? (closed.view.state === 'expired' ? 'expired' : 'released'), activeBindings: 0 }
+    }
+    const remembered = closedTeams.get(team)
+    if (remembered !== undefined) return { enabled, available: true, state: remembered, activeBindings: 0 }
+    return { enabled, available: true, state: 'waiting', activeBindings: 0 }
+  }
+
   const hostSurface: ManagedSessionHost = Object.freeze({
     registration,
-    enabled: options.enabled !== false,
+    enabled,
     ready: ensure,
     available: () => !disposed && currentService() !== undefined,
     prepare(identity) {
@@ -405,6 +452,7 @@ export function createManagedSessionHost(
     refresh,
     release,
     memberOf(agent) { return members.get(agent) },
+    teamStatus,
     async dispose() {
       if (disposed) return
       disposed = true

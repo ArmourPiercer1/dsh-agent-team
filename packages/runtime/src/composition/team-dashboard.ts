@@ -100,5 +100,6 @@ export function teamDashboard(
     description,
     models: plan.choices,
     backend: blueprint.backend,
+    mode: record.mode,
   }
 }

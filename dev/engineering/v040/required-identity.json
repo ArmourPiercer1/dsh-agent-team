@@ -819,6 +819,22 @@
     ]
   },
   {
+    "group": "team",
+    "product": "team",
+    "host": "rc31",
+    "backend": "none",
+    "owner": "P5.2",
+    "variant": "managed-session",
+    "evidence": [
+      "test:pass"
+    ],
+    "id": "p5-managed-panel-state",
+    "name": "Managed Team status distinguishes waiting, active, released, expired, incompatible and unavailable states",
+    "assertions": [
+      "The Team dashboard can show a managed team waiting for a Guard binding, an active binding count, a released binding, an expired binding, an incompatible Guard service, and an unavailable Guard service."
+    ]
+  },
+  {
     "group": "packaging",
     "product": "shared",
     "host": "none",
