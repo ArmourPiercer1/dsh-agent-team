@@ -9,6 +9,8 @@ import {
   type RevocationResult,
 } from '@dsh-agent-team/runtime/application/permissions'
 import type { ManagedAgent } from './agents.ts'
+import type { ManagedMember } from '@dsh-agent-team/tools'
+import type { ManagedSessionHost } from './session-guard.ts'
 import { permissionSubject } from './membership.ts'
 import { createPermissionLifetime } from './permission-lifetime.ts'
 import type { TeamRuntime } from './config.ts'
@@ -38,6 +40,8 @@ type SessionOptions = Readonly<{
   openExternal?: TeamRuntime['openExternal']
   definitions(active: SessionGeneration): readonly object[]
   current(): boolean
+  managedHost?: ManagedSessionHost
+  managedMember?(active: SessionGeneration): ManagedMember
 }>
 
 // The session is published by DSH with a closed model guard and no working
@@ -46,6 +50,9 @@ export function createSessionAccess(options: SessionOptions) {
   const { host, registration, managed, repository, scope } = options
   const { agent, guard } = managed,
     { link } = scope
+  const managedHost = options.managedHost
+  const managedMode = managedHost !== undefined
+  const owns = () => (managedMode ? managedHost!.owns(agent) : registration.owns(agent))
   const subject = permissionSubject(link.team, link.member)
   let enabled = false,
     stopped = false,
@@ -80,7 +87,8 @@ export function createSessionAccess(options: SessionOptions) {
         await results?.close()
       } finally {
         try {
-          await registration.retire(agent)
+          if (managedMode) await managedHost!.detach(agent)
+          else await registration.retire(agent)
         } finally {
           await externalTools?.release()
         }
@@ -94,36 +102,41 @@ export function createSessionAccess(options: SessionOptions) {
       // only the effective write roots those programs were already granted.
       // This keeps missing write roots from turning session activation into
       // the generic "permissions unavailable" failure. Never create read roots.
-      const workspace = binding.snapshot.context.workspace
-      const writeRoots = new Set<string>()
-      for (const tool of binding.snapshot.tools) {
-        if (tool.capability.executor !== 'process' && tool.capability.executor !== 'terminal') continue
-        for (const region of tool.write) {
-          if (region.root !== workspace && coversPath(workspace, region.root)) writeRoots.add(region.root)
+      if (!managedMode) {
+        // The native Team reader owns resource execution. Guard-managed sessions
+        // never create native write roots, mount external MCP tools, or capture
+        // resource results as if Team executed them.
+        const workspace = binding.snapshot.context.workspace
+        const writeRoots = new Set<string>()
+        for (const tool of binding.snapshot.tools) {
+          if (tool.capability.executor !== 'process' && tool.capability.executor !== 'terminal') continue
+          for (const region of tool.write) {
+            if (region.root !== workspace && coversPath(workspace, region.root)) writeRoots.add(region.root)
+          }
         }
+        for (const root of writeRoots) {
+          ensureDirectory(root, valid, candidate => coversPath(workspace, candidate) && coversPath(candidate, root))
+        }
+        if (!valid()) throw new Error('retired during write-root setup')
+        if (link.role === 'member' && scope.externalTools !== undefined && scope.externalTools.length > 0) {
+          await mountControlledExternalTools(host, agent, scope.blueprint, scope.externalTools,
+            new Set((binding.declaredTools ?? []).map(tool => tool.name)))
+          if (!valid()) throw new Error('retired during tool mount')
+        }
+        if (options.openExternal) {
+          externalTools = await options.openExternal(agent, scope.blueprint, scope.template, control.signal)
+          if (!valid()) throw new Error('retired during discovery')
+        }
+        results = watchResults(
+          host,
+          agent,
+          binding,
+          () => allowed() && owns(),
+          control.signal,
+          externalTools,
+          options.allowResults === true,
+        )
       }
-      for (const root of writeRoots) {
-        ensureDirectory(root, valid, candidate => coversPath(workspace, candidate) && coversPath(candidate, root))
-      }
-      if (!valid()) throw new Error('retired during write-root setup')
-      if (link.role === 'member' && scope.externalTools !== undefined && scope.externalTools.length > 0) {
-        await mountControlledExternalTools(host, agent, scope.blueprint, scope.externalTools,
-          new Set((binding.declaredTools ?? []).map(tool => tool.name)))
-        if (!valid()) throw new Error('retired during tool mount')
-      }
-      if (options.openExternal) {
-        externalTools = await options.openExternal(agent, scope.blueprint, scope.template, control.signal)
-        if (!valid()) throw new Error('retired during discovery')
-      }
-      results = watchResults(
-        host,
-        agent,
-        binding,
-        () => allowed() && registration.owns(agent),
-        control.signal,
-        externalTools,
-        options.allowResults === true,
-      )
       const generation = {
         binding,
         signal: control.signal,
@@ -132,18 +145,24 @@ export function createSessionAccess(options: SessionOptions) {
         modelActivity: link.role === 'member' ? observeReply(agent, control.signal) : undefined,
         denialNotes: new Map<string, { note?: string }>(),
       }
-      registration.attach(agent, () => ({
-        externalTools,
-        ...binding,
-        current: valid,
-        admit: allowed,
-        allowQuestions: link.role === 'leader' && options.allowQuestions,
-        teamTools: options.definitions(generation),
-      }))
-      await registration.ready?.(agent)
+      if (managedMode) {
+        const member = options.managedMember?.(generation)
+        if (member === undefined) throw new Error('managed Team collaboration is unavailable')
+        managedHost!.attach(agent, member)
+      } else {
+        registration.attach(agent, () => ({
+          externalTools,
+          ...binding,
+          current: valid,
+          admit: allowed,
+          allowQuestions: link.role === 'leader' && options.allowQuestions,
+          teamTools: options.definitions(generation),
+        }))
+        await registration.ready?.(agent)
+      }
       if (!valid()) throw new Error('retired during installation')
       active = generation
-      return { valid: () => valid() && registration.owns(agent), stop }
+      return { valid: () => valid() && owns(), stop }
     } catch (error) {
       await stop()
       throw error
@@ -165,14 +184,19 @@ export function createSessionAccess(options: SessionOptions) {
     let settled!: () => void
     settling = new Promise<void>(resolve => { settled = resolve })
     try {
-      if (!enabled) await registration.retire(agent)
+      if (!enabled) {
+        if (managedMode) await managedHost!.refresh(agent, false)
+        else await registration.retire(agent)
+      }
       const result = await (change ? permissions.replace(change) : permissions.recover())
       if (result.status === 'applied') {
-        if (!current() || !registration.owns(agent)) throw new Error('Team session unavailable')
+        if (!current() || !owns()) throw new Error('Team session unavailable')
+        if (managedMode) await managedHost!.refresh(agent, true)
         setRoutes(options.routes)
         enabled = true
       } else if (result.status === 'paused' && enabled) {
         enabled = false
+        if (managedMode) await managedHost!.refresh(agent, false)
         setRoutes([])
       }
       return result
@@ -194,10 +218,10 @@ export function createSessionAccess(options: SessionOptions) {
     if (result.status !== 'ok') throw new Error('Team session did not stop cleanly')
   }
   const ready = (): boolean =>
-    current() && enabled && permissions.admit() !== null && registration.owns(agent)
+    current() && enabled && permissions.admit() !== null && owns()
   const generation = () => (active?.allowed() ? active : undefined)
   const snapshot = () =>
-    enabled && !pending && current() && registration.owns(agent) && active && !active.signal.aborted
+    enabled && !pending && current() && owns() && active && !active.signal.aborted
       ? active.binding.snapshot
       : undefined
   return Object.freeze({

@@ -15,7 +15,7 @@ export type HostDefinition = Readonly<{
     schema: { type: 'string' }
     render(input: unknown, output: string): { type: 'text'; text: string }[]
   }
-  execute(input: unknown, context?: { signal?: AbortSignal; callId?: string }): Promise<string>
+  execute(input: unknown, context?: { signal?: AbortSignal; callId?: string; agent?: unknown }): Promise<string>
 }>
 
 export function teamDefinitions(
@@ -152,4 +152,99 @@ function catalog(operations: Operations): Operation[] {
       },
     })
   return [...result, ...coordination(operations), ...changes(operations), ...reviews(operations), ...skills(operations)]
+}
+
+
+export type ManagedMember = Readonly<{
+  operations: Operations
+  allowed: () => boolean
+  permits: (tool: string) => boolean
+}>
+
+export const MANAGED_COLLABORATION_TOOL_NAMES = Object.freeze([
+  'team_status',
+  'team_read_result',
+  'team_inbox',
+  'team_delegate',
+  'team_collect',
+  'team_send_message',
+  'team_report_progress',
+  'team_finish',
+] as const)
+
+// The managed catalog is shared by every Agent. The fixed operation wrappers
+// are resolved to one member through this synchronous hand-off, set immediately
+// before the catalog entry runs and cleared before any await. The catalog entry
+// calls its operation synchronously, so concurrent calls cannot borrow another
+// Agent's member; the operation then runs with the member's own closures.
+let currentManaged: ManagedMember | undefined
+
+function currentManagedMember(): ManagedMember {
+  const current = currentManaged
+  if (current === undefined) throw new Error('Team tool unavailable')
+  return current
+}
+
+function managedOperation<K extends keyof Operations>(name: K): NonNullable<Operations[K]> {
+  return ((...args: unknown[]) => {
+    const current = currentManagedMember()
+    if (!current.allowed()) throw new Error('Team tool unavailable')
+    const operation = current.operations[name]
+    if (typeof operation !== 'function') throw new Error('Team tool unavailable')
+    return Reflect.apply(operation, current.operations, args)
+  }) as unknown as NonNullable<Operations[K]>
+}
+
+// This is the fixed managed-mode collaboration subset: state, messages,
+// delegation, progress and result collection. It deliberately omits shell
+// requests, approval/control operations, permission changes, skills, wait
+// wakeups and member creation; those remain native-Team or later slices.
+const managedOperations: Operations = Object.freeze({
+  status: managedOperation('status'),
+  readResult: managedOperation('readResult'),
+  inbox: managedOperation('inbox'),
+  assign: managedOperation('assign'),
+  result: managedOperation('result'),
+  send: managedOperation('send'),
+  report: managedOperation('report'),
+  finish: managedOperation('finish'),
+})
+
+/**
+ * Build the fixed collaboration catalog for Guard. Each definition resolves
+ * the owning Agent's operations at execution time; definitions are shared by
+ * all managed members and never close over one member's identity.
+ * Call this once per process and register the returned set as Guard's single
+ * collaboration set; Guard accepts only one fixed set per process.
+ */
+export function managedTeamDefinitions<Agent = unknown>(
+  resolve: (agent: Agent) => ManagedMember | undefined,
+  define: (definition: HostDefinition) => object,
+): readonly object[] {
+  return teamDefinitions(managedOperations, definition => define({
+    ...definition,
+    async execute(input, context) {
+      let current: ManagedMember | undefined
+      try {
+        const agent = context?.agent as Agent | undefined
+        current = agent === undefined ? undefined : resolve(agent)
+        if (current === undefined || !current.allowed() || !current.permits(definition.name)) {
+          throw new Error('Team tool unavailable')
+        }
+      } catch {
+        throw new Error('Team tool unavailable')
+      }
+      const previous = currentManaged
+      let execution: Promise<string>
+      currentManaged = current
+      try {
+        execution = definition.execute(input, context)
+      } finally {
+        currentManaged = previous
+      }
+      const result = await execution
+      if (!current.allowed() || !current.permits(definition.name)) throw new Error('Team session changed')
+      return result
+    },
+  }), () => true)
 }

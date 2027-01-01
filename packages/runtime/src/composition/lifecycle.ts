@@ -197,6 +197,7 @@ export function startTeam(ctx: Host, options?: TeamStartOptions): TeamController
         stage(created.shutdown)
         operations = created
         const value: TeamRuntime = Object.freeze({
+          managedMode: selection.managedMode,
           config: created.config,
           installation: programs,
           registration,

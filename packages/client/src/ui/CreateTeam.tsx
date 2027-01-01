@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { useEffect, useId, useRef, useState } from 'react'
+import type { Preview } from '@dsh-agent-team/contracts'
 
 export interface BlueprintRole {
   readonly title: string
@@ -22,7 +23,10 @@ export interface CreateTeamProps {
   busy: boolean
   error?: string | undefined
   cancel: () => void
-  create: (choiceId: string, name: string) => void
+  managed?: Preview['managed']
+  managedChoice: boolean
+  onManagedChange: (value: boolean) => void
+  create: (choiceId: string, name: string, managed: boolean) => void
 }
 
 function RoleRows({ rows }: { rows: readonly BlueprintRole[] }) {
@@ -112,20 +116,28 @@ function BlueprintStep({
 
 function NameStep({
   nameId,
+  managedId,
   hint,
   name,
   onNameChange,
   selected,
   workspace,
   locked,
+  managed,
+  managedChoice,
+  onManagedChange,
 }: {
   nameId: string
+  managedId: string
   hint: string | undefined
   name: string
   onNameChange: (name: string) => void
   selected: BlueprintChoice | null
   workspace: string
   locked: boolean
+  managed: Preview['managed']
+  managedChoice: boolean
+  onManagedChange: (value: boolean) => void
 }) {
   return (
     <>
@@ -149,6 +161,30 @@ function NameStep({
               disabled={locked}
             />
           </div>
+          {managed?.enabled && (
+            <div className="tc-field">
+              <label htmlFor={managedId}>
+                <input
+                  id={managedId}
+                  type="checkbox"
+                  checked={managedChoice}
+                  disabled={locked || !managed.available}
+                  onChange={event => onManagedChange(event.target.checked)}
+                />{' '}
+                强化模式（受管 Team）
+              </label>
+              {!managed.available && (
+                <p className="tc-hint" role="status">
+                  强化模式暂不可用：{managed.reason ?? 'Session Guard 不可用或版本不兼容。'}
+                </p>
+              )}
+              {managedChoice && (
+                <p className="tc-hint" role="note">
+                  资源由 Session Guard 管理，需在 Guard 面板人工确认。工作区信任会与同工作区其他 Guard 会话共享；仅本会话信任只在本次 Guard 激活内有效。
+                </p>
+              )}
+            </div>
+          )}
           <dl className="tc-summary">
             <div>
               <dt>蓝图</dt>
@@ -184,8 +220,11 @@ function NameStep({
   )
 }
 
-export function CreateTeam({ choices, workspace, online, busy, error, cancel, create }: CreateTeamProps) {
+export function CreateTeam({
+  choices, workspace, online, busy, error, cancel, managed, managedChoice, onManagedChange, create,
+}: CreateTeamProps) {
   const uid = useId()
+  const managedId = `${uid}-managed`
   const headingId = `${uid}-heading`
   const nameId = `${uid}-name`
   const [step, setStep] = useState<1 | 2>(1)
@@ -210,7 +249,8 @@ export function CreateTeam({ choices, workspace, online, busy, error, cancel, cr
         : selected && !name.trim()
           ? '填写团队名称后即可创建。'
           : undefined
-  const canCreate = online && selected !== null && !fatal && name.trim().length > 0
+  const canCreate = online && selected !== null && !fatal && name.trim().length > 0 &&
+    (!managedChoice || managed?.available === true)
 
   useEffect(() => {
     if (previousStepRef.current !== step) {
@@ -244,7 +284,7 @@ export function CreateTeam({ choices, workspace, online, busy, error, cancel, cr
         errorAtSubmitRef.current = error
         submitLockRef.current = true
         setSubmitting(true)
-        create(selected.id, name.trim())
+        create(selected.id, name.trim(), managedChoice)
       }}
     >
       <header className="tc-create-header">
@@ -277,12 +317,16 @@ export function CreateTeam({ choices, workspace, online, busy, error, cancel, cr
       ) : (
         <NameStep
           nameId={nameId}
+          managedId={managedId}
           hint={nameHint}
           name={name}
           onNameChange={setName}
           selected={selected}
           workspace={workspace}
           locked={locked}
+          managed={managed}
+          managedChoice={managedChoice}
+          onManagedChange={onManagedChange}
         />
       )}
 

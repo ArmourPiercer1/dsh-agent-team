@@ -1,4 +1,5 @@
 import { canUseTeamTool } from './team-roles.ts'
+import type { ManagedMember } from '@dsh-agent-team/tools'
 import type { Agent, Host } from '@dsh-agent-team/dsh-adapter'
 import type { Link } from '@dsh-agent-team/storage'
 import type { ManagedAgent } from './agents.ts'
@@ -21,6 +22,7 @@ export type Collaboration = Readonly<{
 }>
 
 export type Definitions = (session: Collaboration, generation: SessionGeneration) => readonly object[]
+export type ManagedDefinitions = (session: Collaboration, generation: SessionGeneration) => ManagedMember
 export type ActiveSession = Collaboration &
   Readonly<{
     scope: TeamScope
@@ -54,9 +56,16 @@ export function prepareSession(
   managed: ManagedAgent,
   definitions: Definitions,
   current: () => boolean,
+  managedHost?: import('./session-guard.ts').ManagedSessionHost,
+  managedDefinitions?: ManagedDefinitions,
 ): ActiveSession {
-  const { registration, installation } = runtime
+  const { installation } = runtime
   const { agent } = managed
+  const managedMode = record.mode === 'managed'
+  if (managedMode && (managedHost === undefined || managedDefinitions === undefined)) {
+    throw new Error('managed Team session is unavailable')
+  }
+  const registration = managedMode ? managedHost!.registration : runtime.registration
   const template = templateOf(record, link)
   const workspace = record.entry.workspace
   if (agent.session.id !== link.sessionId || agent.session.header.cwd !== workspace || !current()) {
@@ -95,6 +104,10 @@ export function prepareSession(
     allowQuestions:
       link.role === 'leader' && canUseTeamTool(record.blueprint, link, record.state, 'ask_user_question'),
     definitions: generation => definitions(session, generation),
+    ...(managedMode ? {
+      managedHost: managedHost!,
+      managedMember: generation => managedDefinitions!(session, generation),
+    } : {}),
   })
   const stop = async () => {
     pending.close()

@@ -48,6 +48,7 @@ export type TeamRuntimeDiagnostics = Readonly<{
 }>
 
 export type TeamRuntime = Readonly<{
+  managedMode: boolean
   installation?: Installation
   openExternal?(
     agent: Agent,
@@ -71,6 +72,7 @@ export type TeamStartOptions = Readonly<{
   home?: string
   mcpServers?: unknown
   startSurface?: ReadinessStep
+  managedMode?: boolean
 }>
 
 export type TeamController = Readonly<{
@@ -106,6 +108,7 @@ export type TeamStartSelection = Readonly<{
   mcpServers?: unknown
   value: unknown
   surface: ReadinessStep | undefined
+  managedMode: boolean
 }>
 
 const PHASES: ReadonlySet<string> = new Set<string>([
@@ -349,7 +352,7 @@ function readOption(options: Record<PropertyKey, unknown>, key: string): OptionR
 }
 
 export function parseTeamStartOptions(options: TeamStartOptions | undefined): TeamStartSelection {
-  if (options === undefined) return { explicit: false, value: undefined, surface: undefined }
+  if (options === undefined) return { explicit: false, value: undefined, surface: undefined, managedMode: false }
   if (!isPlainRecord(options)) {
     failTeam('TEAM_CONFIG_INVALID', 'config', 'team options must be a plain object')
   }
@@ -360,7 +363,7 @@ export function parseTeamStartOptions(options: TeamStartOptions | undefined): Te
     return failTeam('TEAM_CONFIG_INVALID', 'config', 'team options are not readable', cause)
   }
   for (const key of keys) {
-    if (key !== 'config' && key !== 'home' && key !== 'mcpServers' && key !== 'startSurface') {
+    if (key !== 'config' && key !== 'home' && key !== 'mcpServers' && key !== 'startSurface' && key !== 'managedMode') {
       failTeam('TEAM_CONFIG_INVALID', 'config', 'unsupported team option')
     }
   }
@@ -370,6 +373,11 @@ export function parseTeamStartOptions(options: TeamStartOptions | undefined): Te
     failTeam('TEAM_CONFIG_INVALID', 'config', 'team options cannot contain both config and home')
   }
   const mcpServers = readOption(options, 'mcpServers').value
+  const managedOption = readOption(options, 'managedMode')
+  if (managedOption.present && managedOption.value !== undefined && typeof managedOption.value !== 'boolean') {
+    failTeam('TEAM_CONFIG_INVALID', 'config', 'managedMode must be a boolean')
+  }
+  const managedMode = managedOption.value === true
   const surfaceOption = readOption(options, 'startSurface')
   let surface: ReadinessStep | undefined
   if (surfaceOption.present && surfaceOption.value !== undefined) {
@@ -381,14 +389,14 @@ export function parseTeamStartOptions(options: TeamStartOptions | undefined): Te
   if (hasConfig) {
     const value = readOption(options, 'config').value
     return value === undefined
-      ? { explicit: false, value: undefined, surface, mcpServers }
-      : { explicit: true, value, surface, mcpServers }
+      ? { explicit: false, value: undefined, surface, mcpServers, managedMode }
+      : { explicit: true, value, surface, mcpServers, managedMode }
   }
   if (hasHome) {
     const value = readOption(options, 'home').value
     return value === undefined
-      ? { explicit: false, value: undefined, surface, mcpServers }
-      : { explicit: true, value: { home: value }, surface, mcpServers }
+      ? { explicit: false, value: undefined, surface, mcpServers, managedMode }
+      : { explicit: true, value: { home: value }, surface, mcpServers, managedMode }
   }
-  return { explicit: false, value: undefined, surface, mcpServers }
+  return { explicit: false, value: undefined, surface, mcpServers, managedMode }
 }

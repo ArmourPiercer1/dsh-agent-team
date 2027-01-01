@@ -11,6 +11,7 @@ import { createTeamDirectory, type DirectoryEntry } from './directory.ts'
 import { teamActions } from './team-roles.ts'
 import { createMembership } from './membership.ts'
 import { readPlan, savePlan, type Plan } from './team-plan.ts'
+import { readTeamModeIn, writeTeamMode, type TeamMode } from './managed-record.ts'
 
 export type TeamRecord = Readonly<{
   entry: DirectoryEntry
@@ -18,6 +19,7 @@ export type TeamRecord = Readonly<{
   blueprint: Blueprint
   leader: Link
   state: TeamState
+  mode: TeamMode
 }>
 
 type Confirmation = Readonly<{ current(): boolean; wasJustCreated(id: string): boolean }>
@@ -48,6 +50,7 @@ export function recordTeam(
   source: string,
   plan: Plan,
   checks: Confirmation,
+  mode: TeamMode = 'native',
 ): void {
   repository.transaction(tx => {
     const scope = within(tx)
@@ -66,6 +69,7 @@ export function recordTeam(
       limit: quotaOf(blueprint, 'maxInstances'),
     })
     createTeamDirectory(scope).register(tx, entry)
+    writeTeamMode(tx, team, mode)
     if (!checks.current()) throw new Error('Team creation cancelled')
   })
 }
@@ -87,12 +91,13 @@ export function recordMember(
   sessionId: string,
   template: string,
   checks: Confirmation & { admit(tx: Transaction): boolean },
+  memberId?: string,
 ): Link {
   return repository.transaction(tx => {
     if (!checks.admit(tx)) throw new Error('leader authorization expired')
     const { leader, entry, state } = record
-    const { team, instanceId } = leader,
-      member = randomUUID()
+    const { team, instanceId } = leader
+    const member = memberId ?? randomUUID()
     const latest = readTeam(within(tx), entry.workspace, team, instanceId)
     if (
       latest.leader.sessionId !== leader.sessionId ||
@@ -176,6 +181,6 @@ export function readTeam(
       },
     ).reopen()
     const { blueprint } = createBlueprintCatalog(scope).restore(team)
-    return { entry, leader, state, blueprint, plan: readPlan(scope, team) }
+    return { entry, leader, state, blueprint, plan: readPlan(scope, team), mode: readTeamModeIn(tx, team) }
   })
 }

@@ -259,11 +259,13 @@ function Setup({
   const [plan, set] = React.useState<Preview>()
   const [created, remember] = React.useState<{ sessionId: string; title: string }>()
   const [source, select] = React.useState<string | null>(starter)
+  const [managed, chooseManaged] = React.useState(false)
   const [error, fail] = React.useState('')
   const current = React.useRef(0)
   React.useEffect(() => {
     const token = ++current.current
     set(undefined)
+    chooseManaged(false)
     if (source === null) return
     fail('')
     rpc('preview', { source, workspace }).then(
@@ -291,13 +293,16 @@ function Setup({
       if (token === current.current) pending(false)
     }
   }
-  async function create(digest: string, name: string) {
+  async function create(digest: string, name: string, managedChoice: boolean) {
     if (source === null || plan?.digest !== digest) return
     const token = current.current
     pending(true)
     fail('')
     try {
-      const team = await rpc('create', { source, workspace, digest, name })
+      const team = await rpc('create', {
+        source, workspace, digest, name,
+        ...(managedChoice ? { managed: true } : {}),
+      })
       if (token !== current.current) return
       const destination = { sessionId: team.sessionId, title: name + ' · Leader' }
       remember(destination)
@@ -355,6 +360,9 @@ function Setup({
           busy={busy}
           error={error}
           cancel={close}
+          managed={plan.managed}
+          managedChoice={managed}
+          onManagedChange={chooseManaged}
           create={create}
         />
       ) : (
