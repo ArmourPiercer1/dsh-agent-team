@@ -58,26 +58,24 @@ jobs:
       - name: Verify the Team release build
         working-directory: subject
         run: pnpm build --verify-git
-      - name: Download fixed Guard v0.1.1
+      - name: Download fixed Session Guard
         working-directory: subject
         run: |
           set -euo pipefail
           asset=dsh-session-guard-${GUARD_TAG#v}.tgz
           base=https://github.com/ArmourPiercer1/dsh-session-guard/releases/download/${GUARD_TAG}
-          curl -fsSL "$base/$asset" -o guard.tgz
+          curl -fsSL "$base/$asset" -o "$asset"
           curl -fsSL "$base/SHA256SUMS" -o guard.SHA256SUMS
           grep "$asset$" guard.SHA256SUMS | sha256sum -c -
+          echo "DSH_SESSION_GUARD_ARCHIVE=$PWD/$asset" >> "$GITHUB_ENV"
       - name: 'Browser acceptance: Team alone and managed Team with Guard'
         working-directory: subject
-        env:
-          DSH_SESSION_GUARD_ARCHIVE: ${{ github.workspace }}/subject/guard.tgz
         run: node scripts/v041/browser.mjs
       - name: Release assets
         working-directory: subject
         run: node scripts/v041/release.mjs
       - name: Evidence
         uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: v041-release-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
