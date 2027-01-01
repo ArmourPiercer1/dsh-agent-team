@@ -227,7 +227,7 @@ async function reenterWorkspace(page, workspace) {
   await composer.waitFor({ state: 'visible' })
 }
 
-export async function withTeamWeb({ prepare = async () => {}, respond, exercise, options, team = true, guard = false, previousTeam } = {}) {
+export async function withTeamWeb({ prepare = async () => {}, respond, exercise, options, team = true, guard = false, guardArchive, previousTeam } = {}) {
   assert.equal(typeof prepare, 'function', 'prepare must be a function')
   assert.equal(typeof respond, 'function', 'respond is required')
   assert.equal(typeof exercise, 'function', 'exercise is required')
@@ -249,7 +249,7 @@ export async function withTeamWeb({ prepare = async () => {}, respond, exercise,
       return buildProduct(product, folder)
     }
     const built = team ? await pack('team') : null
-    const guardBuilt = guard ? await pack('guard') : null
+    const guardBuilt = guard ? { archive: guardArchive ?? (() => { throw new Error('Guard archive is required for a combined Team+Guard web test') })() } : null
     const home = await newHome('team-web')
     homes.push(home)
     const workspace = await newHome('team-workspace')

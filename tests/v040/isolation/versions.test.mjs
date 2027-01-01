@@ -1,6 +1,6 @@
 /* v040-scenarios
 [{"group":"isolation","product":"team","host":"rc31","backend":"none","owner":"R7.1","variant":"isolation-copy","evidence":["test:pass"],"tests":[
-  ["v040-isolation-copy-1","packaged team and guard entries enable independently","The two packaged entrypoints can register independently and dispose the correct instance"],
+  ["v040-isolation-copy-1","packaged Team entry enables independently","The packaged Team entrypoint can register independently and dispose the correct instance"],
   ["v040-isolation-copy-2","legacy and mixed worlds are refused without restoring authority or changing bytes","Reject known previous data and unknown mixed files without changing any file bytes"],
   ["v040-isolation-copy-3","interrupted worlds are refused and a clean generation is created and restarted","Reject partial initialization and journal damage and verify a clean reopen with the same identity"]
 ]}]
@@ -79,21 +79,19 @@ function lifecycle() {
   return { ctx: { on(event, fn) { calls.push([event, fn]); return () => {} } }, calls }
 }
 
-test('packaged team and guard entries enable independently', async () => {
-  for (const [product, name] of [['team', 'dsh-agent-team'], ['guard', 'dsh-session-guard']]) {
-    const { manifest, plugin } = await packaged(product)
-    assert.equal(manifest.name, name)
-    const first = lifecycle(), second = lifecycle()
-    plugin.apply(first.ctx); plugin.apply(second.ctx)
-    assert.deepEqual(first.calls.map(([event]) => event), ['dispose'])
-    assert.deepEqual(second.calls.map(([event]) => event), ['dispose'])
-    assert.throws(() => plugin.apply(first.ctx), /already active/)
-    first.calls[0][1]()
-    plugin.apply(first.ctx)
-    assert.equal(first.calls.length, 2)
-    assert.deepEqual(second.calls.map(([event]) => event), ['dispose'])
-    first.calls[1][1](); second.calls[0][1]()
-  }
+test('packaged Team entry enables independently', async () => {
+  const { manifest, plugin } = await packaged('team')
+  assert.equal(manifest.name, 'dsh-agent-team')
+  const first = lifecycle(), second = lifecycle()
+  plugin.apply(first.ctx); plugin.apply(second.ctx)
+  assert.deepEqual(first.calls.map(([event]) => event), ['dispose'])
+  assert.deepEqual(second.calls.map(([event]) => event), ['dispose'])
+  assert.throws(() => plugin.apply(first.ctx), /already active/)
+  first.calls[0][1]()
+  plugin.apply(first.ctx)
+  assert.equal(first.calls.length, 2)
+  assert.deepEqual(second.calls.map(([event]) => event), ['dispose'])
+  first.calls[1][1](); second.calls[0][1]()
 })
 
 test('legacy and mixed worlds are refused without restoring authority or changing bytes', async () => {

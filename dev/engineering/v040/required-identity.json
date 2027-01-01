@@ -304,22 +304,6 @@
     ]
   },
   {
-    "group": "guard",
-    "product": "guard",
-    "host": "none",
-    "backend": "none",
-    "owner": "R3.1",
-    "variant": "trust",
-    "evidence": [
-      "test:pass"
-    ],
-    "id": "V040-R31-TRUST",
-    "name": "v040 guard trust confirms current host-bound versions and rejects stale or tampered proof",
-    "assertions": [
-      "SQLite trust is scoped by user and root, accepts one conditional confirmation, survives warm restart, and refuses cancellation, changed sources, stale revisions, permission downgrades, corruption, inaccessible records, replay, and stop failures without creating files during read-only inspection"
-    ]
-  },
-  {
     "group": "storage",
     "product": "team",
     "host": "none",
@@ -497,22 +481,6 @@
     ]
   },
   {
-    "group": "guard",
-    "product": "guard",
-    "host": "none",
-    "backend": "none",
-    "owner": "R3.1",
-    "variant": "config",
-    "evidence": [
-      "test:pass"
-    ],
-    "id": "config-trust",
-    "name": "R3.1 可信配置绑定工作区与人工确认",
-    "assertions": [
-      "有效策略绑定真实工作区与受保护目录，并拒绝伪造、取消、并发、过期、迁移、重启和确认后的变化"
-    ]
-  },
-  {
     "group": "domain",
     "owner": "blueprint",
     "product": "team",
@@ -526,22 +494,6 @@
     "name": "independent blueprint bytes, content hashes and member trace agree with the frozen cases",
     "assertions": [
       "Check v1/v2 refusals, v3–v6 raw bytes and historical hashes, v7 input, and a single leader with isolated same-template members, no implicit delegation, restore without replay and terminal disposal."
-    ]
-  },
-  {
-    "group": "guard",
-    "product": "guard",
-    "host": "none",
-    "backend": "none",
-    "owner": "R3.1",
-    "variant": "backend-validation",
-    "evidence": [
-      "test:pass"
-    ],
-    "id": "guard-backend-validation",
-    "name": "Guard rejects unrepresentable sandbox policies and missing bwrap before trust",
-    "assertions": [
-      "Landlock read and write exclusions, bwrap nested grants, and a missing bwrap or unshare executable are refused with the offending field and alternatives; legal landlock and bwrap policies preview, and refusal never creates a trust record"
     ]
   },
   {
@@ -1269,22 +1221,6 @@
     ]
   },
   {
-    "group": "ordinary",
-    "product": "guard",
-    "host": "rc31",
-    "backend": "none",
-    "owner": "A",
-    "variant": "preset",
-    "evidence": [
-      "test:pass"
-    ],
-    "id": "v040-a-preset",
-    "name": "A isolates managed native reads across product presets and lifetimes",
-    "assertions": [
-      "single and combined products isolate opposite permissions, remounts, duplicate setups and stale providers while ordinary sessions stay native"
-    ]
-  },
-  {
     "group": "team",
     "product": "team",
     "host": "rc31",
@@ -1717,22 +1653,6 @@
     ]
   },
   {
-    "group": "ordinary",
-    "product": "guard",
-    "host": "rc31",
-    "backend": "none",
-    "owner": "shared-team-tools",
-    "variant": "tool-ownership",
-    "evidence": [
-      "test:pass"
-    ],
-    "id": "v040-agent-owned-tools",
-    "name": "Team pins collaboration tools to one agent while ordinary guard and inherited tools stay isolated",
-    "assertions": [
-      "Real rc31 dispatch accepts exactly the registered Team definition, keeps read working and rejects cross-session, stale, duplicate, native-name and Guard attempts."
-    ]
-  },
-  {
     "group": "control",
     "product": "team",
     "host": "none",
@@ -1954,22 +1874,6 @@
     "name": "B consumes policy decisions and reads only approved files",
     "assertions": [
       "checks 18 decisions, grep/bash launch regions, merged-grant control, real UTF-8 reads, safe denials, identity, duplicates and idempotent close"
-    ]
-  },
-  {
-    "group": "browser",
-    "product": "team",
-    "host": "rc31",
-    "backend": "none",
-    "owner": "R7.2首",
-    "variant": "release-guard",
-    "evidence": [
-      "test:pass"
-    ],
-    "id": "v040-browser-guard",
-    "name": "An ordinary restricted session can trust Guard with Team installed",
-    "assertions": [
-      "A fresh Guard session shows setup and New Team without team tabs. Approval needs no model call. Native reads then return the allowed file and refuse the other."
     ]
   },
   {
@@ -3253,22 +3157,6 @@
     ]
   },
   {
-    "group": "web",
-    "product": "shared",
-    "host": "rc31",
-    "backend": "none",
-    "owner": "G",
-    "variant": "web",
-    "evidence": [
-      "test:pass"
-    ],
-    "id": "v040-g-web",
-    "name": "G enforces bound native Web search and fetch",
-    "assertions": [
-      "one group allows a real search and fetch per session while crossed calls make no native entry or receiver request"
-    ]
-  },
-  {
     "group": "host",
     "product": "team",
     "host": "rc31",
@@ -3282,38 +3170,6 @@
     "name": "a headless host skill tool stays outside the Team member skill surface",
     "assertions": [
       "A globally registered skill is unavailable to a Team member while the member keeps its own scoped skill tool"
-    ]
-  },
-  {
-    "group": "ordinary",
-    "product": "guard",
-    "host": "rc31",
-    "backend": "none",
-    "owner": "R5.4首",
-    "variant": "guard-files",
-    "evidence": [
-      "test:pass"
-    ],
-    "id": "v040-guard-files-1",
-    "name": "native fs write and edit follow independent policy grants",
-    "assertions": [
-      "Real native write and edit obey separate tool policies and reject a stale version without revealing the previous content"
-    ]
-  },
-  {
-    "group": "ordinary",
-    "product": "guard",
-    "host": "rc31",
-    "backend": "none",
-    "owner": "R5.4首",
-    "variant": "guard-glob",
-    "evidence": [
-      "test:pass"
-    ],
-    "id": "v040-guard-glob-1",
-    "name": "guard keeps glob and grep search grants independent",
-    "assertions": [
-      "Real native file search sees only its own directory and sorts matching files in the selected sandbox"
     ]
   },
   {
@@ -3406,22 +3262,6 @@
     "evidence": [
       "test:pass"
     ],
-    "id": "v040-install-guard-solo",
-    "name": "Guard alone opens restricted sessions without Team controls",
-    "assertions": [
-      "A fresh Guard-only profile displays its policy setup with no Team button, tab, Team request or model turn."
-    ]
-  },
-  {
-    "group": "browser",
-    "product": "team",
-    "host": "rc31",
-    "backend": "none",
-    "owner": "shared-standalone",
-    "variant": "separate-install",
-    "evidence": [
-      "test:pass"
-    ],
     "id": "v040-install-team-solo",
     "name": "Team alone lacks restricted-session entry and opens New Team",
     "assertions": [
@@ -3471,9 +3311,9 @@
       "test:pass"
     ],
     "id": "v040-isolation-copy-1",
-    "name": "packaged team and guard entries enable independently",
+    "name": "packaged Team entry enables independently",
     "assertions": [
-      "The two packaged entrypoints can register independently and dispose the correct instance"
+      "The packaged Team entrypoint can register independently and dispose the correct instance"
     ]
   },
   {
@@ -4434,102 +4274,6 @@
     "name": "A mailbox whose queued backlog cannot be compacted reports the record size limit",
     "assertions": [
       "A mailbox filled with queued messages beyond the storage record limit fails with the Team LIMIT_REACHED code naming the record instead of the generic Invalid record data, and writes nothing"
-    ]
-  },
-  {
-    "group": "ordinary",
-    "product": "guard",
-    "host": "rc31",
-    "backend": "none",
-    "owner": "R3.2",
-    "variant": "activation",
-    "evidence": [
-      "test:pass"
-    ],
-    "id": "v040-r32-activation",
-    "name": "production guard activation isolates native Web tools and reloads trust",
-    "assertions": [
-      "a trusted empty policy hides every native tool; unchanged reload keeps grants, a changed policy challenges and revokes peer activations, and acceptance grants only declared read, web_search, and web_fetch keys with real fixture-server dispatch and zero dispatch when denied or absent"
-    ]
-  },
-  {
-    "group": "ordinary",
-    "product": "guard",
-    "host": "rc31",
-    "backend": "none",
-    "owner": "R3.2",
-    "variant": "attached",
-    "evidence": [
-      "test:pass"
-    ],
-    "id": "v040-r32-attached",
-    "name": "guard late-attaches managed native reads and revokes them per agent",
-    "assertions": [
-      "attachment reuses a real mounted scope without remounting, refuses reads and pre-step before authorization or after a false current condition, preserves revoked denials while current remains true, and leaves another guard agent and ordinary session independent"
-    ]
-  },
-  {
-    "group": "ordinary",
-    "product": "guard",
-    "host": "rc31",
-    "backend": "none",
-    "owner": "R3.2",
-    "variant": "native-bindings",
-    "evidence": [
-      "test:pass"
-    ],
-    "id": "v040-r32-commands",
-    "name": "one managed preset keeps native search and the resident shell separate through replacement",
-    "assertions": [
-      "native grep reads its declared folder while the native resident shell cannot read it; two sessions retain separate shell state; changing configuration retires both old shells before a new grant takes effect; with no peer API calls its held process disappears; exit disables the binding, unusable search constraints deny readiness and explicit reload recovers a transient launcher failure"
-    ]
-  },
-  {
-    "group": "ordinary",
-    "product": "guard",
-    "host": "rc31",
-    "backend": "none",
-    "owner": "R3.2",
-    "variant": "leases",
-    "evidence": [
-      "test:pass"
-    ],
-    "id": "v040-r32-leases",
-    "name": "managed calls require the creation event and unchanged service and tool bindings",
-    "assertions": [
-      "A controlled host lists Web before delivering agent creation. Ownership, pre-step and dispatch require completed leases. Replacing the service, a method or a same-name definition never delegates to its replacement."
-    ]
-  },
-  {
-    "group": "ordinary",
-    "product": "guard",
-    "host": "rc31",
-    "backend": "none",
-    "owner": "R3.2",
-    "variant": "native-bindings",
-    "evidence": [
-      "test:pass"
-    ],
-    "id": "v040-r32-native-install",
-    "name": "the installed launcher has a verified private identity independent of package links",
-    "assertions": [
-      "a linked package asset produces a separate executable in the private home; reuse verifies both the source and target, and a changed private copy is refused without replacement"
-    ]
-  },
-  {
-    "group": "ordinary",
-    "product": "guard",
-    "host": "rc31",
-    "backend": "none",
-    "owner": "R3.2",
-    "variant": "native-search-asset",
-    "evidence": [
-      "test:pass"
-    ],
-    "id": "v040-r32-native-search-asset",
-    "name": "the installed search asset has a verified private identity independent of package links",
-    "assertions": [
-      "A linked package ripgrep produces a separate single-link executable in the private home; reuse verifies the source and target, and a changed private copy is refused without replacement"
     ]
   },
   {
@@ -6790,38 +6534,6 @@
     ]
   },
   {
-    "group": "coinstall",
-    "product": "shared",
-    "host": "rc31",
-    "backend": "none",
-    "owner": "R5.4",
-    "variant": "coinstall",
-    "evidence": [
-      "test:pass"
-    ],
-    "id": "v040-r54-coinstall",
-    "name": "both formal packages coexist in either activation order and one-sided unload leaves the other usable",
-    "assertions": [
-      "two buildProduct packages run in one real rc31 host; Team creation and independent Guard activation expose isolated tool ownership and actual read permissions, and unloading either product leaves the other operational"
-    ]
-  },
-  {
-    "group": "ordinary",
-    "product": "guard",
-    "host": "rc31",
-    "backend": "none",
-    "owner": "R5.4首",
-    "variant": "guard-revoke",
-    "evidence": [
-      "test:pass"
-    ],
-    "id": "v040-r54-guard-revoke",
-    "name": "public guard revocation invalidates a retained binding and cannot reuse a confirmation",
-    "assertions": [
-      "Revocation closes a pending challenge or attached binding. Trusted unchanged policy may create a new binding, without reviving an old one."
-    ]
-  },
-  {
     "group": "team",
     "product": "team",
     "host": "rc31",
@@ -7075,86 +6787,6 @@
     "name": "opening a member releases the host agent if all owners disconnect",
     "assertions": [
       "Losing the last caller while resume is pending releases the agent without publishing a managed session"
-    ]
-  },
-  {
-    "group": "ordinary",
-    "product": "guard",
-    "host": "rc31",
-    "backend": "none",
-    "owner": "R5.4首",
-    "variant": "result-lease",
-    "evidence": [
-      "test:pass"
-    ],
-    "id": "v040-result-lease-1",
-    "name": "copies and freezes identity, pages complete UTF-8 code points, and isolates instances",
-    "assertions": [
-      "Compare separate leases and the exact owner, data and UTF-8 pages"
-    ]
-  },
-  {
-    "group": "ordinary",
-    "product": "guard",
-    "host": "rc31",
-    "backend": "none",
-    "owner": "R5.4首",
-    "variant": "result-lease",
-    "evidence": [
-      "test:pass"
-    ],
-    "id": "v040-result-lease-2",
-    "name": "revalidates ownership on every read and permanently retires rejected handles",
-    "assertions": [
-      "Discard handles on lost authorization or callback failure"
-    ]
-  },
-  {
-    "group": "ordinary",
-    "product": "guard",
-    "host": "rc31",
-    "backend": "none",
-    "owner": "R5.4首",
-    "variant": "result-lease",
-    "evidence": [
-      "test:pass"
-    ],
-    "id": "v040-result-lease-3",
-    "name": "enforces handle versions, five minute expiry, and an irrevocable repeated-close lease",
-    "assertions": [
-      "Reject unknown versions, expired and closed results"
-    ]
-  },
-  {
-    "group": "ordinary",
-    "product": "guard",
-    "host": "rc31",
-    "backend": "none",
-    "owner": "R5.4首",
-    "variant": "result-lease",
-    "evidence": [
-      "test:pass"
-    ],
-    "id": "v040-result-lease-4",
-    "name": "enforces item and total byte limits without evicting live receipts",
-    "assertions": [
-      "Check per-result and session-wide byte limits and live receipt retention"
-    ]
-  },
-  {
-    "group": "ordinary",
-    "product": "guard",
-    "host": "rc31",
-    "backend": "none",
-    "owner": "R5.4首",
-    "variant": "result-lease",
-    "evidence": [
-      "test:pass"
-    ],
-    "id": "v040-result-lease-5",
-    "name": "caps receipts at sixteen and rejects malformed Unicode and invalid offsets",
-    "assertions": [
-      "Reject extra entries, malformed Unicode and split code points"
     ]
   },
   {

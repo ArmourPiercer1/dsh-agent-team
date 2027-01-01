@@ -68,7 +68,7 @@ export async function reproduceDistribution(commit, attempt) {
   const dir = join('.artifacts', 'v040', 'packages', attempt)
   await mkdir(dir, { recursive: true })
   const builds = {}
-  for (const product of ['team', 'guard']) {
+  for (const product of ['team']) {
     const build = await buildProduct(product, dir)
     assert.equal(build.environment.commit, commit, 'wrong build checkout')
     builds[product] = build.root

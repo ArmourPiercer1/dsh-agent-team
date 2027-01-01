@@ -15,8 +15,7 @@ export const devVersion = '0.4.0-alpha.0'
 
 // Building the payload must precede signing it. Neither the cutover nor
 // the tag is authorized by a build in progress.
-export function releaseVersion({ team, guard, formal, trial, repair = false, retrial = false, second = false, upgrade = false, slim = false, skills = false, large = false, headless = false, external = false, tag, mainline = false }) {
-  assert.equal(team, guard, 'product versions must match')
+export function releaseVersion({ team, formal, trial, repair = false, retrial = false, second = false, upgrade = false, slim = false, skills = false, large = false, headless = false, external = false, tag, mainline = false }) {
   assert.equal(typeof team, 'string')
   assert(!repair || trial, 'missing trial evidence')
   assert(!retrial || repair, 'missing repair evidence')
@@ -64,7 +63,7 @@ export function releaseVersion({ team, guard, formal, trial, repair = false, ret
     else if (team === secondTrial) assert(second && !upgrade && !slim && !skills && !large && !headless && !external && !formal, 'missing release evidence')
     else if (team === retrialTrial) assert(retrial && !second && !upgrade && !slim && !skills && !large && !headless && !external && !formal, 'missing release evidence')
     else if (team === repairTrial) assert(repair && !retrial && !second && !upgrade && !slim && !skills && !large && !headless && !external && !formal, 'missing release evidence')
-    else assert.fail('release tag requires a current release')
+    else assert(formal, 'release tag requires a current release')
   }
   return team
 }

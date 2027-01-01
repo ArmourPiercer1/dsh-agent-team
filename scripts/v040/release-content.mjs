@@ -227,8 +227,11 @@ export async function verifyReleaseTree(root, commit, builds) {
   const gitDir = await repoInfo(root)
   const oid = resolveCommit(gitDir, commit)
   const products = {}
-  for (const product of Object.keys(PRODUCTS)) products[product] = await verifyProduct(gitDir, oid, product, builds[product])
-  assert.equal(products.team.version, products.guard.version, 'release versions differ')
+  for (const product of Object.keys(builds)) {
+    assert(Object.hasOwn(PRODUCTS, product), 'unknown release product ' + product)
+    products[product] = await verifyProduct(gitDir, oid, product, builds[product])
+  }
+  if (products.team && products.guard) assert.equal(products.team.version, products.guard.version, 'release versions differ')
   const content = { schema: SCHEMA, products }
   return { schema: SCHEMA, commit: oid, products, digest: sha(canonical(content)) }
 }

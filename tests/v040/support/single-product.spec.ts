@@ -12,11 +12,6 @@
     ],
     "tests": [
       [
-        "v040-install-guard-solo",
-        "Guard alone opens restricted sessions without Team controls",
-        "A fresh Guard-only profile displays its policy setup with no Team button, tab, Team request or model turn."
-      ],
-      [
         "v040-install-team-solo",
         "Team alone lacks restricted-session entry and opens New Team",
         "A Team-only profile offers the new-team flow without a Guard preset, panel or Guard status request."
@@ -42,41 +37,6 @@ async function watchAbsentPlugin(page, path) {
   assert.equal(count, 0, 'unexpected plugin request on startup')
   return () => assert.equal(count, 0, 'unexpected plugin request')
 }
-
-test('Guard alone opens restricted sessions without Team controls', async () => {
-  let models = 0
-  await withTeamWeb({
-    team: false, guard: true,
-    respond() {
-      models++
-      throw Error('unexpected model turn')
-    },
-    exercise: async ({ page }) => {
-      const button = (name) => page.getByRole('button', { name, exact: true })
-      const setup = page.getByRole('note', { name: '检查会话权限配置', exact: true })
-      const permissions = page.getByRole('region', { name: '会话权限', exact: true })
-      const newTeam = button('新建团队')
-      const teamTab = page.getByRole('tab', { name: '团队', exact: true })
-      const noTeam = await watchAbsentPlugin(page, '/dsh-agent-team/')
-      assert.equal(await setup.count(), 0)
-      assert.equal(await permissions.count(), 0)
-      assert.equal(await newTeam.count(), 0, 'unexpected Team button')
-      assert.equal(await teamTab.count(), 0, 'unexpected Team tab')
-
-      await button('标准模式').click()
-      await page.getByRole('menuitem', { name: /^受限会话/ }).click()
-      await button('受限会话').waitFor()
-      await setup.waitFor()
-      assert.equal(await newTeam.count(), 0, 'unexpected Team button')
-      assert.equal(await teamTab.count(), 0, 'unexpected Team tab')
-      const notice = await setup.innerText()
-      assert.match(notice, /\.dsh-guard[\\/]policy\.yaml/)
-      assert.match(notice, /version:\s*1/)
-      assert.equal(models, 0)
-      noTeam()
-    },
-  })
-})
 
 test('Team alone lacks restricted-session entry and opens New Team', async () => {
   let models = 0

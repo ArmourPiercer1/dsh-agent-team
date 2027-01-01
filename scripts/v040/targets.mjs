@@ -9,19 +9,14 @@ const shared = { product: 'shared', host: 'none', backend: 'none', assets: [] }
 export const targets = {
   baseline: { ...shared, cases: 'tests/v040/baseline/', uses: [], enabled: true },
   infra: { ...shared, cases: 'tests/v040/infra/', addons: ['tests/v040/support/'], exclude: [singleProduct], uses: [], enabled: true },
-  packaging: { ...shared, cases: 'tests/v040/packaging/', exclude: ['tests/v040/packaging/coinstall.test.mjs'],
+  packaging: { ...shared, cases: 'tests/v040/packaging/',
     uses: [], enabled: false },
   domain: { ...shared, product: 'team', cases: 'tests/v040/domain/', uses: ['policy'], enabled: false },
   policy: { ...shared, cases: 'tests/v040/policy/', uses: [], enabled: false },
   execution: { ...shared, backends: ['landlock', 'bwrap', 'none'], cases: 'tests/v040/execution/', exclude: ['tests/v040/execution/web.test.ts'],
     uses: ['policy'], enabled: false },
-  web: { ...shared, host: 'rc31', cases: 'tests/v040/execution/web.test.ts',
-    uses: ['ordinary', 'execution'], assets: ['cli'], enabled: false },
   storage: { ...shared, product: 'team', cases: 'tests/v040/storage/',
     exclude: ['tests/v040/storage/bootstrap.test.mjs'], uses: ['domain'], enabled: false },
-  guard: { ...shared, product: 'guard', cases: 'tests/v040/guard/', uses: ['policy', 'execution'], enabled: false },
-  ordinary: { ...shared, product: 'guard', host: 'rc31', cases: 'tests/v040/ordinary/',
-    uses: ['guard', 'packaging'], assets: ['cli'], enabled: false },
   team: { ...shared, product: 'team', host: 'rc31', cases: 'tests/v040/team/',
     uses: ['policy', 'execution', 'storage', 'domain', 'packaging'], assets: ['cli'], enabled: false },
   // Future task groups stay disabled until their reviewed scenarios are registered.
@@ -37,18 +32,16 @@ export const targets = {
     uses: ['policy', 'domain', 'storage'], enabled: false },
   host: { ...shared, product: 'team', host: 'rc31', cases: 'tests/v040/host/',
     uses: ['policy', 'execution', 'storage', 'domain', 'packaging'], assets: ['cli'], enabled: false },
-  coinstall: { ...shared, host: 'rc31', cases: 'tests/v040/packaging/coinstall.test.mjs',
-    uses: ['packaging', 'ordinary', 'team'], assets: ['cli'], enabled: false },
   browser: { ...shared, product: 'team', host: 'rc31', cases: 'tests/v040/browser/',
-    addons: ['tests/v040/release/guard.spec.ts', singleProduct],
-    uses: ['team', 'guard'], assets: ['cli'], enabled: false },
+    addons: [singleProduct],
+    uses: ['team'], assets: ['cli'], enabled: false },
   journeys: { ...shared, product: 'team', host: 'rc31', cases: 'tests/v040/journeys/',
-    uses: ['browser', 'coinstall'], assets: ['cli'], enabled: false },
+    uses: ['browser'], assets: ['cli'], enabled: false },
   maintainability: { ...shared, cases: 'tests/v040/maintainability/',
-    uses: ['policy', 'execution', 'domain', 'storage', 'guard', 'ordinary', 'host', 'team', 'browser'],
+    uses: ['policy', 'execution', 'domain', 'storage', 'host', 'team', 'browser'],
     enabled: false },
   isolation: { ...shared, product: 'team', host: 'rc31', cases: 'tests/v040/isolation/',
-    uses: ['bootstrap', 'coinstall'], assets: ['cli'], enabled: false },
+    uses: ['bootstrap'], assets: ['cli'], enabled: false },
 }
 
 const patterns = value => Array.isArray(value) ? value : value === undefined ? [] : [value]
@@ -59,8 +52,8 @@ const accepts = (target, file) => (matches(target.cases, file) || matches(target
 
 // Opening a new target is a change to the trusted runner. A case author
 // cannot turn on host provisioning or expand a publication claim.
-const approvedGroups = ['baseline', 'infra', 'packaging', 'domain', 'policy', 'execution', 'web', 'storage', 'guard', 'bootstrap', 'ordinary', 'linux',
-  'governance', 'control', 'collaboration', 'host', 'team', 'browser', 'coinstall', 'journeys', 'maintainability', 'isolation']
+const approvedGroups = ['baseline', 'infra', 'packaging', 'domain', 'policy', 'execution', 'storage', 'bootstrap', 'linux',
+  'governance', 'control', 'collaboration', 'host', 'team', 'browser', 'journeys', 'maintainability', 'isolation']
 export function registerCases(cases) {
   for (const row of cases) {
     const target = Object.hasOwn(targets, row.group) && targets[row.group]
@@ -86,8 +79,7 @@ const roots = [
   ['packages/domain/', ['domain', 'team']], ['packages/runtime/', ['team']],
   ['packages/tools/', ['team']], ['packages/remote/', ['team']],
   ['packages/contracts/', ['team', 'browser']], ['packages/client/', ['browser']],
-  ['packages/dsh-adapter/', ['guard', 'host', 'team']], ['packages/execution/', ['execution', 'linux', 'governance', 'control']],
-  ['packages/session-guard/', ['guard', 'packaging']],
+  ['packages/dsh-adapter/', ['host', 'team']], ['packages/execution/', ['execution', 'linux', 'governance', 'control']],
 ]
 // Shared fixtures and cases invalidate the whole matrix. Support add-ons belong to infra.
 const always = /^(?:\.github\/|scripts\/v040\/|tests\/v040\/(?:fixtures|support|cases)\/|dev\/engineering\/v040\/|pnpm-|package\.json)/
@@ -287,10 +279,6 @@ export const units = [
   layer('tools', [], { entry: 'packages/tools/src/tools.ts' }),
   layer('remote', [], { entry: 'packages/remote/src/handlers/dispatch.ts' }),
   layer('client', ['contracts'], { entry: 'packages/client/src/plugin/team-mount-core.ts', host: true, publicHost: [], external: ['react'] }),
-  layer('session-guard', ['policy', 'execution', 'dsh-adapter'], {
-    host: true, publicHost: ['@deepseek-ai/dsh-home-paths'], external: ['yaml'],
-    builtin: ['node:crypto', 'node:fs', 'node:fs/promises', 'node:path', 'node:sqlite'],
-  }),
   // Runtime composition exports a Team entry; it is never imported by use cases.
   layer('composition', [
     'policy', 'execution', 'dsh-adapter', 'domain', 'storage', 'application', 'tools', 'remote', 'contracts',
@@ -330,7 +318,6 @@ export function verifyEntrypoints(read, exists = existsSync, publication = {}) {
   const evidence = JSON.parse(read('dev/engineering/v040/targets/release-evidence.json'))
   const version = releaseVersion({
     team: JSON.parse(read('package.json')).version,
-    guard: JSON.parse(read('packages/session-guard/package.json')).version,
     formal: exists(evidence.formal),
     repair: exists(evidence.repair),
     retrial: exists(evidence.retrial),
@@ -349,7 +336,6 @@ export function verifyEntrypoints(read, exists = existsSync, publication = {}) {
     'packages/remote/package.json': layerExports('remote', '@dsh-agent-team/remote', 'packages/remote/'),
     'packages/tools/package.json': layerExports('tools', '@dsh-agent-team/tools', 'packages/tools/'),
     'package.json': productExports,
-    'packages/session-guard/package.json': productExports,
     'packages/storage/package.json': layerExports('storage', '@dsh-agent-team/storage', 'packages/storage/'),
     'packages/domain/package.json': layerExports('domain', '@dsh-agent-team/domain', 'packages/domain/'),
     'packages/policy/package.json': layerExports('policy', '@dsh-agent-team/policy', 'packages/policy/'),

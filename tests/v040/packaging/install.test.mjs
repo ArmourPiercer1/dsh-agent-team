@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { newHome } from '../support/home.mjs'
 import {
-  buildProduct, copyBuild, verifyClosure, verifyInputs,
+  buildProduct, copyBuild, verifyClosure,
 } from '../../../scripts/v040/build.mjs'
 
 async function build(product) {
@@ -39,20 +39,14 @@ async function checkLifecycle(root, manifest) {
   calls[2].fn()
 }
 
-test('both package archives have self-contained lifecycle entries', async () => {
+test('the Team package archive has a self-contained lifecycle entry', async () => {
   const team = await build('team')
-  const guard = await build('guard')
-  assert.notEqual(team.hash, guard.hash)
-  assert(guard.inputs.includes('packages/session-guard/src/index.ts'))
-  assert(!guard.inputs.some(file => /packages\/(?:runtime|domain|tools|remote|client|storage)\//.test(file)))
-  for (const [product, built, name] of [['team', team, 'dsh-agent-team'], ['guard', guard, 'dsh-session-guard']]) {
-    const root = await unpack(built)
-    await verifyClosure(root, product)
-    const manifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
-    assert.equal(manifest.name, name)
-    assert(!manifest.devDependencies && !manifest.scripts)
-    await checkLifecycle(root, manifest)
-  }
+  const root = await unpack(team)
+  await verifyClosure(root, 'team')
+  const manifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
+  assert.equal(manifest.name, 'dsh-agent-team')
+  assert(!manifest.devDependencies && !manifest.scripts)
+  await checkLifecycle(root, manifest)
 })
 
 test('missing entries, runtime dependencies and native assets fail at the right component', async () => {
@@ -73,8 +67,8 @@ test('missing entries, runtime dependencies and native assets fail at the right 
   await assert.rejects(verifyClosure(root, 'team'), /unexpected.*landlock-prelauncher/)
 })
 
-test('a hidden dependency, undeclared URL or Team input cannot enter Guard', async () => {
-  const root = await unpack(await build('guard'))
+test('a hidden dependency or undeclared URL cannot enter the Team bundle', async () => {
+  const root = await unpack(await build('team'))
   const entry = join(root, 'dist/index.mjs')
   for (const [change, reason] of [
     ["import('@missing/extra')", /@missing\/extra/],
@@ -86,26 +80,23 @@ test('a hidden dependency, undeclared URL or Team input cannot enter Guard', asy
     ["import 'node:nonexistent'", /node:nonexistent/],
   ]) {
     await writeFile(entry, change)
-    await assert.rejects(verifyClosure(root, 'guard'), reason)
+    await assert.rejects(verifyClosure(root, 'team'), reason)
   }
-  assert.throws(() => verifyInputs('guard', ['packages/runtime/src/composition/team.ts']), /runtime/)
-  assert.throws(() => verifyInputs('guard', ['packages/storage/src/index.ts']), /storage/)
 })
 
 test('product builds are reproducible and reverified before each private copy', async () => {
-  const first = await build('guard')
-  const retry = await build('guard')
+  const first = await build('team')
+  const retry = await build('team')
   assert.equal(first.hash, retry.hash)
   assert.equal((await stat(first.archive)).mode & 0o222, 0)
   const home = await newHome('consume')
   await assert.rejects(copyBuild({ ...first }, home), /source/)
-  await assert.rejects(copyBuild(first, home, { product: 'team' }), /product/)
+  await assert.rejects(copyBuild(first, home, { product: 'guard' }), /product/)
   for (const key of ['arch', 'platform', 'node', 'libc', 'source', 'lock', 'script']) {
     await assert.rejects(copyBuild(first, home, { environment: { ...first.environment, [key]: 'bad' } }), /environment/)
   }
   const cancelled = AbortSignal.abort()
   await assert.rejects(copyBuild(first, home, { signal: cancelled }), { name: 'AbortError' })
-  await assert.rejects(buildProduct('guard', home, { signal: cancelled }), { name: 'AbortError' })
   const [a, b] = await Promise.all([copyBuild(first, home), copyBuild(first, await newHome('second'))])
   const original = await readFile(join(b, 'dist/index.mjs'), 'utf8')
   await appendFile(join(a, 'dist/index.mjs'), '\n// private copy')
@@ -117,7 +108,7 @@ test('product builds are reproducible and reverified before each private copy', 
   await chmod(join(retry.root, 'dist/index.mjs'), 0o600)
   await writeFile(join(retry.root, 'dist/index.mjs'), 'tampered')
   await assert.rejects(copyBuild(retry, home), /digest/)
-  const clean = await build('guard')
+  const clean = await build('team')
   assert.equal(clean.hash, first.hash)
-  await verifyClosure(await copyBuild(clean, home), 'guard')
+  await verifyClosure(await copyBuild(clean, home), 'team')
 })

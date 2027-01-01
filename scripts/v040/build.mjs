@@ -13,7 +13,6 @@ import { parse as parseYaml } from 'yaml'
 
 const targets = {
   team: { name: 'dsh-agent-team', manifest: 'package.json', entry: 'packages/runtime/src/composition/team.ts' },
-  guard: { name: 'dsh-session-guard', manifest: 'packages/session-guard/package.json', entry: 'packages/session-guard/src/index.ts' },
 }
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
