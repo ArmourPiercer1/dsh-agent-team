@@ -3629,7 +3629,7 @@ var teamUi = (function(exports, react) {
 			role: "status"
 		}, "这个蓝图暂时无法使用。"));
 	}
-	function NameStep({ nameId, hint, name, onNameChange, selected, workspace, locked }) {
+	function NameStep({ nameId, managedId, hint, name, onNameChange, selected, workspace, locked, managed, managedChoice, onManagedChange }) {
 		return /* @__PURE__ */ react.createElement(react.Fragment, null, selected === null ? /* @__PURE__ */ react.createElement("p", {
 			className: "tc-empty",
 			role: "alert"
@@ -3643,7 +3643,19 @@ var teamUi = (function(exports, react) {
 			autoComplete: "off",
 			required: true,
 			disabled: locked
-		})), /* @__PURE__ */ react.createElement("dl", { className: "tc-summary" }, /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("dt", null, "蓝图"), /* @__PURE__ */ react.createElement("dd", null, selected.title)), /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("dt", null, "角色"), /* @__PURE__ */ react.createElement("dd", null, /* @__PURE__ */ react.createElement(RoleRows, { rows: selected.roles }))), /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("dt", null, "工作区"), /* @__PURE__ */ react.createElement("dd", null, /* @__PURE__ */ react.createElement("code", null, workspace || "未提供")))), selected.warnings.length > 0 && /* @__PURE__ */ react.createElement("p", { className: "tc-warning" }, selected.warnings.join("；")), selected.errors.length > 0 && /* @__PURE__ */ react.createElement("p", {
+		})), managed?.enabled && /* @__PURE__ */ react.createElement("div", { className: "tc-field" }, /* @__PURE__ */ react.createElement("label", { htmlFor: managedId }, /* @__PURE__ */ react.createElement("input", {
+			id: managedId,
+			type: "checkbox",
+			checked: managedChoice,
+			disabled: locked || !managed.available,
+			onChange: (event) => onManagedChange(event.target.checked)
+		}), " ", "强化模式（受管 Team）"), !managed.available && /* @__PURE__ */ react.createElement("p", {
+			className: "tc-hint",
+			role: "status"
+		}, "强化模式暂不可用：", managed.reason ?? "Session Guard 不可用或版本不兼容。"), managedChoice && /* @__PURE__ */ react.createElement("p", {
+			className: "tc-hint",
+			role: "note"
+		}, "资源由 Session Guard 管理，需在 Guard 面板人工确认。工作区信任会与同工作区其他 Guard 会话共享；仅本会话信任只在本次 Guard 激活内有效。")), /* @__PURE__ */ react.createElement("dl", { className: "tc-summary" }, /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("dt", null, "蓝图"), /* @__PURE__ */ react.createElement("dd", null, selected.title)), /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("dt", null, "角色"), /* @__PURE__ */ react.createElement("dd", null, /* @__PURE__ */ react.createElement(RoleRows, { rows: selected.roles }))), /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("dt", null, "工作区"), /* @__PURE__ */ react.createElement("dd", null, /* @__PURE__ */ react.createElement("code", null, workspace || "未提供")))), selected.warnings.length > 0 && /* @__PURE__ */ react.createElement("p", { className: "tc-warning" }, selected.warnings.join("；")), selected.errors.length > 0 && /* @__PURE__ */ react.createElement("p", {
 			className: "tc-error",
 			role: "alert"
 		}, selected.errors.join("；"))), hint && /* @__PURE__ */ react.createElement("p", {
@@ -3652,8 +3664,9 @@ var teamUi = (function(exports, react) {
 			role: "status"
 		}, hint));
 	}
-	function CreateTeam({ choices, workspace, online, busy, error, cancel, create }) {
+	function CreateTeam({ choices, workspace, online, busy, error, cancel, managed, managedChoice, onManagedChange, create }) {
 		const uid = (0, react.useId)();
+		const managedId = `${uid}-managed`;
 		const headingId = `${uid}-heading`;
 		const nameId = `${uid}-name`;
 		const [step, setStep] = (0, react.useState)(1);
@@ -3669,7 +3682,7 @@ var teamUi = (function(exports, react) {
 		const fatal = selected !== null && selected.errors.length > 0;
 		const locked = busy || submitting;
 		const nameHint = locked ? void 0 : !online ? "恢复在线后才能创建团队。" : fatal ? "这个蓝图暂时无法使用。" : selected && !name.trim() ? "填写团队名称后即可创建。" : void 0;
-		const canCreate = online && selected !== null && !fatal && name.trim().length > 0;
+		const canCreate = online && selected !== null && !fatal && name.trim().length > 0 && (!managedChoice || managed?.available === true);
 		(0, react.useEffect)(() => {
 			if (previousStepRef.current !== step) {
 				headingRef.current?.focus();
@@ -3694,7 +3707,7 @@ var teamUi = (function(exports, react) {
 				errorAtSubmitRef.current = error;
 				submitLockRef.current = true;
 				setSubmitting(true);
-				create(selected.id, name.trim());
+				create(selected.id, name.trim(), managedChoice);
 			}
 		}, /* @__PURE__ */ react.createElement("header", { className: "tc-create-header" }, /* @__PURE__ */ react.createElement("p", { className: "tc-step" }, "第 ", step, " 步，共 2 步"), /* @__PURE__ */ react.createElement("h2", {
 			id: headingId,
@@ -3716,12 +3729,16 @@ var teamUi = (function(exports, react) {
 			onSelect: setSelectedId
 		}) : /* @__PURE__ */ react.createElement(NameStep, {
 			nameId,
+			managedId,
 			hint: nameHint,
 			name,
 			onNameChange: setName,
 			selected,
 			workspace,
-			locked
+			locked,
+			managed,
+			managedChoice,
+			onManagedChange
 		}), /* @__PURE__ */ react.createElement("footer", { className: "tc-actions" }, /* @__PURE__ */ react.createElement("button", {
 			type: "button",
 			className: "tc-button tc-button-quiet",
@@ -4217,11 +4234,13 @@ metadata: {}
 		const [plan, set] = react.useState();
 		const [created, remember] = react.useState();
 		const [source, select] = react.useState(starter);
+		const [managed, chooseManaged] = react.useState(false);
 		const [error, fail] = react.useState("");
 		const current = react.useRef(0);
 		react.useEffect(() => {
 			const token = ++current.current;
 			set(void 0);
+			chooseManaged(false);
 			if (source === null) return;
 			fail("");
 			rpc("preview", {
@@ -4249,7 +4268,7 @@ metadata: {}
 				if (token === current.current) pending(false);
 			}
 		}
-		async function create(digest, name) {
+		async function create(digest, name, managedChoice) {
 			if (source === null || plan?.digest !== digest) return;
 			const token = current.current;
 			pending(true);
@@ -4259,7 +4278,8 @@ metadata: {}
 					source,
 					workspace,
 					digest,
-					name
+					name,
+					...managedChoice ? { managed: true } : {}
 				});
 				if (token !== current.current) return;
 				const destination = {
@@ -4312,6 +4332,9 @@ metadata: {}
 			busy,
 			error,
 			cancel: close,
+			managed: plan.managed,
+			managedChoice: managed,
+			onManagedChange: chooseManaged,
 			create
 		}) : /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement("h2", null, "新建团队"), /* @__PURE__ */ react.createElement("p", { role: "status" }, error || "正在核对蓝图…"), /* @__PURE__ */ react.createElement("button", {
 			className: "tc-button",
