@@ -86,6 +86,8 @@ function TeamHeader({ team, boundaries, online, addMember, backToLeader }: Props
             {team.blueprint} · v{team.revision}
           </span>
           <span>{team.preset}</span>
+          {team.mode && <span className="team-mode">{team.mode === 'managed' ? '受管 Team' : '原生 Team'}</span>}
+          {team.managed && <ManagedBadge managed={team.managed} />}
           {team.compatibility && <span className="team-compat">{team.compatibility}</span>}
         </div>
       </div>

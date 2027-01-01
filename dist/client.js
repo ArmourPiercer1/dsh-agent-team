@@ -1185,11 +1185,31 @@ var teamUi = (function(exports, react) {
 			"已记录"
 		]
 	];
+	const managedLabels = {
+		waiting: "等待 Guard 验证",
+		active: "Guard 已连接",
+		released: "Guard 已释放",
+		expired: "Guard 已过期",
+		incompatible: "Guard 不兼容",
+		unavailable: "Guard 不可用"
+	};
+	function ManagedBadge({ managed }) {
+		const disabled = managed.enabled === false;
+		const label = disabled ? "受管模式未启用" : managedLabels[managed.state];
+		const resourceNote = "资源工具需在 Session Guard 面板人工确认";
+		const detail = disabled ? resourceNote : managed.state === "active" ? [managed.activeBindings > 0 ? `${managed.activeBindings} 个受管会话` : void 0, resourceNote].filter(Boolean).join("；") : [managed.reason, resourceNote].filter(Boolean).join("；");
+		return /* @__PURE__ */ react.createElement("span", {
+			className: "team-managed " + managed.state,
+			title: detail,
+			role: "status",
+			"aria-label": "受管状态：" + label
+		}, label, detail && /* @__PURE__ */ react.createElement("span", { className: "team-managed-detail" }, "：", detail));
+	}
 	function TeamHeader({ team, boundaries, online, addMember, backToLeader }) {
 		return /* @__PURE__ */ react.createElement("header", {
 			className: "team-context",
 			"aria-label": "团队概况"
-		}, /* @__PURE__ */ react.createElement("div", { className: "team-context-main" }, /* @__PURE__ */ react.createElement("h1", { className: "team-goal-title" }, team.title), team.goal && /* @__PURE__ */ react.createElement("p", { className: "team-goal-copy" }, team.goal), /* @__PURE__ */ react.createElement("div", { className: "team-meta-line" }, /* @__PURE__ */ react.createElement("span", { title: team.workspace }, team.workspace.split("/").filter(Boolean).at(-1) ?? "/"), /* @__PURE__ */ react.createElement("span", null, team.blueprint, " · v", team.revision), /* @__PURE__ */ react.createElement("span", null, team.preset), team.compatibility && /* @__PURE__ */ react.createElement("span", { className: "team-compat" }, team.compatibility))), /* @__PURE__ */ react.createElement("div", { className: "team-context-actions" }, /* @__PURE__ */ react.createElement("button", {
+		}, /* @__PURE__ */ react.createElement("div", { className: "team-context-main" }, /* @__PURE__ */ react.createElement("h1", { className: "team-goal-title" }, team.title), team.goal && /* @__PURE__ */ react.createElement("p", { className: "team-goal-copy" }, team.goal), /* @__PURE__ */ react.createElement("div", { className: "team-meta-line" }, /* @__PURE__ */ react.createElement("span", { title: team.workspace }, team.workspace.split("/").filter(Boolean).at(-1) ?? "/"), /* @__PURE__ */ react.createElement("span", null, team.blueprint, " · v", team.revision), /* @__PURE__ */ react.createElement("span", null, team.preset), team.mode && /* @__PURE__ */ react.createElement("span", { className: "team-mode" }, team.mode === "managed" ? "受管 Team" : "原生 Team"), team.managed && /* @__PURE__ */ react.createElement(ManagedBadge, { managed: team.managed }), team.compatibility && /* @__PURE__ */ react.createElement("span", { className: "team-compat" }, team.compatibility))), /* @__PURE__ */ react.createElement("div", { className: "team-context-actions" }, /* @__PURE__ */ react.createElement("button", {
 			type: "button",
 			className: "btn btn-outline btn-sm",
 			onClick: boundaries
