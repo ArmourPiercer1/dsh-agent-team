@@ -37,7 +37,10 @@ await withTeamWeb({
     await managed.check()
     await page.getByRole('textbox', { name: '团队名称' }).fill('受管团队')
     await click('创建团队')
-    await page.getByRole('tab', { name: '团队', exact: true }).waitFor({ timeout: 9000 })
+    const teamTab = page.getByRole('tab', { name: '团队', exact: true })
+    await teamTab.waitFor({ timeout: 9000 })
+    await teamTab.click()
+    await page.getByRole('group', { name: '团队状态摘要' }).waitFor()
 
     await click('新成员')
     await page.getByRole('dialog', { name: '添加新成员' }).waitFor()
